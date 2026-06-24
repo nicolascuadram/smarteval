@@ -1,0 +1,47 @@
+# =============================================================
+# SmartEval — Root Docker Compose
+# =============================================================
+# Levanta todos los servicios del proyecto:
+#   • Backend (Supabase) → incluido desde backend/supabase/docker-compose.yml
+#   • Frontend (Astro SSR) → build local desde frontend/Dockerfile
+#
+# Uso:
+#   Iniciar:   docker compose up -d
+#   Detener:   docker compose down
+#   Rebuild:   docker compose up -d --build frontend
+#   Logs:      docker compose logs -f frontend
+# =============================================================
+
+# -----------------------------------------------
+# Se incluye el docker-compose de Supabase
+# -----------------------------------------------
+# La directiva `include` importa todos los servicios, redes y
+# volúmenes definidos en el sub-compose. Las variables de entorno
+# se resuelven desde backend/supabase/.env (env_file).
+# -----------------------------------------------
+include:
+  - path: ./backend/supabase/docker-compose.yml
+    env_file: ./backend/supabase/.env
+
+# -----------------------------------------------
+# Servicios adicionales del proyecto
+# -----------------------------------------------
+services:
+
+  frontend:
+    container_name: smarteval-frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      NODE_ENV: production
+      # Apuntar al API gateway de Supabase (Kong) dentro de la red Docker
+      PUBLIC_SUPABASE_URL: http://kong:8000
+    depends_on:
+      kong:
+        condition: service_healthy
