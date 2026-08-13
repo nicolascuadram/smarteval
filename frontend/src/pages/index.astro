@@ -1,16 +1,12 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Navbar from "../components/Navbar.astro";
-import Hero from "../components/Hero.astro";
-import Services from "../components/Services.astro";
-import Footer from "../components/Footer.astro";
+import Hero from "../components/index/Hero.astro";
+import Services from "../components/index/Services.astro";
 ---
 
 <Layout>
-    <main class="flex flex-col w-full h-full">
-        <Navbar />
+    <main class="flex flex-col w-full">
         <Hero />
         <Services />
-        <Footer />
     </main>
 </Layout>
