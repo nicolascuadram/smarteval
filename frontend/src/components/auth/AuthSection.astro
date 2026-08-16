@@ -1,0 +1,30 @@
+---
+import Logo from '../icons/Logo.astro';
+import { AuthForm } from './AuthForm.tsx';
+---
+<section class="w-full p-0 lg:p-12">
+    <div class="flex flex-col lg:flex-row justify-center items-start w-full h-full lg:bg-white lg:rounded-lg lg:border lg:border-border p-8 lg:p-12 gap-6 lg:gap-24">
+        <!-- Lado izquierdo -->
+        <div class="flex flex-col gap-4 lg:gap-1 w-full h-full">
+            <!-- Icono -->
+            <div class="flex flex-col items-center lg:items-start">
+                <Logo size={48} class="text-primary" />
+                <h1 class="text-3xl font-bold text-heading">Accede a tu cuenta.</h1>
+            </div>
+
+            <div class="flex flex-col-reverse lg:flex-col lg:justify-between gap-1 lg:gap-4 h-full">
+                <p class="text-center lg:text-start text-sm lg:text-base font-medium text-heading lg:max-w-3/4">Usa tu correo institucional @utalca.cl o @alumnos.utalca.cl</p>
+                <!-- Botón acceso institucional -->
+                <button class="btn btn-primary">
+                    Acceso institucional
+                </button>
+            </div>
+        </div>
+
+        <!-- Lado derecho  -->
+        <div class="flex flex-col justify-end w-full h-full">
+            <!-- Formulario básico -->
+            <AuthForm client:load />
+        </div>
+    </div>
+</section>

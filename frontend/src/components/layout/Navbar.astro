@@ -17,8 +17,8 @@ const variant = customVariant ?? getNavbarVariant(pathname);
 	<>
 		{/* Variante Mínima: Solo Logo */}
 		{variant === "minimal" && (
-		<nav class="block lg:sticky top-0 z-50 bg-white border-b border-border">
-			<div class="flex items-center justify-start w-full px-4 lg:px-12 py-3">
+		<nav class="block lg:sticky top-0 z-50 bg-white border-b border-border min-h-16">
+			<div class="flex items-center justify-start w-full h-full px-4 lg:px-12 py-3">
 				<a
 					href="/"
 					class="flex items-center gap-2 no-underline text-heading"
@@ -35,8 +35,8 @@ const variant = customVariant ?? getNavbarVariant(pathname);
 
 		{/* Variante Principal: Botones de acceso y Logo centrado en Móvil */}
 		{variant === "main" && (
-		<nav class="block lg:sticky top-0 z-50 lg:bg-white lg:border-b lg:border-border">
-			<div class="flex items-center justify-center lg:justify-between w-full py-8 lg:px-12 lg:py-3">
+		<nav class="block lg:sticky top-0 z-50 lg:bg-white lg:border-b lg:border-border min-h-16">
+			<div class="flex items-center justify-center lg:justify-between w-full h-full py-8 lg:px-12 lg:py-3">
 				<a
 					href="/"
 					class="flex items-center gap-1 lg:gap-2 no-underline text-heading"
