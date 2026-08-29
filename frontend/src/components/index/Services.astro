@@ -1,6 +1,6 @@
 ---
 import ServiceCard from "./ServiceCard.astro";
-import GridIcon from "../icons/GridIcon.astro";
+import LayoutGridIcon from "../icons/LayoutGridIcon.astro";
 import QrCodeIcon from "../icons/QrCodeIcon.astro";
 import ShieldCheckIcon from "../icons/ShieldCheckIcon.astro";
 import SmartphoneIcon from "../icons/SmartphoneIcon.astro";
@@ -9,7 +9,7 @@ import AstroidIcon from "../icons/AstroidIcon.astro";
 
 const services = [
   {
-    icon: "GridIcon",
+    icon: "LayoutGridIcon",
     title: "Panel de Gestión Docente",
     description:
       "Administre sus asignaturas de forma centralizada y flexible. Organice instancias de sus cursos, asigne ayudantes o co-docentes con permisos delegados y configure repositorios únicos de archivos para cada actividad evaluativa del semestre.",
@@ -72,8 +72,8 @@ const services = [
       {
         services.map((service) => (
           <ServiceCard title={service.title} description={service.description}>
-            {service.icon === "GridIcon" ? (
-              <GridIcon size={24} />
+            {service.icon === "LayoutGridIcon" ? (
+              <LayoutGridIcon size={24} />
             ) : service.icon === "QrCodeIcon" ? (
               <QrCodeIcon size={24} />
             ) : service.icon === "ShieldCheckIcon" ? (

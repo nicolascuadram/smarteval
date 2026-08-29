@@ -1,10 +1,15 @@
 import { supabase } from '../utils/supabase';
+import type { Usuario } from '../types/database.types';
 
 export class AuthService {
-    // Valida si un correo pertenece a la Universidad de Talca (@utalca.cl o @alumnos.utalca.cl)
+    // Valida si un correo pertenece a la Universidad de Talca o al dominio institucional/administrador
     static isInstitutionalEmail(email: string): boolean {
         const lower = email.trim().toLowerCase();
-        return lower.endsWith('@utalca.cl') || lower.endsWith('@alumnos.utalca.cl');
+        return (
+            lower.endsWith('@utalca.cl') ||
+            lower.endsWith('@alumnos.utalca.cl') ||
+            lower.endsWith('@smarteval.cl')
+        );
     }
 
     // Iniciar sesión básica con correo y contraseña
@@ -27,7 +32,7 @@ export class AuthService {
         return data;
     }
 
-    // Registro de nuevo usuario básico
+    // Registro de nuevo usuario básico (por defecto ESTUDIANTE)
     static async signUp(email: string, password: string, nombreCompleto?: string) {
         const cleanEmail = email.trim();
 
@@ -58,6 +63,55 @@ export class AuthService {
 
         if (error) {
             throw new Error(error.message);
+        }
+
+        return data;
+    }
+
+    // Registro exclusivo de un DOCENTE por parte del Administrador
+    static async registerDocente(email: string, password: string, nombreCompleto: string) {
+        const cleanEmail = email.trim().toLowerCase();
+        const cleanName = nombreCompleto.trim();
+
+        if (!cleanEmail || !password || !cleanName) {
+            throw new Error('Todos los campos son obligatorios.');
+        }
+
+        if (!cleanEmail.endsWith('@utalca.cl')) {
+            throw new Error('Las cuentas de docentes deben pertenecer exclusivamente al dominio @utalca.cl.');
+        }
+
+        if (password.length < 6) {
+            throw new Error('La contraseña debe tener al menos 6 caracteres.');
+        }
+
+        // 1. Crear el usuario en Supabase Auth con metadata de rol DOCENTE
+        const { data, error } = await supabase.auth.signUp({
+            email: cleanEmail,
+            password,
+            options: {
+                data: {
+                    nombre_completo: cleanName,
+                    rol: 'DOCENTE',
+                },
+            },
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        // 2. Asegurar que en tabla_usuario quede explícitamente con rol DOCENTE
+        if (data.user) {
+            await supabase
+                .from('tabla_usuario')
+                .upsert({
+                    id: data.user.id,
+                    nombre_completo: cleanName,
+                    correo: cleanEmail,
+                    rol: 'DOCENTE',
+                    updated_at: new Date().toISOString(),
+                });
         }
 
         return data;
@@ -101,6 +155,73 @@ export class AuthService {
         }
 
         return data;
+    }
+
+    // Obtiene el usuario autenticado actual desde Supabase Auth
+    static async getCurrentUser() {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (error || !user) {
+            return null;
+        }
+        return user;
+    }
+
+    // Obtiene la sesión actual
+    static async getSession() {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error || !session) {
+            return null;
+        }
+        return session;
+    }
+
+    // Obtiene el perfil público del usuario desde tabla_usuario con fallback a datos de sesión
+    static async getUserProfile(userId?: string): Promise<Usuario | null> {
+        let targetId = userId;
+
+        if (!targetId) {
+            const user = await this.getCurrentUser();
+            if (!user) return null;
+            targetId = user.id;
+        }
+
+        const { data, error } = await supabase
+            .from('tabla_usuario')
+            .select('*')
+            .eq('id', targetId)
+            .single();
+
+        if (error || !data) {
+            // Si el usuario existe en auth pero no en tabla_usuario, sincronizar o retornar perfil sintético
+            const authUser = await this.getCurrentUser();
+            if (authUser && authUser.id === targetId) {
+                const syntheticProfile: Usuario = {
+                    id: authUser.id,
+                    nombre_completo: authUser.user_metadata?.nombre_completo || authUser.email?.split('@')[0].replace('.', ' ') || 'Usuario',
+                    correo: authUser.email || '',
+                    rol: (authUser.user_metadata?.rol as any) || 'DOCENTE',
+                    created_at: authUser.created_at,
+                    updated_at: authUser.updated_at || authUser.created_at,
+                };
+
+                // Intentar insertar en tabla_usuario para consistencia futura
+                supabase
+                    .from('tabla_usuario')
+                    .insert(syntheticProfile)
+                    .then(() => {})
+                    .catch(() => {});
+
+                return syntheticProfile;
+            }
+            return null;
+        }
+
+        return data as Usuario;
+    }
+
+    // Suscribe a los cambios del estado de autenticación
+    static onAuthStateChange(callback: (event: string, session: any) => void) {
+        return supabase.auth.onAuthStateChange(callback);
     }
 
     // Cerrar sesión del usuario activo

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AuthService } from '../../services/AuthService';
+import { getHomeRouteByRole, isAuthorizedForPath } from '../../utils/auth-helpers';
 
 export const AuthForm = () => {
     const [email, setEmail] = useState('');
@@ -8,6 +9,22 @@ export const AuthForm = () => {
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+    // Si el usuario ya está autenticado, redirigir automáticamente a su portal
+    useEffect(() => {
+        AuthService.getUserProfile().then((profile) => {
+            if (profile) {
+                const params = new URLSearchParams(window.location.search);
+                const redirectParam = params.get('redirect');
+
+                if (redirectParam && isAuthorizedForPath(redirectParam, profile.rol)) {
+                    window.location.replace(redirectParam);
+                } else {
+                    window.location.replace(getHomeRouteByRole(profile.rol));
+                }
+            }
+        });
+    }, []);
+
     const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
         setErrorMessage(null);
@@ -15,12 +32,24 @@ export const AuthForm = () => {
         setLoading(true);
 
         try {
-            await AuthService.signInWithPassword(email, password);
-            setSuccessMessage('¡Inicio de sesión exitoso! Redirigiendo...');
-            window.location.href = '/';
+            const data = await AuthService.signInWithPassword(email, password);
+            setSuccessMessage('¡Inicio de sesión exitoso! Redirigiendo a tu portal...');
+
+            const profile = await AuthService.getUserProfile(data.user?.id);
+            const params = new URLSearchParams(window.location.search);
+            const redirectParam = params.get('redirect');
+
+            if (profile) {
+                if (redirectParam && isAuthorizedForPath(redirectParam, profile.rol)) {
+                    window.location.replace(redirectParam);
+                } else {
+                    window.location.replace(getHomeRouteByRole(profile.rol));
+                }
+            } else {
+                window.location.replace('/');
+            }
         } catch (err: any) {
             setErrorMessage(err.message || 'Ocurrió un error inesperado al iniciar sesión.');
-        } finally {
             setLoading(false);
         }
     };
@@ -32,11 +61,19 @@ export const AuthForm = () => {
         setLoading(true);
 
         try {
-            await AuthService.signUp(email, password);
-            setSuccessMessage('Cuenta registrada correctamente. Revisa tu correo si la verificación está activada.');
+            const data = await AuthService.signUp(email, password);
+            setSuccessMessage('Cuenta registrada correctamente. Redirigiendo...');
+
+            if (data.user) {
+                const profile = await AuthService.getUserProfile(data.user.id);
+                if (profile) {
+                    window.location.replace(getHomeRouteByRole(profile.rol));
+                    return;
+                }
+            }
+            window.location.replace('/estudiante');
         } catch (err: any) {
             setErrorMessage(err.message || 'Ocurrió un error inesperado al crear la cuenta.');
-        } finally {
             setLoading(false);
         }
     };
