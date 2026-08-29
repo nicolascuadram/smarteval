@@ -1,0 +1,27 @@
+-- 1. Crear bucket privado
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+    'material-evaluaciones',
+    'material-evaluaciones',
+    false, -- Privado (requiere URLs firmadas)
+    52428800, -- 50MB
+    ARRAY['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'audio/mpeg', 'audio/mp3', 'video/mp4']
+)
+ON CONFLICT (id) DO NOTHING;
+
+-- 2. Políticas RLS para storage.objects
+CREATE POLICY "Permitir subida a usuarios autenticados"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (bucket_id = 'material-evaluaciones');
+
+CREATE POLICY "Permitir lectura a usuarios autenticados"
+ON storage.objects FOR SELECT TO authenticated
+USING (bucket_id = 'material-evaluaciones');
+
+CREATE POLICY "Permitir eliminacion a usuarios autenticados"
+ON storage.objects FOR DELETE TO authenticated
+USING (bucket_id = 'material-evaluaciones');
+
+CREATE POLICY "Permitir actualizacion a usuarios autenticados"
+ON storage.objects FOR UPDATE TO authenticated
+USING (bucket_id = 'material-evaluaciones');

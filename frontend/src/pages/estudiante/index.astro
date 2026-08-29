@@ -1,0 +1,88 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { AuthGuard } from "../../components/auth/AuthGuard";
+import ScanQrCodeIcon from "../../components/icons/ScanQrCodeIcon.astro";
+import ArrowRightIcon from "../../components/icons/ArrowRightIcon.astro";
+import SearchIcon from "../../components/icons/SearchIcon.astro";
+---
+
+<Layout title="Portal Estudiante | SmartEval">
+    <AuthGuard client:load allowedRoles={["ESTUDIANTE"]}>
+        <div class="flex-1 w-full max-w-5xl mx-auto px-6 py-10 md:py-16 flex flex-col gap-10">
+            {/* Header */}
+            <div class="flex flex-col gap-2">
+                <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-heading">
+                    Portal del Estudiante
+                </h1>
+                <p class="text-sm md:text-base text-neutral max-w-2xl">
+                    Accede a los instrumentos de evaluación y material académico escaneando el código QR proporcionado por tu docente o ingresando el identificador directo.
+                </p>
+            </div>
+
+            {/* Acceso Rápido */}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Opción 1: Escanear QR */}
+                <div class="bg-white border border-border rounded-2xl p-6 md:p-8 flex flex-col justify-between shadow-xs hover:border-primary/40 transition-all">
+                    <div class="flex flex-col gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-secondary/50 text-primary flex items-center justify-center">
+                            <ScanQrCodeIcon size={28} />
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-heading">Escanear Código QR</h2>
+                            <p class="text-xs text-neutral mt-1 leading-relaxed">
+                                Utiliza la cámara de tu dispositivo para escanear el código QR impreso en tu evaluación o proyectado en la sala.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        class="btn btn-primary w-full mt-6 flex items-center justify-center gap-2"
+                        onclick="alert('La funcionalidad de escaneo por cámara se activará en la siguiente fase de desarrollo de la PWA.')"
+                    >
+                        <ScanQrCodeIcon size={18} />
+                        <span>Abrir Cámara</span>
+                    </button>
+                </div>
+
+                {/* Opción 2: Código directo */}
+                <div class="bg-white border border-border rounded-2xl p-6 md:p-8 flex flex-col justify-between shadow-xs hover:border-primary/40 transition-all">
+                    <div class="flex flex-col gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-secondary/50 text-primary flex items-center justify-center">
+                            <SearchIcon size={24} />
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-heading">Código de Evaluación</h2>
+                            <p class="text-xs text-neutral mt-1 leading-relaxed">
+                                Ingresa el código o slug alfanumérico proporcionado para acceder directamente al material.
+                            </p>
+                        </div>
+                    </div>
+                    <form
+                        class="flex gap-2 mt-6"
+                        onsubmit="event.preventDefault(); const code = document.getElementById('eval-code').value.trim(); if(code) window.location.href = '/e/' + code;"
+                    >
+                        <input
+                            type="text"
+                            id="eval-code"
+                            placeholder="Ej: bio101-p1"
+                            class="flex-1 bg-white border border-border rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary lowercase"
+                            required
+                        />
+                        <button type="submit" class="btn btn-primary px-4 py-2 flex items-center gap-1.5 shrink-0">
+                            <span>Ingresar</span>
+                            <ArrowRightIcon size={16} />
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {/* Aviso informativo */}
+            <div className="bg-tertiary/60 border border-border/60 rounded-2xl p-6 flex items-start gap-4">
+                <div className="text-xs text-neutral leading-relaxed">
+                    <strong className="text-heading block mb-1">ℹ️ Acceso Seguro y Restringido</strong>
+                    Recuerda que solo podrás visualizar los documentos e instrumentos en los horarios y fechas programadas por el cuerpo docente. Si tienes inconvenientes, acércate al profesor titular de tu asignatura.
+                </div>
+            </div>
+        </div>
+    </AuthGuard>
+</Layout>

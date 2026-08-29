@@ -1,7 +1,8 @@
 ---
-import Logo from "../icons/Logo.astro";
+import GraduationCapIcon from "../icons/GraduationCapIcon.astro";
 import ScanQrCodeIcon from "../icons/ScanQrCodeIcon.astro";
 import LogInIcon from "../icons/LogInIcon.astro";
+import LogOutIcon from "../icons/LogOutIcon.astro";
 import { getNavbarVariant, type NavbarVariant } from "../../config/navbar";
 
 interface Props {
@@ -13,60 +14,106 @@ const { variant: customVariant } = Astro.props;
 const variant = customVariant ?? getNavbarVariant(pathname);
 ---
 
-{variant !== "hidden" && (
-	<>
-		{/* Variante Mínima: Solo Logo */}
-		{variant === "minimal" && (
-		<nav class="block lg:sticky top-0 z-50 bg-white border-b border-border min-h-16">
-			<div class="flex items-center justify-start w-full h-full px-4 lg:px-12 py-3">
-				<a
-					href="/"
-					class="flex items-center gap-2 no-underline text-heading"
-					aria-label="SmartEval — Ir al inicio"
-				>
-					<Logo size={32} class="text-primary" />
-					<span class="text-xl font-bold tracking-tight">
-						SmartEval
-					</span>
-				</a>
-			</div>
-		</nav>
-		)}
+{
+	variant !== "hidden" && (
+		<>
+			{/* Variante Mínima: Solo Logo */}
+			{variant === "minimal" && (
+				<nav class="block lg:sticky top-0 z-50 bg-white border-b border-border min-h-16">
+					<div class="flex items-center justify-start w-full h-full px-4 lg:px-12 py-3">
+						<a
+							href="/"
+							class="flex items-center gap-2 no-underline text-heading"
+							aria-label="SmartEval — Ir al inicio"
+						>
+							<GraduationCapIcon size={32} class="text-primary" />
+							<span class="text-xl font-bold tracking-tight">
+								SmartEval
+							</span>
+						</a>
+					</div>
+				</nav>
+			)}
 
-		{/* Variante Principal: Botones de acceso y Logo centrado en Móvil */}
-		{variant === "main" && (
-		<nav class="block lg:sticky top-0 z-50 lg:bg-white lg:border-b lg:border-border min-h-16">
-			<div class="flex items-center justify-center lg:justify-between w-full h-full py-8 lg:px-12 lg:py-3">
-				<a
-					href="/"
-					class="flex items-center gap-1 lg:gap-2 no-underline text-heading"
-					aria-label="SmartEval — Ir al inicio"
-				>
-					<Logo size={32} class="text-primary" />
-					<span class="text-3xl lg:text-xl font-bold tracking-tight">
-						SmartEval
-					</span>
-				</a>
-				<div class="hidden lg:flex items-center gap-2.5">
-					<a
-						href="#"
-						class="btn btn-secondary btn-sm"
-						id="nav-scan-qr"
-					>
-						<ScanQrCodeIcon size={18} class="text-heading" />
-						Escanear QR
-					</a>
-					<a
-						href="/auth"
-						class="btn btn-primary btn-sm"
-						id="nav-acceder"
-					>
-						<LogInIcon size={18} class="text-white" />
-						Acceder
-					</a>
-				</div>
-			</div>
-		</nav>
-		)}
-	</>
-)}
+			{/* Variante Estudiante */}
+			{variant === "student" && (
+				<nav class="block lg:sticky top-0 z-50 bg-white border-b border-border min-h-16">
+					<div class="flex items-center justify-between w-full h-full px-4 lg:px-12 py-3">
+						<a
+							href="/estudiante"
+							class="flex items-center gap-2 no-underline text-heading"
+							aria-label="SmartEval — Portal Estudiante"
+						>
+							<GraduationCapIcon size={32} class="text-primary" />
+							<div class="flex items-center gap-1.5">
+								<span class="text-xl font-bold tracking-tight">
+									SmartEval
+								</span>
+							</div>
+						</a>
+						<div class="flex items-center gap-3">
+							<a
+								href="#"
+								class="btn btn-secondary btn-sm flex items-center gap-2"
+								id="student-scan-qr"
+							>
+								<ScanQrCodeIcon
+									size={18}
+									class="text-heading"
+								/>
+								<span>Escanear QR</span>
+							</a>
+							<button
+								id="student-logout-btn"
+								class="p-2 text-neutral hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+								title="Cerrar Sesión"
+								onclick="import('/src/services/AuthService').then(m => m.AuthService.signOut().then(() => window.location.href = '/auth'))"
+							>
+								<LogOutIcon size={18} />
+							</button>
+						</div>
+					</div>
+				</nav>
+			)}
+
+			{/* Variante Principal: Botones de acceso y Logo centrado en Móvil */}
+			{variant === "main" && (
+				<nav class="block lg:sticky top-0 z-50 lg:bg-white lg:border-b lg:border-border min-h-16">
+					<div class="flex items-center justify-center lg:justify-between w-full h-full py-8 lg:px-12 lg:py-3">
+						<a
+							href="/"
+							class="flex items-center gap-1 lg:gap-2 no-underline text-heading"
+							aria-label="SmartEval — Ir al inicio"
+						>
+							<GraduationCapIcon size={32} class="text-primary" />
+							<span class="text-3xl lg:text-xl font-bold tracking-tight">
+								SmartEval
+							</span>
+						</a>
+						<div class="hidden lg:flex items-center gap-2.5">
+							<a
+								href="#"
+								class="btn btn-secondary btn-sm"
+								id="nav-scan-qr"
+							>
+								<ScanQrCodeIcon
+									size={18}
+									class="text-heading"
+								/>
+								Escanear QR
+							</a>
+							<a
+								href="/auth"
+								class="btn btn-primary btn-sm"
+								id="nav-acceder"
+							>
+								<LogInIcon size={18} class="text-white" />
+								Acceder
+							</a>
+						</div>
+					</div>
+				</nav>
+			)}
+		</>
+	)
+}

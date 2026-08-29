@@ -1,0 +1,47 @@
+---
+import DocenteLayout from "../../../../../../layouts/DocenteLayout.astro";
+import { FilesTable } from "../../../../../../components/docente/archivos/FilesTable";
+import { CourseService } from "../../../../../../services/CourseService";
+import { EvaluationService } from "../../../../../../services/EvaluationService";
+
+const { id_curso, id_evaluacion } = Astro.params;
+
+if (!id_curso || !id_evaluacion) {
+    return Astro.redirect("/docente/cursos");
+}
+
+let courseTitle = "Curso";
+let evalTitle = "Evaluación";
+
+try {
+    const [course, evaluation] = await Promise.all([
+        CourseService.getCourseById(id_curso),
+        EvaluationService.getEvaluationById(id_evaluacion),
+    ]);
+
+    if (course) {
+        courseTitle = `${course.nombre} ${course.periodo}`;
+    }
+    if (evaluation) {
+        evalTitle = evaluation.titulo;
+    }
+} catch (e) {
+    console.error("Error al cargar información de la evaluación:", e);
+}
+---
+
+<DocenteLayout
+    title={`Archivos - ${evalTitle}`}
+    context="evaluacion"
+    activeTab="archivos"
+    courseId={id_curso}
+    evalId={id_evaluacion}
+    breadcrumbs={[
+        { label: "Cursos", href: "/docente/cursos" },
+        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: evalTitle },
+    ]}
+>
+    <FilesTable client:load evalId={id_evaluacion} courseId={id_curso} />
+</DocenteLayout>
