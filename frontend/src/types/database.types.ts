@@ -33,6 +33,12 @@ export type EstadoIndexacion =
     | 'SUCCESS'
     | 'FAILED';
 
+export type QrCornerPosition =
+    | 'TOP_RIGHT'
+    | 'TOP_LEFT'
+    | 'BOTTOM_RIGHT'
+    | 'BOTTOM_LEFT';
+
 export interface Usuario {
     id: string;
     nombre_completo: string;

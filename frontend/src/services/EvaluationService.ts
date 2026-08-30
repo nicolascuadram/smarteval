@@ -90,7 +90,7 @@ export class EvaluationService {
         return data as Evaluacion;
     }
 
-    // Crea una nueva evaluación
+    // Crea una nueva evaluación generando un UUID único para id y slug_url
     static async createEvaluation(dto: CreateEvaluationDTO): Promise<Evaluacion> {
         const cleanTitulo = dto.titulo.trim();
 
@@ -98,16 +98,17 @@ export class EvaluationService {
             throw new Error('El título de la evaluación es obligatorio.');
         }
 
-        const slugUrl = dto.slug_url ? dto.slug_url.trim() : this.generateSlug(cleanTitulo);
+        const newId = crypto.randomUUID();
 
         const { data, error } = await supabase
             .from('tabla_evaluacion')
             .insert({
+                id: newId,
                 ref_curso: dto.ref_curso,
                 ref_gestor: dto.ref_gestor,
                 titulo: cleanTitulo,
                 tipo: dto.tipo,
-                slug_url: slugUrl,
+                slug_url: newId,
                 estado: dto.estado || 'PENDIENTE',
             })
             .select(`
@@ -118,29 +119,6 @@ export class EvaluationService {
             .single();
 
         if (error) {
-            if (error.code === '23505') {
-                // Slug duplicado, reintentar con otro sufijo
-                const retrySlug = this.generateSlug(`${cleanTitulo}-${Date.now().toString(36)}`);
-                const retry = await supabase
-                    .from('tabla_evaluacion')
-                    .insert({
-                        ref_curso: dto.ref_curso,
-                        ref_gestor: dto.ref_gestor,
-                        titulo: cleanTitulo,
-                        tipo: dto.tipo,
-                        slug_url: retrySlug,
-                        estado: dto.estado || 'PENDIENTE',
-                    })
-                    .select(`
-                        *,
-                        gestor:tabla_usuario!fk_evaluacion_gestor(*),
-                        curso:tabla_curso!fk_evaluacion_curso(*)
-                    `)
-                    .single();
-
-                if (retry.error) throw new Error(retry.error.message);
-                return retry.data as Evaluacion;
-            }
             throw new Error(error.message);
         }
 

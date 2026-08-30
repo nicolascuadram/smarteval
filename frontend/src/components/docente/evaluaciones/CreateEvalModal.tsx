@@ -21,7 +21,6 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
     const [titulo, setTitulo] = useState('');
     const [tipo, setTipo] = useState<TipoEvaluacion>('PRUEBA');
     const [estado, setEstado] = useState<EstadoEvaluacion>('PENDIENTE');
-    const [slugUrl, setSlugUrl] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -51,13 +50,11 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                 titulo,
                 tipo,
                 estado,
-                slug_url: slugUrl.trim() || undefined,
             });
 
             onCreated(ev);
             onClose();
             setTitulo('');
-            setSlugUrl('');
             setTipo('PRUEBA');
             setEstado('PENDIENTE');
         } catch (err: any) {
