@@ -14,6 +14,7 @@ import {
     ClockIcon,
     CircleCheckIcon,
     FolderIcon,
+    SettingsIcon,
 } from '../../icons/react/Icons';
 
 interface EvaluationsTableProps {
@@ -209,7 +210,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                 <th className="px-6 py-3.5">Creador</th>
                                 <th className="px-6 py-3.5">URL</th>
                                 <th className="px-6 py-3.5">Estado</th>
-                                <th className="px-4 py-3.5 text-right"></th>
+                                <th className="px-6 py-3.5 text-right">Acciones</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60 text-sm">
@@ -272,14 +273,19 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                             </td>
 
                                             {/* Acciones */}
-                                            <td className="px-4 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                                                <button
-                                                    onClick={() => setEditingEval(ev)}
-                                                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 text-neutral hover:text-heading hover:bg-tertiary rounded-lg text-xs font-medium cursor-pointer"
-                                                    title="Editar evaluación"
-                                                >
-                                                    Editar
-                                                </button>
+                                            <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                                                <div className="flex items-center justify-end">
+                                                    <button
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setEditingEval(ev);
+                                                        }}
+                                                        className="w-8 h-8 rounded-lg bg-neutral hover:bg-neutral/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                                                        title="Configurar evaluación"
+                                                    >
+                                                        <SettingsIcon size={16} />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     );

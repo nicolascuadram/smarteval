@@ -123,12 +123,19 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         );
     };
 
-    // Descarga segura de archivo privado
-    const handleDownload = async (file: Archivo) => {
+    // Apertura segura para previsualización en nueva pestaña mediante el API proxy
+    const handleOpenFile = (file: Archivo) => {
+        const url = FileService.getPreviewUrl(file.id);
+        window.open(url, '_blank');
+    };
+
+    // Descarga directa del archivo al disco mediante Blob desde el API proxy
+    const handleDownload = async (file: Archivo, e: React.MouseEvent) => {
+        e.stopPropagation();
         try {
             setDownloadingId(file.id);
-            const downloadUrl = await FileService.getDownloadUrl(file.storage_path);
-            window.open(downloadUrl, '_blank');
+            const blob = await FileService.downloadBlob(file.id);
+            FileService.triggerBrowserDownload(blob, file.nombre);
         } catch (error: any) {
             alert(error.message || 'No se pudo descargar el archivo.');
         } finally {
@@ -286,14 +293,28 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                     const isExternalVideo = file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
 
                                     return (
-                                        <tr key={file.id} className="hover:bg-tertiary/30 transition-colors group">
-                                            {/* Nombre con icono */}
+                                        <tr
+                                            key={file.id}
+                                            onClick={() => handleOpenFile(file)}
+                                            className="hover:bg-tertiary/40 cursor-pointer transition-colors group"
+                                        >
+                                            {/* Nombre con icono y badge QR */}
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
                                                     {renderFileIcon(file.tipo_mime)}
-                                                    <span className="font-bold text-heading truncate max-w-xs sm:max-w-sm">
-                                                        {file.nombre}
-                                                    </span>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="font-bold text-heading group-hover:text-primary transition-colors truncate max-w-xs sm:max-w-sm">
+                                                            {file.nombre}
+                                                        </span>
+                                                        {file.qr_inyectado && (
+                                                            <span
+                                                                className="px-1.5 py-0.5 text-[10px] font-extrabold uppercase bg-primary/10 text-primary border border-primary/20 rounded-md shrink-0"
+                                                                title="Este documento contiene un código QR inyectado"
+                                                            >
+                                                                QR
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </td>
 
@@ -328,15 +349,15 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                             </td>
 
                                             {/* Acciones */}
-                                            <td className="px-6 py-4 text-right">
+                                            <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                                                 <div className="flex items-center justify-end gap-2">
-                                                    {/* Botón Descargar (Azul) */}
+                                                    {/* Botón Descargar Directa (Azul) */}
                                                     {!isExternalVideo && (
                                                         <button
-                                                            onClick={() => handleDownload(file)}
+                                                            onClick={(e) => handleDownload(file, e)}
                                                             disabled={downloadingId === file.id}
-                                                            className="w-8 h-8 rounded-lg bg-primary hover:bg-primary/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                                                            title="Descargar archivo"
+                                                            className="w-8 h-8 rounded-lg bg-primary hover:bg-primary/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                                                            title="Descargar archivo directamente"
                                                         >
                                                             <DownloadIcon size={16} />
                                                         </button>
@@ -344,7 +365,10 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
                                                     {/* Botón Borrar (Rojo) */}
                                                     <button
-                                                        onClick={() => setDeletingFile(file)}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setDeletingFile(file);
+                                                        }}
                                                         className="w-8 h-8 rounded-lg bg-error hover:bg-error/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
                                                         title="Eliminar archivo"
                                                     >
@@ -353,7 +377,10 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
                                                     {/* Botón Configuración (Gris) */}
                                                     <button
-                                                        onClick={() => setSettingsFile(file)}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setSettingsFile(file);
+                                                        }}
                                                         className="w-8 h-8 rounded-lg bg-neutral hover:bg-neutral/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
                                                         title="Configurar archivo"
                                                     >

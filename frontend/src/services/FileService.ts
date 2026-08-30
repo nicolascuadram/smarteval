@@ -1,5 +1,6 @@
 import { supabase } from '../utils/supabase';
-import type { Archivo, UploadFileDTO, UpdateFileDTO, TipoDocumentoAcademico } from '../types/database.types';
+import type { Archivo, TipoDocumentoAcademico, UpdateFileDTO, QrCornerPosition } from '../types/database.types';
+import { QrPdfService } from './QrPdfService';
 
 const BUCKET_NAME = 'material-evaluaciones';
 
@@ -34,6 +35,8 @@ export class FileService {
             customName?: string;
             fecha_disponibilidad?: string | null;
             qr_inyectado?: boolean;
+            qr_position?: QrCornerPosition;
+            evalUrl?: string;
         }
     ): Promise<Archivo> {
         if (!file) {
@@ -43,22 +46,47 @@ export class FileService {
         const sanitizedFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
         const timestamp = Date.now();
         const storagePath = `evaluaciones/${params.ref_evaluacion}/${timestamp}_${sanitizedFileName}`;
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
-        // 1. Subir binario a Supabase Storage
+        let fileToUpload: File | Uint8Array = file;
+        const willInjectQr = isPdf && !!params.qr_inyectado && !!params.evalUrl;
+
+        // 1. Si es PDF, preparar la subida de la versión activa y la copia de respaldo limpia (raw)
+        if (isPdf) {
+            const rawBuffer = await file.arrayBuffer();
+            const rawStoragePath = storagePath.replace(/(\.pdf)$/i, '_raw.pdf');
+
+            // Guardar copia limpia de respaldo para permitir reconfiguración retroactiva
+            await supabase.storage
+                .from(BUCKET_NAME)
+                .upload(rawStoragePath, rawBuffer, {
+                    contentType: 'application/pdf',
+                    upsert: true,
+                });
+
+            if (willInjectQr) {
+                fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
+                    position: params.qr_position || 'TOP_RIGHT',
+                });
+            }
+        }
+
+        // 2. Subir binario activo a Supabase Storage
         const { error: uploadError } = await supabase.storage
             .from(BUCKET_NAME)
-            .upload(storagePath, file, {
+            .upload(storagePath, fileToUpload, {
+                contentType: file.type || 'application/octet-stream',
                 cacheControl: '3600',
-                upsert: false,
+                upsert: true,
             });
 
         if (uploadError) {
             throw new Error(`Error al subir el archivo a Storage: ${uploadError.message}`);
         }
 
-        // 2. Insertar registro en tabla_archivo
+        // 3. Insertar registro en tabla_archivo
         const finalName = params.customName?.trim() || file.name;
-        const mimeType = file.type || 'application/octet-stream';
+        const mimeType = file.type || (isPdf ? 'application/pdf' : 'application/octet-stream');
 
         const { data, error: dbError } = await supabase
             .from('tabla_archivo')
@@ -70,7 +98,7 @@ export class FileService {
                 storage_path: storagePath,
                 tipo_documento: params.tipo_documento,
                 origen: 'MANUAL',
-                qr_inyectado: params.qr_inyectado ?? false,
+                qr_inyectado: willInjectQr,
                 fecha_disponibilidad: params.fecha_disponibilidad || null,
             })
             .select(`
@@ -137,24 +165,102 @@ export class FileService {
         return data as Archivo;
     }
 
-    // Genera una URL de descarga firmada temporal para archivos privados
-    static async getDownloadUrl(storagePath: string): Promise<string> {
-        if (!storagePath) return '#';
+    // Retorna la URL de previsualización protegida por el proxy de la aplicación
+    static getPreviewUrl(fileId: string): string {
+        if (!fileId) return '#';
+        return `/api/archivos/${fileId}`;
+    }
 
-        // Si es un enlace externo (YouTube/Vimeo) retornamos la URL directamente
-        if (storagePath.startsWith('http://') || storagePath.startsWith('https://')) {
-            return storagePath;
+    // Retorna la URL de descarga protegida por el proxy de la aplicación
+    static getDownloadUrl(fileId: string): string {
+        if (!fileId) return '#';
+        return `/api/archivos/${fileId}?download=1`;
+    }
+
+    // Descarga el Blob a través del API proxy seguro
+    static async downloadBlob(fileId: string): Promise<Blob> {
+        if (!fileId) throw new Error('ID de archivo no válido.');
+
+        const response = await fetch(this.getDownloadUrl(fileId));
+        if (!response.ok) {
+            if (response.status === 403) {
+                throw new Error('Este documento aún no se encuentra disponible.');
+            }
+            if (response.status === 404) {
+                throw new Error('El archivo solicitado no existe.');
+            }
+            throw new Error(`Error al descargar el archivo (HTTP ${response.status}).`);
         }
 
-        const { data, error } = await supabase.storage
+        return await response.blob();
+    }
+
+    // Gatilla la descarga nativa en el navegador
+    static triggerBrowserDownload(blob: Blob, filename: string): void {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    }
+
+    // Re-procesa un PDF existente para inyectar, remover o cambiar la posición del código QR
+    static async reprocessPdfQr(params: {
+        file: Archivo;
+        evalUrl: string;
+        injectQr: boolean;
+        position?: QrCornerPosition;
+    }): Promise<Archivo> {
+        const { file, evalUrl, injectQr, position = 'TOP_RIGHT' } = params;
+
+        if (!file.tipo_mime.includes('pdf')) {
+            throw new Error('Solo se pueden inyectar códigos QR en documentos PDF.');
+        }
+
+        // 1. Obtener la copia limpia del PDF (o el actual si no existe _raw)
+        const rawPath = file.storage_path.replace(/(\.pdf)$/i, '_raw.pdf');
+        let rawBlob: Blob;
+        const { data: rawData, error: rawError } = await supabase.storage.from(BUCKET_NAME).download(rawPath);
+        if (rawError || !rawData) {
+            const { data: activeData, error: activeError } = await supabase.storage.from(BUCKET_NAME).download(file.storage_path);
+            if (activeError || !activeData) {
+                throw new Error(`Error al recuperar el archivo original para procesar: ${activeError?.message || rawError?.message}`);
+            }
+            rawBlob = activeData;
+        } else {
+            rawBlob = rawData;
+        }
+
+        const rawBuffer = await rawBlob.arrayBuffer();
+
+        // 2. Procesar según la configuración de injectQr
+        let finalBytes: Uint8Array;
+        if (injectQr) {
+            finalBytes = await QrPdfService.injectQrToPdf(rawBuffer, evalUrl, { position });
+        } else {
+            finalBytes = new Uint8Array(rawBuffer);
+        }
+
+        // 3. Sobreescribir el archivo activo en Storage
+        const { error: uploadError } = await supabase.storage
             .from(BUCKET_NAME)
-            .createSignedUrl(storagePath, 3600); // Válida por 1 hora
+            .upload(file.storage_path, finalBytes, {
+                contentType: 'application/pdf',
+                upsert: true,
+            });
 
-        if (error || !data) {
-            throw new Error(`No se pudo generar el enlace de descarga: ${error?.message}`);
+        if (uploadError) {
+            throw new Error(`Error al actualizar el PDF en almacenamiento: ${uploadError.message}`);
         }
 
-        return data.signedUrl;
+        // 4. Actualizar tabla_archivo
+        return await this.updateFile(file.id, {
+            qr_inyectado: injectQr,
+        });
     }
 
     // Actualiza metadatos o disponibilidad de un archivo
@@ -195,9 +301,10 @@ export class FileService {
             throw new Error(dbError.message);
         }
 
-        // 2. Si es un archivo físico en Storage, borrarlo del bucket
+        // 2. Si es un archivo físico en Storage, borrarlo del bucket (incluyendo su copia _raw si existe)
         if (storagePath && !storagePath.startsWith('http://') && !storagePath.startsWith('https://')) {
-            await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
+            const rawPath = storagePath.replace(/(\.pdf)$/i, '_raw.pdf');
+            await supabase.storage.from(BUCKET_NAME).remove([storagePath, rawPath]);
         }
     }
 }

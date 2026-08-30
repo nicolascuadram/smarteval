@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FileService } from '../../../services/FileService';
 import { AuthService } from '../../../services/AuthService';
-import type { Archivo, TipoDocumentoAcademico } from '../../../types/database.types';
+import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../../../types/database.types';
 import { PDFIcon, VideoIcon } from '../../icons/react/Icons';
 
 interface UploadFileModalProps {
@@ -28,6 +28,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
     const [isScheduled, setIsScheduled] = useState(false);
     const [scheduledDate, setScheduledDate] = useState('');
     const [injectQr, setInjectQr] = useState(false);
+    const [qrPosition, setQrPosition] = useState<QrCornerPosition>('TOP_RIGHT');
 
     // Estado para Enlace externo
     const [linkName, setLinkName] = useState('');
@@ -62,6 +63,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
             }
 
             const fechaDisponibilidad = isScheduled && scheduledDate ? new Date(scheduledDate).toISOString() : null;
+            const evalUrl = `${window.location.origin}/e/${evalId}`;
 
             const newFile = await FileService.uploadPhysicalFile(selectedFile, {
                 ref_evaluacion: evalId,
@@ -70,6 +72,8 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 customName: customName.trim() || undefined,
                 fecha_disponibilidad: fechaDisponibilidad,
                 qr_inyectado: injectQr,
+                qr_position: qrPosition,
+                evalUrl,
             });
 
             onUploaded(newFile);
@@ -80,6 +84,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
             setIsScheduled(false);
             setScheduledDate('');
             setInjectQr(false);
+            setQrPosition('TOP_RIGHT');
         } catch (err: any) {
             setError(err.message || 'Error al subir el archivo.');
         } finally {
@@ -269,19 +274,48 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                         </div>
 
                         {/* Inyección QR (Solo para PDFs) */}
-                        {selectedFile?.type === 'application/pdf' && (
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="checkbox"
-                                    id="qr-inject"
-                                    checked={injectQr}
-                                    onChange={(e) => setInjectQr(e.target.checked)}
-                                    className="rounded border-border text-primary focus:ring-primary w-4 h-4"
-                                    disabled={loading}
-                                />
-                                <label htmlFor="qr-inject" className="text-xs font-semibold text-heading cursor-pointer">
-                                    Inyectar código QR de acceso en la cabecera del PDF
+                        {(selectedFile?.type === 'application/pdf' || selectedFile?.name.toLowerCase().endsWith('.pdf')) && (
+                            <div className="flex flex-col gap-2.5 pt-4 border-t border-border/60">
+                                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-heading">
+                                    <input
+                                        type="checkbox"
+                                        id="qr-inject"
+                                        checked={injectQr}
+                                        onChange={(e) => setInjectQr(e.target.checked)}
+                                        className="rounded border-border text-primary focus:ring-primary w-4 h-4"
+                                        disabled={loading}
+                                    />
+                                    <span>Inyectar código QR de acceso en el PDF</span>
                                 </label>
+
+                                {injectQr && (
+                                    <div className="bg-tertiary/60 p-3 rounded-xl border border-border/60 flex flex-col gap-2 animate-in fade-in duration-100">
+                                        <label className="text-[11px] font-bold text-neutral uppercase tracking-wider">
+                                            Posición del Código QR (Página 1)
+                                        </label>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {[
+                                                { id: 'TOP_RIGHT', label: 'Superior Derecha (Recomendada)' },
+                                                { id: 'TOP_LEFT', label: 'Superior Izquierda' },
+                                                { id: 'BOTTOM_RIGHT', label: 'Inferior Derecha' },
+                                                { id: 'BOTTOM_LEFT', label: 'Inferior Izquierda' },
+                                            ].map((pos) => (
+                                                <button
+                                                    key={pos.id}
+                                                    type="button"
+                                                    onClick={() => setQrPosition(pos.id as QrCornerPosition)}
+                                                    className={`px-3 py-2 text-xs rounded-lg border text-left font-medium transition-all cursor-pointer ${
+                                                        qrPosition === pos.id
+                                                            ? 'border-primary bg-primary/10 text-primary font-bold shadow-2xs'
+                                                            : 'border-border bg-white text-neutral hover:text-heading hover:bg-neutral/5'
+                                                    }`}
+                                                >
+                                                    {pos.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
 
