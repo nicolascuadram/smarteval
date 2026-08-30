@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AdminService, type DocenteWithStats } from '../../services/AdminService';
+import { feedback } from '../../utils/feedback';
 import { CreateDocenteModal } from './CreateDocenteModal';
 import {
     SearchIcon,
@@ -37,10 +38,11 @@ export const DocentesList: React.FC = () => {
         setDeleteLoading(true);
         try {
             await AdminService.deleteDocente(deletingDocente.id);
+            feedback.success('Docente eliminado', `La cuenta de "${deletingDocente.nombre_completo}" ha sido eliminada.`);
             setDocentes((prev) => prev.filter((d) => d.id !== deletingDocente.id));
             setDeletingDocente(null);
         } catch (error: any) {
-            alert(error.message || 'Error al eliminar el docente.');
+            feedback.error('Error al eliminar docente', error.message || 'Error al eliminar el docente.');
         } finally {
             setDeleteLoading(false);
         }

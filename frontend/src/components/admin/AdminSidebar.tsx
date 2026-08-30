@@ -8,6 +8,7 @@ import {
     CircleUserRoundIcon,
 } from '../icons/react/Icons';
 import { AuthService } from '../../services/AuthService';
+import { feedback } from '../../utils/feedback';
 import type { Usuario } from '../../types/database.types';
 
 interface AdminSidebarProps {
@@ -35,6 +36,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     const handleSignOut = async () => {
         try {
             await AuthService.signOut();
+            feedback.info('Sesión cerrada', 'Has cerrado sesión correctamente.');
             window.location.href = '/auth';
         } catch (error) {
             console.error('Error al cerrar sesión:', error);

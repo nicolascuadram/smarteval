@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FileService } from '../../../services/FileService';
+import { feedback } from '../../../utils/feedback';
 import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../../../types/database.types';
 
 interface FileSettingsModalProps {
@@ -22,7 +23,6 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
     const [injectQr, setInjectQr] = useState(false);
     const [qrPosition, setQrPosition] = useState<QrCornerPosition>('TOP_RIGHT');
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     const isPdf = file ? (file.tipo_mime.includes('pdf') || file.nombre.toLowerCase().endsWith('.pdf')) : false;
 
@@ -42,7 +42,6 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                 setIsScheduled(false);
                 setScheduledDate('');
             }
-            setError(null);
         }
     }, [file]);
 
@@ -50,7 +49,6 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
 
     const handleUpdate = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setLoading(true);
 
         try {
@@ -76,10 +74,11 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                 qr_inyectado: injectQr,
             });
 
+            feedback.success('Configuración guardada', `Se actualizaron los parámetros de "${updated.nombre}".`);
             onUpdated({ ...currentFile, ...updated });
             onClose();
         } catch (err: any) {
-            setError(err.message || 'Error al actualizar el archivo.');
+            feedback.error('Error al guardar configuración', err.message || 'No se pudo actualizar el archivo.');
         } finally {
             setLoading(false);
         }
@@ -88,16 +87,13 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
             <div className="bg-background rounded-2xl border border-border shadow-xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-150">
+                {/* Header */}
                 <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border">
-                    <h2 className="text-lg font-bold text-heading">Configurar Archivo</h2>
+                    <h2 className="text-lg font-bold text-heading">Configurar Documento</h2>
                 </div>
 
+                {/* Formulario */}
                 <form onSubmit={handleUpdate} className="p-6 flex flex-col gap-4">
-                    {error && (
-                        <div className="bg-red-50 border border-red-200 text-error text-xs px-3.5 py-2.5 rounded-xl">
-                            {error}
-                        </div>
-                    )}
 
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor="edit-file-name" className="text-sm font-semibold text-heading">

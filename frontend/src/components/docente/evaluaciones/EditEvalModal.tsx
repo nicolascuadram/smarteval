@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '../../../services/EvaluationService';
+import { feedback } from '../../../utils/feedback';
 import type { Evaluacion, TipoEvaluacion, EstadoEvaluacion } from '../../../types/database.types';
 import { Trash2Icon } from '../../icons/react/Icons';
 
@@ -24,7 +25,6 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
     const [slugUrl, setSlugUrl] = useState('');
     const [loading, setLoading] = useState(false);
     const [deleteConfirm, setDeleteConfirm] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (evaluation) {
@@ -33,7 +33,6 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
             setEstado(evaluation.estado);
             setSlugUrl(evaluation.slug_url);
             setDeleteConfirm(false);
-            setError(null);
         }
     }, [evaluation]);
 
@@ -41,7 +40,6 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
 
     const handleUpdate = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setLoading(true);
 
         try {
@@ -52,25 +50,26 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                 slug_url: slugUrl,
             });
 
+            feedback.success('Evaluación actualizada', 'Los cambios se guardaron correctamente.');
             onUpdated(updated);
             onClose();
         } catch (err: any) {
-            setError(err.message || 'Error al actualizar la evaluación.');
+            feedback.error('Error al actualizar', err.message || 'No se pudo actualizar la evaluación.');
         } finally {
             setLoading(false);
         }
     };
 
     const handleDelete = async () => {
-        setError(null);
         setLoading(true);
 
         try {
             await EvaluationService.deleteEvaluation(evaluation.id);
+            feedback.success('Evaluación eliminada', `La evaluación "${evaluation.titulo}" ha sido eliminada.`);
             onDeleted(evaluation.id);
             onClose();
         } catch (err: any) {
-            setError(err.message || 'Error al eliminar la evaluación.');
+            feedback.error('Error al eliminar evaluación', err.message || 'No se pudo eliminar la evaluación.');
         } finally {
             setLoading(false);
         }
@@ -86,11 +85,6 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
 
                 {/* Formulario */}
                 <form onSubmit={handleUpdate} className="p-6 flex flex-col gap-4">
-                    {error && (
-                        <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl">
-                            {error}
-                        </div>
-                    )}
 
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor="edit-eval-titulo" className="text-sm font-semibold text-heading">

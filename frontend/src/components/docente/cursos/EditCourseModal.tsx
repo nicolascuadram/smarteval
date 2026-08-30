@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CourseService } from '../../../services/CourseService';
+import { feedback } from '../../../utils/feedback';
 import type { Curso } from '../../../types/database.types';
 import { Trash2Icon } from '../../icons/react/Icons';
 
@@ -24,7 +25,6 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
     const [descripcion, setDescripcion] = useState('');
     const [loading, setLoading] = useState(false);
     const [deleteConfirm, setDeleteConfirm] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (course) {
@@ -33,7 +33,6 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
             setPeriodo(course.periodo);
             setDescripcion(course.descripcion || '');
             setDeleteConfirm(false);
-            setError(null);
         }
     }, [course]);
 
@@ -41,7 +40,6 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
 
     const handleUpdate = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setLoading(true);
 
         try {
@@ -52,25 +50,26 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                 descripcion,
             });
 
+            feedback.success('Curso actualizado', 'La información del curso se guardó correctamente.');
             onUpdated(updated);
             onClose();
         } catch (err: any) {
-            setError(err.message || 'Error al actualizar el curso.');
+            feedback.error('Error al actualizar', err.message || 'No se pudieron guardar los cambios del curso.');
         } finally {
             setLoading(false);
         }
     };
 
     const handleDelete = async () => {
-        setError(null);
         setLoading(true);
 
         try {
             await CourseService.deleteCourse(course.id);
+            feedback.success('Curso eliminado', `El curso "${course.nombre}" ha sido eliminado.`);
             onDeleted(course.id);
             onClose();
         } catch (err: any) {
-            setError(err.message || 'Error al eliminar el curso.');
+            feedback.error('Error al eliminar curso', err.message || 'No se pudo eliminar el curso.');
         } finally {
             setLoading(false);
         }
@@ -86,11 +85,6 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
 
                 {/* Formulario */}
                 <form onSubmit={handleUpdate} className="p-6 flex flex-col gap-4">
-                    {error && (
-                        <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl">
-                            {error}
-                        </div>
-                    )}
 
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor="edit-nombre" className="text-sm font-semibold text-heading tracking-wider">
