@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
 import { AuthService } from '../../services/AuthService';
 import { getHomeRouteByRole, isAuthorizedForPath } from '../../utils/auth-helpers';
+import { feedback } from '../../utils/feedback';
 
 export const AuthForm = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
-    const [errorMessage, setErrorMessage] = useState<string | null>(null);
-    const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
     // Si el usuario ya está autenticado, redirigir automáticamente a su portal
     useEffect(() => {
@@ -27,13 +26,11 @@ export const AuthForm = () => {
 
     const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
-        setErrorMessage(null);
-        setSuccessMessage(null);
         setLoading(true);
 
         try {
             const data = await AuthService.signInWithPassword(email, password);
-            setSuccessMessage('¡Inicio de sesión exitoso! Redirigiendo a tu portal...');
+            feedback.success('¡Inicio de sesión exitoso!', 'Redirigiendo a tu portal institucional...');
 
             const profile = await AuthService.getUserProfile(data.user?.id);
             const params = new URLSearchParams(window.location.search);
@@ -49,20 +46,18 @@ export const AuthForm = () => {
                 window.location.replace('/');
             }
         } catch (err: any) {
-            setErrorMessage(err.message || 'Ocurrió un error inesperado al iniciar sesión.');
+            feedback.error('Error al iniciar sesión', err.message || 'Ocurrió un error inesperado al iniciar sesión.');
             setLoading(false);
         }
     };
 
     const handleSignUp = async (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-        setErrorMessage(null);
-        setSuccessMessage(null);
         setLoading(true);
 
         try {
             const data = await AuthService.signUp(email, password);
-            setSuccessMessage('Cuenta registrada correctamente. Redirigiendo...');
+            feedback.success('¡Cuenta registrada con éxito!', 'Redirigiendo a tu portal...');
 
             if (data.user) {
                 const profile = await AuthService.getUserProfile(data.user.id);
@@ -73,21 +68,19 @@ export const AuthForm = () => {
             }
             window.location.replace('/estudiante');
         } catch (err: any) {
-            setErrorMessage(err.message || 'Ocurrió un error inesperado al crear la cuenta.');
+            feedback.error('Error al registrar cuenta', err.message || 'Ocurrió un error inesperado al crear la cuenta.');
             setLoading(false);
         }
     };
 
     const handleForgotPassword = async () => {
-        setErrorMessage(null);
-        setSuccessMessage(null);
         setLoading(true);
 
         try {
             await AuthService.resetPassword(email);
-            setSuccessMessage('Se ha enviado un correo con instrucciones para restablecer tu contraseña.');
+            feedback.success('Instrucciones enviadas', 'Revisa tu bandeja de entrada para restablecer tu contraseña.');
         } catch (err: any) {
-            setErrorMessage(err.message || 'Ocurrió un error al enviar la solicitud de recuperación.');
+            feedback.error('Error en recuperación', err.message || 'Ocurrió un error al enviar la solicitud de recuperación.');
         } finally {
             setLoading(false);
         }
@@ -95,17 +88,6 @@ export const AuthForm = () => {
 
     return (
         <form className="flex flex-col gap-4" onSubmit={handleSignIn}>
-            {errorMessage && (
-                <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2 rounded-lg">
-                    {errorMessage}
-                </div>
-            )}
-            {successMessage && (
-                <div className="bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-2 rounded-lg">
-                    {successMessage}
-                </div>
-            )}
-
             <div className="flex flex-col gap-1">
                 <label htmlFor="email" className="text-sm font-semibold text-heading">
                     Correo Electrónico:

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FileService } from '../../../services/FileService';
 import { AuthService } from '../../../services/AuthService';
+import { feedback } from '../../../utils/feedback';
 import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../../../types/database.types';
 import { PDFIcon, VideoIcon } from '../../icons/react/Icons';
 
@@ -35,18 +36,16 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
     const [linkUrl, setLinkUrl] = useState('');
 
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     if (!isOpen) return null;
 
     const handleFileSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedFile) {
-            setError('Por favor selecciona un archivo.');
+            feedback.error('Archivo no seleccionado', 'Por favor selecciona un archivo para subir.');
             return;
         }
 
-        setError(null);
         setLoading(true);
 
         try {
@@ -56,7 +55,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 if (profile) {
                     activeUserId = profile.id;
                 } else {
-                    setError('Debes iniciar sesión con tu cuenta institucional para subir archivos.');
+                    feedback.error('Sesión requerida', 'Debes iniciar sesión con tu cuenta institucional para subir archivos.');
                     setLoading(false);
                     return;
                 }
@@ -76,6 +75,12 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 evalUrl,
             });
 
+            if (injectQr) {
+                feedback.success('¡Archivo subido con éxito!', `"${newFile.nombre}" subido con código QR inyectado.`);
+            } else {
+                feedback.success('¡Archivo subido con éxito!', `"${newFile.nombre}" ya está disponible en la evaluación.`);
+            }
+
             onUploaded(newFile);
             onClose();
             // Reset
@@ -86,7 +91,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
             setInjectQr(false);
             setQrPosition('TOP_RIGHT');
         } catch (err: any) {
-            setError(err.message || 'Error al subir el archivo.');
+            feedback.error('Error al subir archivo', err.message || 'Error al subir el archivo.');
         } finally {
             setLoading(false);
         }
@@ -94,7 +99,6 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
 
     const handleLinkSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setLoading(true);
 
         try {
@@ -104,7 +108,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 if (profile) {
                     activeUserId = profile.id;
                 } else {
-                    setError('Debes iniciar sesión con tu cuenta institucional para registrar videos.');
+                    feedback.error('Sesión requerida', 'Debes iniciar sesión con tu cuenta institucional para registrar videos.');
                     setLoading(false);
                     return;
                 }
@@ -121,6 +125,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 fecha_disponibilidad: fechaDisponibilidad,
             });
 
+            feedback.success('Enlace registrado', `El recurso multimedia "${newFile.nombre}" se agregó correctamente.`);
             onUploaded(newFile);
             onClose();
             setLinkName('');
@@ -128,7 +133,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
             setIsScheduled(false);
             setScheduledDate('');
         } catch (err: any) {
-            setError(err.message || 'Error al registrar el enlace.');
+            feedback.error('Error al registrar enlace', err.message || 'Error al registrar el enlace.');
         } finally {
             setLoading(false);
         }
@@ -170,12 +175,6 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                     <div className="mx-6 mt-4 bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
                         <span>Inicia sesión con tu cuenta para subir archivos a la evaluación.</span>
                         <a href="/auth" className="font-bold underline ml-2 shrink-0">Iniciar Sesión</a>
-                    </div>
-                )}
-
-                {error && (
-                    <div className="mx-6 mt-4 bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl">
-                        {error}
                     </div>
                 )}
 

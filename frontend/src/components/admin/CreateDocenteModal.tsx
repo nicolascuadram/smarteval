@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AdminService } from '../../services/AdminService';
+import { feedback } from '../../utils/feedback';
 
 interface CreateDocenteModalProps {
     isOpen: boolean;
@@ -16,29 +17,23 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
     const [correo, setCorreo] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [success, setSuccess] = useState(false);
 
     if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setLoading(true);
 
         try {
             await AdminService.createDocente(nombreCompleto, correo, password);
-            setSuccess(true);
-            setTimeout(() => {
-                onCreated();
-                onClose();
-                setNombreCompleto('');
-                setCorreo('');
-                setPassword('');
-                setSuccess(false);
-            }, 1000);
+            feedback.success('¡Docente registrado exitosamente!', `La cuenta para ${nombreCompleto} ya está lista para ingresar.`);
+            onCreated();
+            onClose();
+            setNombreCompleto('');
+            setCorreo('');
+            setPassword('');
         } catch (err: any) {
-            setError(err.message || 'Error al registrar la cuenta del docente.');
+            feedback.error('Error al registrar docente', err.message || 'Error al registrar la cuenta del docente.');
         } finally {
             setLoading(false);
         }
@@ -54,17 +49,6 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
 
                 {/* Formulario */}
                 <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
-                    {success && (
-                        <div className="bg-green-50 border border-green-200 text-green-700 text-xs px-3.5 py-2.5 rounded-xl font-medium">
-                            ¡Docente registrado exitosamente!
-                        </div>
-                    )}
-
-                    {error && (
-                        <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl">
-                            {error}
-                        </div>
-                    )}
 
                     <div className="flex flex-col gap-1.5">
                         <label htmlFor="docente-nombre" className="text-sm font-semibold text-heading">
@@ -79,7 +63,7 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                             value={nombreCompleto}
                             onChange={(e) => setNombreCompleto(e.target.value)}
                             required
-                            disabled={loading || success}
+                            disabled={loading}
                         />
                     </div>
 
@@ -96,7 +80,7 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                             value={correo}
                             onChange={(e) => setCorreo(e.target.value)}
                             required
-                            disabled={loading || success}
+                            disabled={loading}
                         />
                         <span className="text-[11px] text-placeholder">
                             Debe terminar obligatoriamente con @utalca.cl
@@ -117,7 +101,7 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                             onChange={(e) => setPassword(e.target.value)}
                             required
                             minLength={6}
-                            disabled={loading || success}
+                            disabled={loading}
                         />
                     </div>
 
@@ -127,14 +111,14 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                             type="button"
                             onClick={onClose}
                             className="btn btn-secondary btn-sm"
-                            disabled={loading || success}
+                            disabled={loading}
                         >
                             Cancelar
                         </button>
                         <button
                             type="submit"
                             className="btn btn-primary btn-sm"
-                            disabled={loading || success}
+                            disabled={loading}
                         >
                             {loading ? 'Registrando...' : 'Registrar Docente'}
                         </button>

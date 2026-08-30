@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { EvaluationService } from '../../../services/EvaluationService';
 import { AuthService } from '../../../services/AuthService';
+import { feedback } from '../../../utils/feedback';
 import type { Evaluacion, TipoEvaluacion, EstadoEvaluacion } from '../../../types/database.types';
 
 interface CreateEvalModalProps {
@@ -22,13 +23,11 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
     const [tipo, setTipo] = useState<TipoEvaluacion>('PRUEBA');
     const [estado, setEstado] = useState<EstadoEvaluacion>('PENDIENTE');
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setLoading(true);
 
         try {
@@ -38,7 +37,7 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                 if (profile) {
                     activeUserId = profile.id;
                 } else {
-                    setError('Debes iniciar sesión con una cuenta institucional para crear evaluaciones.');
+                    feedback.error('Sesión requerida', 'Debes iniciar sesión con una cuenta institucional para crear evaluaciones.');
                     setLoading(false);
                     return;
                 }
@@ -52,13 +51,14 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                 estado,
             });
 
+            feedback.success('¡Evaluación creada con éxito!', `La evaluación "${ev.titulo}" ya está lista.`);
             onCreated(ev);
             onClose();
             setTitulo('');
             setTipo('PRUEBA');
             setEstado('PENDIENTE');
         } catch (err: any) {
-            setError(err.message || 'Error al crear la evaluación.');
+            feedback.error('Error al crear evaluación', err.message || 'No se pudo crear la evaluación.');
         } finally {
             setLoading(false);
         }
@@ -78,12 +78,6 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                         <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
                             <span>Inicia sesión con tu cuenta para gestionar evaluaciones.</span>
                             <a href="/auth" className="font-bold underline ml-2 shrink-0">Ir a Iniciar Sesión</a>
-                        </div>
-                    )}
-
-                    {error && (
-                        <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl">
-                            {error}
                         </div>
                     )}
 

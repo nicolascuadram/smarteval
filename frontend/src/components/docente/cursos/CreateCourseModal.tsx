@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CourseService } from '../../../services/CourseService';
 import { AuthService } from '../../../services/AuthService';
+import { feedback } from '../../../utils/feedback';
 import type { Curso } from '../../../types/database.types';
 
 interface CreateCourseModalProps {
@@ -21,13 +22,11 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
     const [periodo, setPeriodo] = useState('2024-1');
     const [descripcion, setDescripcion] = useState('');
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setLoading(true);
 
         try {
@@ -38,7 +37,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                 if (profile) {
                     activeTeacherId = profile.id;
                 } else {
-                    setError('Debes iniciar sesión con una cuenta institucional (@utalca.cl) para registrar un curso.');
+                    feedback.error('Sesión requerida', 'Debes iniciar sesión con una cuenta institucional (@utalca.cl) para registrar un curso.');
                     setLoading(false);
                     return;
                 }
@@ -52,6 +51,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                 ref_docente: activeTeacherId,
             });
 
+            feedback.success('¡Curso creado exitosamente!', `El curso "${course.nombre}" ya está disponible en tu panel.`);
             onCreated(course);
             onClose();
             // Reset form
@@ -59,7 +59,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
             setCodigo('');
             setDescripcion('');
         } catch (err: any) {
-            setError(err.message || 'Error al crear el curso.');
+            feedback.error('Error al crear el curso', err.message || 'No se pudo crear el curso.');
         } finally {
             setLoading(false);
         }
@@ -79,12 +79,6 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                         <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
                             <span>Inicia sesión con tu cuenta institucional para registrar cursos a tu nombre.</span>
                             <a href="/auth" className="font-bold underline ml-2 shrink-0">Ir a Iniciar Sesión</a>
-                        </div>
-                    )}
-
-                    {error && (
-                        <div className="bg-red-50 border border-red-200 text-red-700 text-xs px-3.5 py-2.5 rounded-xl">
-                            {error}
                         </div>
                     )}
 

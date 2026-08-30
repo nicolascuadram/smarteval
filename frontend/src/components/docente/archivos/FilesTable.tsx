@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FileService } from '../../../services/FileService';
 import { AuthService } from '../../../services/AuthService';
+import { feedback } from '../../../utils/feedback';
 import type { Archivo, Usuario, TipoDocumentoAcademico } from '../../../types/database.types';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
@@ -134,10 +135,12 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         e.stopPropagation();
         try {
             setDownloadingId(file.id);
+            feedback.info('Iniciando descarga...', `Preparando "${file.nombre}" para descarga.`);
             const blob = await FileService.downloadBlob(file.id);
             FileService.triggerBrowserDownload(blob, file.nombre);
+            feedback.success('Descarga iniciada', `"${file.nombre}" se descargó exitosamente.`);
         } catch (error: any) {
-            alert(error.message || 'No se pudo descargar el archivo.');
+            feedback.error('Error al descargar', error.message || 'No se pudo descargar el archivo o aún no está disponible.');
         } finally {
             setDownloadingId(null);
         }
@@ -149,10 +152,11 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         setDeleteLoading(true);
         try {
             await FileService.deleteFile(deletingFile.id, deletingFile.storage_path);
+            feedback.success('Archivo eliminado', `"${deletingFile.nombre}" ha sido eliminado.`);
             setFiles((prev) => prev.filter((f) => f.id !== deletingFile.id));
             setDeletingFile(null);
         } catch (error: any) {
-            alert(error.message || 'Error al eliminar el archivo.');
+            feedback.error('Error al eliminar archivo', error.message || 'Error al eliminar el archivo.');
         } finally {
             setDeleteLoading(false);
         }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '../../../services/EvaluationService';
 import { AuthService } from '../../../services/AuthService';
+import { feedback } from '../../../utils/feedback';
 import type { Evaluacion, Usuario, EstadoEvaluacion, TipoEvaluacion } from '../../../types/database.types';
 import { CreateEvalModal } from './CreateEvalModal';
 import { EditEvalModal } from './EditEvalModal';
@@ -61,6 +62,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
         const url = `${window.location.origin}/e/${slug}`;
         navigator.clipboard.writeText(url);
         setCopiedId(id);
+        feedback.success('¡Enlace copiado!', 'La URL del repositorio se copió al portapapeles.');
         setTimeout(() => setCopiedId(null), 2000);
     };
 
