@@ -17,7 +17,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.js',
       registerType: 'autoUpdate',
-      injectRegister: null,
+      injectRegister: 'auto',
       devOptions: {
         enabled: true,
         type: 'module'

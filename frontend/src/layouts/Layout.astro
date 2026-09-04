@@ -30,7 +30,19 @@ const {
 		<meta name="description" content={description} />
 		<title>{title}</title>
 		<ClientRouter />
-		{pwaInfo && <Fragment set:html={pwaInfo.webManifest.linkTag} />}
+		{pwaInfo ? <Fragment set:html={pwaInfo.webManifest.linkTag} /> : <link rel="manifest" href="/manifest.webmanifest" />}
+		<script is:inline>
+			window.__deferredPwaPrompt = null;
+			window.addEventListener('beforeinstallprompt', (e) => {
+				e.preventDefault();
+				window.__deferredPwaPrompt = e;
+				window.dispatchEvent(new CustomEvent('pwa-prompt-available', { detail: e }));
+			});
+			window.addEventListener('appinstalled', () => {
+				window.__deferredPwaPrompt = null;
+				window.dispatchEvent(new CustomEvent('pwa-installed'));
+			});
+		</script>
 	</head>
 	<body
 		class="w-full h-screen flex flex-col m-0 overflow-x-hidden font-sans text-body bg-background"
