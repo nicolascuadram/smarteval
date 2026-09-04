@@ -155,6 +155,13 @@ export const ArrowLeftIcon: React.FC<IconProps> = ({ size = 24, className = '', 
     </svg>
 );
 
+export const ArrowRightIcon: React.FC<IconProps> = ({ size = 24, className = '', ...props }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <path d="M5 12h14" />
+        <path d="m12 5 7 7-7 7" />
+    </svg>
+);
+
 export const XIcon: React.FC<IconProps> = ({ size = 24, className = '', ...props }) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
         <path d="M18 6 6 18M6 6l12 12" />
@@ -201,3 +208,18 @@ export const FileTextIcon: React.FC<IconProps> = ({ size = 24, className = '', .
         <path d="M14 2v5a1 1 0 0 0 1 1h5M10 9H8M16 13H8M16 17H8" />
     </svg>
 );
+
+export const FlashlightIcon: React.FC<IconProps> = ({ size = 24, className = '', ...props }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <path d="M12 13v1M17 2a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8A4 4 0 0 0 16 12v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8a4 4 0 0 0-.8-2.4l-.6-.8A3 3 0 0 1 6 7V3a1 1 0 0 1 1-1zM6 6h12" />
+    </svg>
+);
+
+export const SwitchCameraIcon: React.FC<IconProps> = ({ size = 24, className = '', ...props }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+        <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5" />
+        <circle cx="12" cy="12" r="3" />
+        <path d="m18 22-3-3 3-3M6 2l3 3-3 3" />
+    </svg>
+);
+

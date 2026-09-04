@@ -14,7 +14,7 @@ CREATE TYPE public.estado_evaluacion AS ENUM ('PENDIENTE', 'PROGRAMADA', 'ACTIVA
 CREATE TYPE public.tipo_documento_academico AS ENUM ('DOCUMENTO', 'INSTRUMENTO', 'APOYO');
 
 -- Clasificación del origen del documento
-CREATE TYPE public.origen_documento AS ENUM ('MANUAL', 'PLANTILLA', 'IA');
+CREATE TYPE public.origen_documento AS ENUM ('SUBIDO', 'PLANTILLA', 'IA');
 
 -- Clasificación del tipo de acceso a la evaluación
 CREATE TYPE public.tipo_acceso AS ENUM ('QR_SCAN', 'DIRECT_LINK');
@@ -160,16 +160,23 @@ CREATE TABLE public.tabla_archivo (
     tipo_mime VARCHAR(100) NOT NULL, -- Ej: 'application/pdf', 'video/mp4', 'image/png' (para el visor polimórfico)
     storage_path TEXT NOT NULL,      -- Ruta física exacta dentro del Bucket Privado de Supabase Storage
     tipo_documento public.tipo_documento_academico NOT NULL,
-    origen public.origen_documento DEFAULT 'MANUAL'::public.origen_documento NOT NULL,
+    origen public.origen_documento DEFAULT 'SUBIDO'::public.origen_documento NOT NULL,
     qr_inyectado BOOLEAN DEFAULT FALSE NOT NULL,
     
     -- CONTROL DE TIEMPO: Si es NULL, el archivo es siempre visible. Si tiene fecha, se libera al cumplirse.
     fecha_disponibilidad TIMESTAMPTZ, 
+    
+    -- ESTRUCTURA EDITABLE: Almacena el borrador JSON por bloques si el origen es PLANTILLA o IA
+    datos_plantilla JSONB,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
     -- Restricción de seguridad para forzar rutas únicas
     CONSTRAINT uq_storage_path UNIQUE (storage_path),
+
+    -- Restricción: datos_plantilla solo es válido cuando el documento proviene de PLANTILLA o IA
+    CONSTRAINT chk_archivo_datos_plantilla
+        CHECK (datos_plantilla IS NULL OR origen IN ('PLANTILLA', 'IA')),
 
     -- RELACIÓN: Si se elimina el repositorio de la evaluación, se purga la metadata de sus archivos
     CONSTRAINT fk_archivo_evaluacion
@@ -184,6 +191,7 @@ CREATE TABLE public.tabla_archivo (
 );
 
 COMMENT ON TABLE public.tabla_archivo IS 'Almacena los metadatos, etiquetas técnicas y restricciones horarias de los archivos subidos a una evaluación.';
+COMMENT ON COLUMN public.tabla_archivo.datos_plantilla IS 'Estructura JSON con los bloques, configuración y contenido editable cuando origen = ''PLANTILLA'' o ''IA''. NULL para archivos subidos manualmente.';
 
 -- =========================================================================
 -- TABLA ACCESO
