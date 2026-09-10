@@ -1,0 +1,102 @@
+---
+import DocenteLayout from "../../../../../../../layouts/DocenteLayout.astro";
+import { CourseService } from "../../../../../../../services/CourseService";
+import { EvaluationService } from "../../../../../../../services/EvaluationService";
+import { TemplateService } from "../../../../../../../services/TemplateService";
+import { TemplateEditor } from "../../../../../../../components/docente/plantillas/TemplateEditor";
+import {
+    crearDocumentoPorTipo,
+    type ContextoPlantilla,
+} from "../../../../../../../services/templatePresets";
+import type {
+    TipoPlantilla,
+    DocumentoPlantillaJSON,
+} from "../../../../../../../types/template.types";
+import type { Archivo } from "../../../../../../../types/database.types";
+
+const { id_curso, id_evaluacion } = Astro.params;
+
+if (!id_curso || !id_evaluacion) {
+    return Astro.redirect("/docente/cursos");
+}
+
+const tipoParam = (Astro.url.searchParams.get("tipo") || "PRUEBA").toUpperCase() as TipoPlantilla;
+const archivoId = Astro.url.searchParams.get("archivoId") || undefined;
+
+let courseTitle = "Curso";
+let evalTitle = "Evaluación";
+let evalSlugUrl = "";
+let initialData: DocumentoPlantillaJSON | null = null;
+let existingFile: Archivo | undefined = undefined;
+
+try {
+    const [course, evaluation] = await Promise.all([
+        CourseService.getCourseById(id_curso),
+        EvaluationService.getEvaluationById(id_evaluacion),
+    ]);
+
+    if (course) {
+        courseTitle = `${course.nombre} ${course.periodo}`;
+    }
+    if (evaluation) {
+        evalTitle = evaluation.titulo;
+        evalSlugUrl = evaluation.slug_url || "";
+    }
+
+    // Contexto precargado para fábricas de plantillas
+    const contexto: ContextoPlantilla = {
+        cursoNombre: course?.nombre,
+        cursoCodigo: course?.codigo,
+        cursoPeriodo: course?.periodo,
+        docenteNombre: course?.docente?.nombre_completo || "Docente",
+        evaluacionTitulo: evaluation?.titulo,
+        evaluacionTipo: evaluation?.tipo,
+        fechaInicio: evaluation?.created_at,
+    };
+
+    if (archivoId) {
+        // Cargar borrador existente desde la base de datos
+        const { archivo, draft } = await TemplateService.getTemplateDraft(archivoId);
+        existingFile = archivo;
+        if (draft) {
+            initialData = draft;
+        } else {
+            // Si por alguna razón el archivo no tenía borrador JSON, inicializamos un preset
+            initialData = crearDocumentoPorTipo(tipoParam, contexto);
+        }
+    } else {
+        // Inicializar documento nuevo con preset preconfigurado
+        initialData = crearDocumentoPorTipo(tipoParam, contexto);
+    }
+} catch (e) {
+    console.error("Error al cargar datos para editor de plantilla:", e);
+}
+
+if (!initialData) {
+    return Astro.redirect(`/docente/curso/${id_curso}/evaluacion/${id_evaluacion}`);
+}
+
+const fullEvalUrl = evalSlugUrl
+    ? `${Astro.url.origin}/e/${evalSlugUrl}`
+    : `${Astro.url.origin}/e/${id_evaluacion}`;
+---
+
+<DocenteLayout
+    title={`Editor de Plantilla - ${evalTitle}`}
+    context="evaluacion"
+    activeTab="archivos"
+    courseId={id_curso}
+    evalId={id_evaluacion}
+    workspaceMode={true}
+>
+    <TemplateEditor
+        client:only="react"
+        evalId={id_evaluacion}
+        courseId={id_curso}
+        evalUrl={fullEvalUrl}
+        initialData={initialData}
+        archivoId={archivoId}
+        existingFile={existingFile}
+        courseName={courseTitle}
+    />
+</DocenteLayout>
