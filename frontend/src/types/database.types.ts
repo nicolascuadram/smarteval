@@ -20,9 +20,10 @@ export type TipoDocumentoAcademico =
     | 'APOYO';
 
 export type OrigenDocumento =
-    | 'MANUAL'
+    | 'SUBIDO'
     | 'PLANTILLA'
-    | 'IA';
+    | 'IA'
+    | 'MANUAL';
 
 export type TipoAcceso =
     | 'QR_SCAN'
@@ -97,6 +98,7 @@ export interface Archivo {
     origen: OrigenDocumento;
     qr_inyectado: boolean;
     fecha_disponibilidad: string | null;
+    datos_plantilla?: any | null;
     created_at: string;
     updated_at: string;
     // Relaciones

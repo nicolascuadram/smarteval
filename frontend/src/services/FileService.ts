@@ -97,7 +97,7 @@ export class FileService {
                 tipo_mime: mimeType,
                 storage_path: storagePath,
                 tipo_documento: params.tipo_documento,
-                origen: 'MANUAL',
+                origen: 'SUBIDO',
                 qr_inyectado: willInjectQr,
                 fecha_disponibilidad: params.fecha_disponibilidad || null,
             })

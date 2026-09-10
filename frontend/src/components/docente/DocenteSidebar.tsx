@@ -75,7 +75,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                     href: `/docente/curso/${courseId}/evaluacion/${evalId}`,
                     icon: FileSlidersIcon,
                 },
-                {
+                /* {
                     id: 'plantillas',
                     label: 'Plantillas',
                     href: `#`,
@@ -86,7 +86,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                     label: 'Generar con IA',
                     href: `#`,
                     icon: AstroidIcon,
-                },
+                }, */
             ];
         }
 

@@ -5,6 +5,7 @@ import { feedback } from '../../../utils/feedback';
 import type { Archivo, Usuario, TipoDocumentoAcademico } from '../../../types/database.types';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
+import { NewFileChoiceModal } from './NewFileChoiceModal';
 import {
     SearchIcon,
     ListFilterIcon,
@@ -15,6 +16,7 @@ import {
     PDFIcon,
     VideoIcon,
     FileTextIcon,
+    FileSlidersIcon,
 } from '../../icons/react/Icons';
 
 interface FilesTableProps {
@@ -33,6 +35,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
     // Modales y acciones
     const [isUploadOpen, setIsUploadOpen] = useState(false);
+    const [isChoiceOpen, setIsChoiceOpen] = useState(false);
     const [settingsFile, setSettingsFile] = useState<Archivo | null>(null);
     const [deletingFile, setDeletingFile] = useState<Archivo | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
@@ -94,6 +97,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     // Mapeo amigable de Origen
     const formatOrigen = (origen: string) => {
         const map: Record<string, string> = {
+            SUBIDO: 'Subido',
             MANUAL: 'Subido',
             PLANTILLA: 'Plantilla',
             IA: 'IA',
@@ -189,8 +193,8 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 </div>
 
                 <button
-                    onClick={() => setIsUploadOpen(true)}
-                    className="btn btn-primary flex items-center justify-center gap-2 self-start sm:self-auto px-5 py-2.5 rounded-xl shadow-xs"
+                    onClick={() => setIsChoiceOpen(true)}
+                    className="btn btn-primary flex items-center justify-center gap-2 self-start sm:self-auto px-5 py-2.5 rounded-xl shadow-xs cursor-pointer"
                 >
                     <PlusIcon size={18} />
                     <span>Nuevo Archivo</span>
@@ -352,9 +356,21 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                                 </span>
                                             </td>
 
-                                            {/* Acciones */}
+                                             {/* Acciones */}
                                             <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                                                 <div className="flex items-center justify-end gap-2">
+                                                    {/* Botón Editar Plantilla (si origen === 'PLANTILLA') */}
+                                                    {file.origen === 'PLANTILLA' && (
+                                                        <a
+                                                            href={`/docente/curso/${courseId}/evaluacion/${evalId}/plantilla?archivoId=${file.id}`}
+                                                            onClick={(e) => e.stopPropagation()}
+                                                            className="w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                                                            title="Editar plantilla y regenerar PDF"
+                                                        >
+                                                            <FileSlidersIcon size={16} />
+                                                        </a>
+                                                    )}
+
                                                     {/* Botón Descargar Directa (Azul) */}
                                                     {!isExternalVideo && (
                                                         <button
@@ -431,6 +447,14 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             </div>
 
             {/* Modales */}
+            <NewFileChoiceModal
+                isOpen={isChoiceOpen}
+                courseId={courseId}
+                evalId={evalId}
+                onClose={() => setIsChoiceOpen(false)}
+                onOpenUpload={() => setIsUploadOpen(true)}
+            />
+
             <UploadFileModal
                 evalId={evalId}
                 userId={user?.id || ''}
