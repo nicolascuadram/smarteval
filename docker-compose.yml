@@ -1,47 +1,96 @@
 # =============================================================
 # SmartEval — Root Docker Compose
 # =============================================================
-# Levanta todos los servicios del proyecto:
-#   • Backend (Supabase) → incluido desde backend/supabase/docker-compose.yml
-#   • Frontend (Astro SSR) → build local desde frontend/Dockerfile
+# Levanta la plataforma completa con un solo comando:
+#   • Reverse Proxy Ingress (Caddy)   → HTTPS automático y enrutamiento (80/443)
+#   • Frontend (Astro SSR + React)    → Comunicación interna directa con Kong
+#   • Backend (Supabase Self-Hosted)  → DB, Auth, Storage, Kong, Studio, etc.
 #
 # Uso:
-#   Iniciar:   docker compose up -d
-#   Detener:   docker compose down
-#   Rebuild:   docker compose up -d --build frontend
-#   Logs:      docker compose logs -f frontend
+#   Iniciar todo:  docker compose up -d
+#   Recompilar:    docker compose up -d --build
+#   Detener:       docker compose down
+#   Ver logs:      docker compose logs -f [caddy|frontend|kong]
 # =============================================================
 
 # -----------------------------------------------
-# Se incluye el docker-compose de Supabase
-# -----------------------------------------------
-# La directiva `include` importa todos los servicios, redes y
-# volúmenes definidos en el sub-compose. Las variables de entorno
-# se resuelven desde backend/supabase/.env (env_file).
+# Inclusión del stack de backend (Supabase)
 # -----------------------------------------------
 include:
   - path: ./backend/supabase/docker-compose.yml
     env_file: ./backend/supabase/.env
 
 # -----------------------------------------------
-# Servicios adicionales del proyecto
+# Servicios de la plataforma
 # -----------------------------------------------
 services:
 
+  # Sobrescritura de Kong: se anulan los puertos directos en el host para
+  # que todo el tráfico pase exclusivamente por Caddy con HTTPS.
+  kong:
+    ports: !reset []
+    environment:
+      KONG_PORT_MAPS: "443:8000,443:8443"
+
+  # Frontend SmartEval (Astro SSR en Node.js)
   frontend:
     container_name: smarteval-frontend
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-}
+        PUBLIC_SUPABASE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}
     restart: unless-stopped
-    ports:
-      - "3000:3000"
     environment:
       HOST: "0.0.0.0"
       PORT: "3000"
       NODE_ENV: production
-      # Apuntar al API gateway de Supabase (Kong) dentro de la red Docker
-      PUBLIC_SUPABASE_URL: http://kong:8000
+      # Red interna de Docker: el servidor SSR consulta directo a Kong sin salir a internet
+      INTERNAL_SUPABASE_URL: "http://kong:8000"
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-}
+      PUBLIC_SUPABASE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}
     depends_on:
       kong:
         condition: service_healthy
+      db:
+        condition: service_healthy
+
+  # Caddy Reverse Proxy & TLS Gateway
+  caddy:
+    container_name: smarteval-caddy
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on:
+      frontend:
+        condition: service_started
+      kong:
+        condition: service_healthy
+      studio:
+        condition: service_healthy
+    environment:
+      PROXY_DOMAIN: ${PROXY_DOMAIN:-localhost}
+      STUDIO_DOMAIN: ${STUDIO_DOMAIN:-studio.localhost}
+      TLS_CONFIG: ${TLS_CONFIG:-}
+      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME:-smartadmin}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        DASHBOARD_PASSWORD_HASH=$$(caddy hash-password --plaintext "$$DASHBOARD_PASSWORD") && \
+        export DASHBOARD_PASSWORD_HASH && \
+        caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
+
