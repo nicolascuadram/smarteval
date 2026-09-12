@@ -32,3 +32,6 @@ docs/
 # agents
 .agents/
 skills-lock.json
+
+# runtime volumes
+backend/supabase/volumes/db/data/
