@@ -18,6 +18,7 @@ export interface ContextoPlantilla {
     evaluacionTitulo?: string;
     evaluacionTipo?: string;
     fechaInicio?: string;
+    tituloDocumento?: string;
 }
 
 const generateId = () => {
@@ -138,7 +139,7 @@ export const crearPresetPrueba = (ctx: ContextoPlantilla): DocumentoPlantillaJSO
     return {
         version: 1,
         tipo_plantilla: 'PRUEBA',
-        titulo_documento: ctx.evaluacionTitulo || 'Control Unidad 1',
+        titulo_documento: ctx.tituloDocumento || 'Nueva Prueba',
         configuracion_global: {
             tamano_hoja: 'A4',
             margenes: 'NORMAL',
@@ -260,7 +261,7 @@ export const crearPresetRubrica = (ctx: ContextoPlantilla): DocumentoPlantillaJS
     return {
         version: 1,
         tipo_plantilla: 'RUBRICA',
-        titulo_documento: `Rúbrica - ${ctx.evaluacionTitulo || 'Evaluación'}`,
+        titulo_documento: ctx.tituloDocumento || 'Nueva Rúbrica',
         configuracion_global: {
             tamano_hoja: 'A4',
             margenes: 'COMPACTO',
@@ -322,7 +323,7 @@ export const crearPresetPautaCotejo = (ctx: ContextoPlantilla): DocumentoPlantil
     return {
         version: 1,
         tipo_plantilla: 'PAUTA_COTEJO',
-        titulo_documento: `Pauta de Cotejo - ${ctx.evaluacionTitulo || 'Evaluación'}`,
+        titulo_documento: ctx.tituloDocumento || 'Nueva Pauta',
         configuracion_global: {
             tamano_hoja: 'A4',
             margenes: 'NORMAL',
@@ -341,16 +342,22 @@ export const crearPresetPautaCotejo = (ctx: ContextoPlantilla): DocumentoPlantil
 
 export const crearDocumentoPorTipo = (
     tipo: TipoPlantilla,
-    contexto: ContextoPlantilla
+    contexto: ContextoPlantilla,
+    tituloPersonalizado?: string
 ): DocumentoPlantillaJSON => {
+    const ctxFinal: ContextoPlantilla = {
+        ...contexto,
+        tituloDocumento: tituloPersonalizado || contexto.tituloDocumento,
+    };
+
     switch (tipo) {
         case 'PRUEBA':
-            return crearPresetPrueba(contexto);
+            return crearPresetPrueba(ctxFinal);
         case 'RUBRICA':
-            return crearPresetRubrica(contexto);
+            return crearPresetRubrica(ctxFinal);
         case 'PAUTA_COTEJO':
-            return crearPresetPautaCotejo(contexto);
+            return crearPresetPautaCotejo(ctxFinal);
         default:
-            return crearPresetPrueba(contexto);
+            return crearPresetPrueba(ctxFinal);
     }
 };
