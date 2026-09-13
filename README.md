@@ -1,46 +1,79 @@
-# Astro Starter Kit: Basics
+# SmartEval — Plataforma de Gestión y Distribución de Material Académico
 
-```sh
-pnpm create astro@latest -- --template basics
+SmartEval es una plataforma web para la gestión y distribución de documentos e instrumentos de evaluaciones académicas.
+
+---
+
+## 🚀 Arquitectura Tecnológica
+
+- **Frontend:** [Astro](https://astro.build/) SSR + [React](https://react.dev/) + TailwindCSS.
+- **Backend:** [Supabase Self-Hosted](https://supabase.com/docs/guides/self-hosting) en Docker (PostgreSQL 17, GoTrue Auth, PostgREST, Storage API, Realtime, Supavisor, Kong API Gateway y Studio).
+- **Ingress & TLS:** [Caddy 2](https://caddyserver.com/) con terminación HTTPS automática y enrutamiento inteligente.
+- **Túnel de Pruebas Móviles:** [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/) para pruebas públicas seguras con cero configuración de puertos o dominios.
+
+---
+
+## ⚡ Inicio Rápido (Quickstart)
+
+> **Requisitos Previos:**
+> - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (con Docker Compose v2)
+> - [Node.js](https://nodejs.org/) (>= 22)
+> - [pnpm](https://pnpm.io/) (>= 10)
+
+### 1. Clonar el repositorio y configurar variables
+```bash
+git clone https://github.com/nicolascuadram/smarteval.git
+cd smarteval
+
+# Generar automáticamente llaves criptográficas y contraseñas:
+pnpm run setup
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+### 2. Iniciar los servicios
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+#### Opción A: Desarrollo Local (`localhost`)
+Inicia todos los servicios con HTTPS interno en tu máquina:
+```bash
+pnpm run dev:up
 ```
+- **Aplicación:** [https://localhost](https://localhost)
+- **Supabase Studio:** [https://studio.localhost](https://studio.localhost)
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+#### Opción B: Pruebas Móviles y Presentaciones (Túnel Cloudflare)
+Inicia los servicios y expone una URL pública HTTPS temporal para que cualquier persona en cualquier celular/red pueda probar la cámara (`/escaner`) y la PWA:
+```bash
+pnpm run tunnel:up
 
-## 🧞 Commands
+# Ver la URL pública generada:
+pnpm run tunnel:url
+```
+*(Supabase Studio permanece siempre aislado y protegido en tu equipo en `https://studio.localhost`).*
 
-All commands are run from the root of the project, from a terminal:
+### 3. Crear el Administrador Inicial
+Con los contenedores en marcha, inicializa la cuenta del Administrador en la base de datos:
+```bash
+pnpm run db:init-admin
+```
+- **Correo:** `admin@smarteval.cl`
+- **Contraseña Inicial:** `Admin1234!`
+- **Rol:** `ADMIN`
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `pnpm install`             | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
+---
 
-## 👀 Want to learn more?
+## 🛠️ Comandos de Referencia
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+| Comando               | Acción                                                        |
+| :-------------------- | :------------------------------------------------------------ |
+| `pnpm run setup`      | Genera el `.env` con secretos criptográficos de Supabase.     |
+| `pnpm run dev`        | Levanta todos los contenedores en modo Local.                 |
+| `pnpm run tunnel`     | Levanta contenedores y conector del túnel público Cloudflare. |
+| `pnpm run tunnel-url` | Muestra la URL activa del túnel de Cloudflare.                |
+| `pnpm run init-admin` | Crea o actualiza la cuenta del usuario Administrador.         |
+| `pnpm run down`       | Detiene y apaga los contenedores Docker.                      |
+| `pnpm run logs`       | Muestra los registros combinados en tiempo real.              |
+
+---
+
+## 📖 Documentación Completa
+
+Para conocer todos los detalles sobre la arquitectura de red interna Docker a 0ms, la configuración del proxy Caddy, el despliegue en servidores de producción y la resolución de problemas, consulta la [Guía de Despliegue](file:///docs/GUIA_DESPLIEGUE.md).
