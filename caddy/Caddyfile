@@ -7,7 +7,7 @@
 
 # Dominio o Host principal (Frontend SmartEval + API de Supabase)
 # Soporta tanto el PROXY_DOMAIN personalizado como localhost en simultáneo
-{$PROXY_DOMAIN:localhost}, localhost {
+{$PROXY_DOMAIN:localhost}, localhost, *.trycloudflare.com {
     tls internal
 
     # Límite de subida de archivos (100MB) para instrumentos y material académico

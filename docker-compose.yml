@@ -18,7 +18,7 @@
 # -----------------------------------------------
 include:
   - path: ./backend/supabase/docker-compose.yml
-    env_file: ./backend/supabase/.env
+    env_file: ./.env
 
 # -----------------------------------------------
 # Servicios de la plataforma
@@ -89,6 +89,19 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+
+  # Túnel temporal para entorno de pruebas y presentaciones (Cloudflare Quick Tunnel)
+  # Solo se inicia cuando se ejecuta: docker compose --profile tunnel up -d
+  tunnel:
+    container_name: smarteval-tunnel
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url https://caddy:443 --origin-server-name localhost --no-tls-verify
+    profiles:
+      - tunnel
+    depends_on:
+      caddy:
+        condition: service_started
 
 volumes:
   caddy_data:
