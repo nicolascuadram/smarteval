@@ -78,6 +78,8 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
     const [titulo, setTitulo] = useState(initialData.titulo_documento || 'Documento de Evaluación');
     const [viewMode, setViewMode] = useState<'EDITOR' | 'SPLIT' | 'PREVIEW'>('SPLIT');
     const [saving, setSaving] = useState(false);
+    const [isInitialSaving, setIsInitialSaving] = useState(!archivoId);
+    const initialSaveExecutedRef = useRef(false);
 
     // Snapshot reactivo de la última versión guardada en el servidor
     const [lastSavedSnapshot, setLastSavedSnapshot] = useState<string>(() =>
@@ -160,7 +162,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
     // 1. Auto-backup silencioso en LocalStorage (Debounce de 600ms al detectar cambios)
     const draftDebounceRef = useRef<NodeJS.Timeout | null>(null);
     useEffect(() => {
-        if (!isDirty || isNavigatingAwayRef.current) return;
+        if (!isDirty || isNavigatingAwayRef.current || isInitialSaving) return;
 
         if (draftDebounceRef.current) {
             clearTimeout(draftDebounceRef.current);
@@ -229,6 +231,12 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         const handleBeforePreparation = (e: any) => {
             if (isNavigatingAwayRef.current) return;
 
+            if (isInitialSaving) {
+                e.preventDefault();
+                feedback.info('Guardando documento', 'Espera un momento mientras se completa la creación del archivo...');
+                return;
+            }
+
             if (isDirty) {
                 e.preventDefault();
                 const targetUrl = e.to?.href || e.to?.pathname || `/docente/curso/${courseId}/evaluacion/${evalId}`;
@@ -241,16 +249,22 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         return () => {
             document.removeEventListener('astro:before-preparation', handleBeforePreparation);
         };
-    }, [isDirty, courseId, evalId]);
+    }, [isDirty, isInitialSaving, courseId, evalId]);
 
     // 5. Interceptar botón atrás del navegador (popstate)
     useEffect(() => {
-        if (!isDirty) return;
+        if (!isDirty && !isInitialSaving) return;
 
         window.history.pushState({ smartevalEditor: true }, '');
 
         const handlePopState = () => {
             if (isNavigatingAwayRef.current) return;
+
+            if (isInitialSaving) {
+                window.history.pushState({ smartevalEditor: true }, '');
+                feedback.info('Guardando documento', 'Espera un momento mientras se completa la creación del archivo...');
+                return;
+            }
 
             if (isDirty) {
                 window.history.pushState({ smartevalEditor: true }, '');
@@ -263,7 +277,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         return () => {
             window.removeEventListener('popstate', handlePopState);
         };
-    }, [isDirty, courseId, evalId]);
+    }, [isDirty, isInitialSaving, courseId, evalId]);
 
     // Actualizar bloque específico
     const handleUpdateBlock = (index: number, updatedContent: any) => {
@@ -388,6 +402,35 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         return savedFile;
     };
 
+    // Guardado automático inicial para plantillas recién creadas (!archivoId)
+    useEffect(() => {
+        if (archivoId || initialSaveExecutedRef.current) return;
+        initialSaveExecutedRef.current = true;
+
+        const executeInitialSave = async () => {
+            try {
+                setIsInitialSaving(true);
+                const saved = await performSave();
+                if (saved?.id) {
+                    feedback.success(
+                        'Documento creado',
+                        `"${saved.nombre?.replace(/\.pdf$/i, '') || titulo}" se ha guardado en la evaluación.`
+                    );
+                }
+            } catch (err: any) {
+                console.error('Error en autoguardado inicial de plantilla:', err);
+                feedback.error(
+                    'Error al inicializar documento',
+                    err.message || 'No se pudo guardar automáticamente en la evaluación.'
+                );
+            } finally {
+                setIsInitialSaving(false);
+            }
+        };
+
+        executeInitialSave();
+    }, [archivoId]);
+
     // Guardar / Compilar en SmartEval y permanecer en el editor
     const handleSaveDocument = async () => {
         try {
@@ -438,9 +481,13 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         setPendingNavigationUrl(null);
     };
 
-    // Navegar atrás con verificación isDirty
+    // Navegar atrás con verificación isDirty e isInitialSaving
     const handleNavigateBack = () => {
         const defaultBackUrl = `/docente/curso/${courseId}/evaluacion/${evalId}`;
+        if (isInitialSaving) {
+            feedback.info('Guardando documento', 'Espera un momento mientras se completa la creación del archivo...');
+            return;
+        }
         if (isDirty) {
             setPendingNavigationUrl(defaultBackUrl);
             setShowUnsavedModal(true);
@@ -536,7 +583,12 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                     </div>
 
                     {/* Indicador de estado de guardado */}
-                    {isDirty ? (
+                    {isInitialSaving ? (
+                        <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 border border-primary/20 px-2.5 py-1 rounded-lg">
+                            <div className="w-2 h-2 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                            Guardando inicial...
+                        </span>
+                    ) : isDirty ? (
                         <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
                             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
                             Cambios sin guardar
@@ -552,8 +604,9 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                     <button
                         type="button"
                         onClick={handleDownloadDraft}
+                        disabled={isInitialSaving}
                         title="Descargar PDF en tu equipo"
-                        className="btn btn-sm btn-secondary"
+                        className="btn btn-sm btn-secondary disabled:opacity-50"
                     >
                         <DownloadIcon size={15} />
                         <span className="hidden md:inline">Descargar PDF</span>
@@ -563,13 +616,13 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                     <button
                         type="button"
                         onClick={handleSaveDocument}
-                        disabled={saving}
+                        disabled={saving || isInitialSaving}
                         className="btn btn-sm btn-primary disabled:opacity-50"
                     >
-                        {saving ? (
+                        {saving || isInitialSaving ? (
                             <>
                                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                <span>Compilando...</span>
+                                <span>{isInitialSaving ? 'Inicializando...' : 'Compilando...'}</span>
                             </>
                         ) : (
                             <>

@@ -2,12 +2,14 @@
 import DocenteLayout from "../../../../../../../layouts/DocenteLayout.astro";
 import { CourseService } from "../../../../../../../services/CourseService";
 import { EvaluationService } from "../../../../../../../services/EvaluationService";
+import { FileService } from "../../../../../../../services/FileService";
 import { TemplateService } from "../../../../../../../services/TemplateService";
 import { TemplateEditor } from "../../../../../../../components/docente/plantillas/TemplateEditor";
 import {
     crearDocumentoPorTipo,
     type ContextoPlantilla,
 } from "../../../../../../../services/templatePresets";
+import { generarNombrePorDefecto } from "../../../../../../../utils/templateNaming";
 import type {
     TipoPlantilla,
     DocumentoPlantillaJSON,
@@ -30,9 +32,10 @@ let initialData: DocumentoPlantillaJSON | null = null;
 let existingFile: Archivo | undefined = undefined;
 
 try {
-    const [course, evaluation] = await Promise.all([
+    const [course, evaluation, evaluationFiles] = await Promise.all([
         CourseService.getCourseById(id_curso),
         EvaluationService.getEvaluationById(id_evaluacion),
+        FileService.getFilesByEvaluation(id_evaluacion),
     ]);
 
     if (course) {
@@ -62,11 +65,13 @@ try {
             initialData = draft;
         } else {
             // Si por alguna razón el archivo no tenía borrador JSON, inicializamos un preset
-            initialData = crearDocumentoPorTipo(tipoParam, contexto);
+            const defaultTitle = generarNombrePorDefecto(tipoParam, evaluationFiles || []);
+            initialData = crearDocumentoPorTipo(tipoParam, contexto, defaultTitle);
         }
     } else {
-        // Inicializar documento nuevo con preset preconfigurado
-        initialData = crearDocumentoPorTipo(tipoParam, contexto);
+        // Inicializar documento nuevo con nombre incremental no repetido en la evaluación
+        const defaultTitle = generarNombrePorDefecto(tipoParam, evaluationFiles || []);
+        initialData = crearDocumentoPorTipo(tipoParam, contexto, defaultTitle);
     }
 } catch (e) {
     console.error("Error al cargar datos para editor de plantilla:", e);
