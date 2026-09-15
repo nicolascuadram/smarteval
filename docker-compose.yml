@@ -25,10 +25,9 @@ include:
 # -----------------------------------------------
 services:
 
-  # Sobrescritura de Kong: se anulan los puertos directos en el host para
-  # que todo el tráfico pase exclusivamente por Caddy con HTTPS.
+  # Configuración de Kong: expone 8000 en el host para desarrollo local
+  # y se integra con Caddy para acceso HTTPS.
   kong:
-    ports: !reset []
     environment:
       KONG_PORT_MAPS: "443:8000,443:8443"
 

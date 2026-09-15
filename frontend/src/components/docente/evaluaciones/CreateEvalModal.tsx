@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { EvaluationService } from '../../../services/EvaluationService';
 import { AuthService } from '../../../services/AuthService';
 import { feedback } from '../../../utils/feedback';
+import { Modal } from '../../ui';
 import type { Evaluacion, TipoEvaluacion, EstadoEvaluacion } from '../../../types/database.types';
 
 interface CreateEvalModalProps {
@@ -23,8 +24,6 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
     const [tipo, setTipo] = useState<TipoEvaluacion>('PRUEBA');
     const [estado, setEstado] = useState<EstadoEvaluacion>('PENDIENTE');
     const [loading, setLoading] = useState(false);
-
-    if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -65,12 +64,13 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-            <div className="bg-background rounded-2xl border border-border shadow-xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150">
-                {/* Header */}
-                <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border">
-                    <h2 className="text-lg font-bold text-heading">Crear Evaluación</h2>
-                </div>
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            title="Crear Evaluación"
+            maxWidth="lg"
+            disableBackdropClick={loading}
+        >
 
                 {/* Formulario */}
                 <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
@@ -159,7 +159,6 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </Modal>
     );
 };

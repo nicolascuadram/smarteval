@@ -15,7 +15,7 @@ export class EvaluationService {
         return `${base || 'eval'}-${randomSuffix}`;
     }
 
-    // Obtiene todas las evaluaciones asociadas a un curso específico
+    // Obtiene todas las evaluaciones asociadas a un curso específico (con conteo relacional directo)
     static async getEvaluationsByCourse(courseId: string): Promise<Evaluacion[]> {
         if (!courseId) return [];
 
@@ -24,7 +24,8 @@ export class EvaluationService {
             .select(`
                 *,
                 gestor:tabla_usuario!fk_evaluacion_gestor(*),
-                curso:tabla_curso!fk_evaluacion_curso(*)
+                curso:tabla_curso!fk_evaluacion_curso(*),
+                archivos:tabla_archivo!fk_archivo_evaluacion(count)
             `)
             .eq('ref_curso', courseId)
             .order('created_at', { ascending: false });
@@ -33,19 +34,14 @@ export class EvaluationService {
             throw new Error(`Error al obtener evaluaciones: ${error.message}`);
         }
 
-        const evaluations = (data || []) as Evaluacion[];
-
-        // Contar archivos por evaluación
-        for (const ev of evaluations) {
-            const { count, error: countError } = await supabase
-                .from('tabla_archivo')
-                .select('*', { count: 'exact', head: true })
-                .eq('ref_evaluacion', ev.id);
-
-            ev.archivos_count = countError ? 0 : (count || 0);
-        }
-
-        return evaluations;
+        return (data || []).map((ev: any) => {
+            const count = ev.archivos?.[0]?.count ?? 0;
+            const { archivos, ...cleanEv } = ev;
+            return {
+                ...cleanEv,
+                archivos_count: count,
+            } as Evaluacion;
+        });
     }
 
     // Obtiene una evaluación específica por su ID
@@ -57,7 +53,8 @@ export class EvaluationService {
             .select(`
                 *,
                 gestor:tabla_usuario!fk_evaluacion_gestor(*),
-                curso:tabla_curso!fk_evaluacion_curso(*)
+                curso:tabla_curso!fk_evaluacion_curso(*),
+                archivos:tabla_archivo!fk_archivo_evaluacion(count)
             `)
             .eq('id', evalId)
             .single();
@@ -66,7 +63,12 @@ export class EvaluationService {
             return null;
         }
 
-        return data as Evaluacion;
+        const count = (data as any).archivos?.[0]?.count ?? 0;
+        const { archivos, ...cleanEv } = data as any;
+        return {
+            ...cleanEv,
+            archivos_count: count,
+        } as Evaluacion;
     }
 
     // Obtiene una evaluación por su slug_url (para acceso público/QR)
@@ -78,7 +80,8 @@ export class EvaluationService {
             .select(`
                 *,
                 gestor:tabla_usuario!fk_evaluacion_gestor(*),
-                curso:tabla_curso!fk_evaluacion_curso(*)
+                curso:tabla_curso!fk_evaluacion_curso(*),
+                archivos:tabla_archivo!fk_archivo_evaluacion(count)
             `)
             .eq('slug_url', slug)
             .single();
@@ -87,7 +90,12 @@ export class EvaluationService {
             return null;
         }
 
-        return data as Evaluacion;
+        const count = (data as any).archivos?.[0]?.count ?? 0;
+        const { archivos, ...cleanEv } = data as any;
+        return {
+            ...cleanEv,
+            archivos_count: count,
+        } as Evaluacion;
     }
 
     // Crea una nueva evaluación generando un UUID único para id y slug_url

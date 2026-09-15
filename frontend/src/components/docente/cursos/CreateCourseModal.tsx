@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CourseService } from '../../../services/CourseService';
 import { AuthService } from '../../../services/AuthService';
 import { feedback } from '../../../utils/feedback';
+import { Modal } from '../../ui';
 import type { Curso } from '../../../types/database.types';
 
 interface CreateCourseModalProps {
@@ -22,8 +23,6 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
     const [periodo, setPeriodo] = useState('2024-1');
     const [descripcion, setDescripcion] = useState('');
     const [loading, setLoading] = useState(false);
-
-    if (!isOpen) return null;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -66,12 +65,13 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-            <div className="bg-background rounded-2xl border border-border shadow-xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150">
-                {/* Header */}
-                <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border">
-                    <h2 className="text-lg font-bold text-heading">Crear Nuevo Curso</h2>
-                </div>
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            title="Crear Nuevo Curso"
+            maxWidth="lg"
+            disableBackdropClick={loading}
+        >
 
                 {/* Formulario */}
                 <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
@@ -169,7 +169,6 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </Modal>
     );
 };

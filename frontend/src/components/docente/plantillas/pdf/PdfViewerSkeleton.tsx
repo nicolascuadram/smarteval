@@ -5,7 +5,7 @@ export const PdfViewerSkeleton: React.FC = () => {
         <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-slate-900 select-none">
             <div className="flex flex-col items-center gap-6 max-w-sm w-full animate-pulse">
                 {/* Simulación de página PDF en formato A4 */}
-                <div className="w-full aspect-[1/1.414] max-w-[280px] sm:max-w-[340px] bg-slate-800/70 border border-slate-700/60 rounded-xl shadow-2xl p-6 flex flex-col justify-between">
+                <div className="w-full aspect-[1/1.414] max-w-70 sm:max-w-85 bg-slate-800/70 border border-slate-700/60 rounded-xl shadow-2xl p-6 flex flex-col justify-between">
                     {/* Cabecera simulada */}
                     <div className="space-y-3">
                         <div className="h-4 bg-slate-700/80 rounded-md w-3/4 mx-auto" />

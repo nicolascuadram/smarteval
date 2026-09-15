@@ -74,7 +74,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                 );
             case 'PROGRAMADA':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#D0E1FB] text-primary">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-secondary text-primary">
                         <ClockIcon size={13} className="text-primary shrink-0" />
                         <span>Programada</span>
                     </span>

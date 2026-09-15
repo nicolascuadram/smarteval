@@ -3,6 +3,7 @@ import { CourseService } from '../../../services/CourseService';
 import { feedback } from '../../../utils/feedback';
 import type { Curso } from '../../../types/database.types';
 import { Trash2Icon } from '../../icons/react/Icons';
+import { Modal, ConfirmDialog } from '../../ui';
 
 interface EditCourseModalProps {
     course: Curso | null;
@@ -36,10 +37,9 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
         }
     }, [course]);
 
-    if (!isOpen || !course) return null;
-
     const handleUpdate = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!course) return;
         setLoading(true);
 
         try {
@@ -61,12 +61,14 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
     };
 
     const handleDelete = async () => {
+        if (!course) return;
         setLoading(true);
 
         try {
             await CourseService.deleteCourse(course.id);
             feedback.success('Curso eliminado', `El curso "${course.nombre}" ha sido eliminado.`);
             onDeleted(course.id);
+            setDeleteConfirm(false);
             onClose();
         } catch (err: any) {
             feedback.error('Error al eliminar curso', err.message || 'No se pudo eliminar el curso.');
@@ -75,13 +77,17 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
         }
     };
 
+    if (!course) return null;
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-            <div className="bg-background rounded-2xl border border-border shadow-xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150">
-                {/* Header */}
-                <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border/60">
-                    <h2 className="text-lg font-bold text-heading">Editar Curso</h2>
-                </div>
+        <>
+            <Modal
+                isOpen={isOpen}
+                onClose={onClose}
+                title="Editar Curso"
+                maxWidth="lg"
+                disableBackdropClick={loading}
+            >
 
                 {/* Formulario */}
                 <form onSubmit={handleUpdate} className="p-6 flex flex-col gap-4">
@@ -152,61 +158,47 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
 
                     {/* Botones de acción */}
                     <div className="flex justify-between items-center pt-2">
-                        {deleteConfirm ? (
-                            <div className="flex justify-between items-center gap-2 w-full">
-                                <span className="text-sm text-red-600 font-semibold">¿Estás seguro de eliminar?</span>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={handleDelete}
-                                        className="btn btn-sm px-2.5 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 transition-colors cursor-pointer"
-                                        disabled={loading}
-                                    >
-                                        Sí, eliminar
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setDeleteConfirm(false)}
-                                        className="btn btn-secondary btn-sm px-2 py-1.5 text-xs text-neutral hover:underline cursor-pointer"
-                                        disabled={loading}
-                                    >
-                                        No
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={() => setDeleteConfirm(true)}
-                                    className="btn btn-sm flex justify-center items-center gap-1 text-red-600 hover:bg-red-50"
-                                    disabled={loading}
-                                >
-                                    <Trash2Icon size={16} />
-                                    Eliminar
-                                </button>
-                                <div className="flex items-center gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={onClose}
-                                        className="btn btn-secondary btn-sm"
-                                        disabled={loading}
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        className="btn btn-primary btn-sm"
-                                        disabled={loading}
-                                    >
-                                        {loading ? 'Guardando...' : 'Guardar'}
-                                    </button>
-                                </div>
-                            </>
-                        )}
+                        <button
+                            type="button"
+                            onClick={() => setDeleteConfirm(true)}
+                            className="btn btn-sm flex justify-center items-center gap-1 text-red-600 hover:bg-red-50"
+                            disabled={loading}
+                        >
+                            <Trash2Icon size={16} />
+                            Eliminar
+                        </button>
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="btn btn-secondary btn-sm"
+                                disabled={loading}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                className="btn btn-primary btn-sm"
+                                disabled={loading}
+                            >
+                                {loading ? 'Guardando...' : 'Guardar'}
+                            </button>
+                        </div>
                     </div>
                 </form>
-            </div>
-        </div>
+            </Modal>
+
+            <ConfirmDialog
+                isOpen={deleteConfirm}
+                title="¿Eliminar Curso?"
+                message={`¿Estás seguro de que deseas eliminar el curso "${course.nombre}"? Esta acción no se puede deshacer y se eliminarán todas sus evaluaciones asociadas.`}
+                confirmText="Sí, eliminar"
+                cancelText="Cancelar"
+                isDanger
+                isLoading={loading}
+                onConfirm={handleDelete}
+                onCancel={() => setDeleteConfirm(false)}
+            />
+        </>
     );
 };

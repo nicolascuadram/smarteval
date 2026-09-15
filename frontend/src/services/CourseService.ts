@@ -10,7 +10,8 @@ export class CourseService {
                 .from('tabla_curso')
                 .select(`
                     *,
-                    docente:tabla_usuario!fk_curso_docente(*)
+                    docente:tabla_usuario!fk_curso_docente(*),
+                    evaluaciones:tabla_evaluacion!fk_evaluacion_curso(count)
                 `)
                 .order('created_at', { ascending: false });
 
@@ -19,23 +20,23 @@ export class CourseService {
                 return [];
             }
 
-            const courses = (data || []) as Curso[];
-            for (const course of courses) {
-                const { count } = await supabase
-                    .from('tabla_evaluacion')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('ref_curso', course.id);
-                course.evaluaciones_count = count || 0;
-            }
-            return courses;
+            return (data || []).map((course: any) => {
+                const count = course.evaluaciones?.[0]?.count ?? 0;
+                const { evaluaciones, ...cleanCourse } = course;
+                return {
+                    ...cleanCourse,
+                    evaluaciones_count: count,
+                } as Curso;
+            });
         }
 
-        // 1. Obtener cursos donde es titular
+        // 1. Obtener cursos donde es titular con conteo relacional directo
         const { data: titularCourses, error: titularError } = await supabase
             .from('tabla_curso')
             .select(`
                 *,
-                docente:tabla_usuario!fk_curso_docente(*)
+                docente:tabla_usuario!fk_curso_docente(*),
+                evaluaciones:tabla_evaluacion!fk_evaluacion_curso(count)
             `)
             .eq('ref_docente', teacherId)
             .order('created_at', { ascending: false });
@@ -44,13 +45,14 @@ export class CourseService {
             console.warn('Error al obtener cursos titulares:', titularError.message);
         }
 
-        // 2. Obtener cursos donde es gestor/colaborador
+        // 2. Obtener cursos donde es gestor/colaborador con conteo relacional directo
         const { data: gestorPivot, error: gestorError } = await supabase
             .from('tabla_gestor_curso')
             .select(`
                 curso:tabla_curso(
                     *,
-                    docente:tabla_usuario!fk_curso_docente(*)
+                    docente:tabla_usuario!fk_curso_docente(*),
+                    evaluaciones:tabla_evaluacion!fk_evaluacion_curso(count)
                 )
             `)
             .eq('ref_usuario', teacherId);
@@ -59,32 +61,32 @@ export class CourseService {
             console.warn('Error al obtener cursos colaboradores:', gestorError.message);
         }
 
+        const mapCourseWithCount = (c: any): Curso => {
+            const count = c.evaluaciones?.[0]?.count ?? 0;
+            const { evaluaciones, ...clean } = c;
+            return {
+                ...clean,
+                evaluaciones_count: count,
+            } as Curso;
+        };
+
         const collaboratorCourses = (gestorPivot || [])
             .map((item: any) => item.curso)
-            .filter((c: any) => c !== null);
+            .filter((c: any) => c !== null)
+            .map(mapCourseWithCount);
 
-        // 3. Unir y desduplicar por ID
+        const titularMapped = (titularCourses || []).map(mapCourseWithCount);
+
+        // 3. Unir y desduplicar por ID (sin bucles de conteo posteriores)
         const allCoursesMap = new Map<string, Curso>();
-        for (const c of titularCourses || []) {
+        for (const c of titularMapped) {
             allCoursesMap.set(c.id, c);
         }
         for (const c of collaboratorCourses) {
             allCoursesMap.set(c.id, c);
         }
 
-        const coursesList = Array.from(allCoursesMap.values());
-
-        // 4. Obtener conteo de evaluaciones por curso
-        for (const course of coursesList) {
-            const { count, error: countError } = await supabase
-                .from('tabla_evaluacion')
-                .select('*', { count: 'exact', head: true })
-                .eq('ref_curso', course.id);
-
-            course.evaluaciones_count = countError ? 0 : (count || 0);
-        }
-
-        return coursesList;
+        return Array.from(allCoursesMap.values());
     }
 
     // Obtiene un curso específico por su ID
@@ -95,7 +97,8 @@ export class CourseService {
             .from('tabla_curso')
             .select(`
                 *,
-                docente:tabla_usuario!fk_curso_docente(*)
+                docente:tabla_usuario!fk_curso_docente(*),
+                evaluaciones:tabla_evaluacion!fk_evaluacion_curso(count)
             `)
             .eq('id', courseId)
             .single();
@@ -104,7 +107,12 @@ export class CourseService {
             return null;
         }
 
-        return data as Curso;
+        const count = (data as any).evaluaciones?.[0]?.count ?? 0;
+        const { evaluaciones, ...clean } = data as any;
+        return {
+            ...clean,
+            evaluaciones_count: count,
+        } as Curso;
     }
 
     // Crea un nuevo curso
