@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
     GraduationCapIcon,
     PanelLeftCloseIcon,
@@ -13,7 +13,7 @@ import {
     SettingsIcon,
     CircleUserRoundIcon,
 } from '../icons/react/Icons';
-import { AuthService } from '../../services/AuthService';
+import { useAuth } from '../../hooks/useAuth';
 import { feedback } from '../../utils/feedback';
 import type { Usuario } from '../../types/database.types';
 
@@ -36,22 +36,15 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
     currentPath = '',
     initialUser = null,
 }) => {
-    const [user, setUser] = useState<Usuario | null>(initialUser);
+    const { user: authUser, signOut } = useAuth();
+    const user = authUser || initialUser;
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isHeaderHovered, setIsHeaderHovered] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
 
-    useEffect(() => {
-        if (!user) {
-            AuthService.getUserProfile().then((profile) => {
-                if (profile) setUser(profile);
-            });
-        }
-    }, [user]);
-
     const handleSignOut = async () => {
         try {
-            await AuthService.signOut();
+            await signOut();
             feedback.info('Sesión cerrada', 'Has cerrado sesión correctamente.');
             window.location.href = '/auth';
         } catch (error) {

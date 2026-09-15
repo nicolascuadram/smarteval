@@ -5,7 +5,7 @@ import type {
 } from '../../../types/template.types';
 import type { TipoDocumentoAcademico, QrCornerPosition, Archivo } from '../../../types/database.types';
 import { TemplateService } from '../../../services/TemplateService';
-import { AuthService } from '../../../services/AuthService';
+import { loadUserProfile } from '../../../stores/authStore';
 import { feedback } from '../../../utils/feedback';
 
 // Bloques individuales
@@ -21,8 +21,13 @@ import { MatrizRubricaBloque } from './bloques/MatrizRubricaBloque';
 import { TablaListaCotejoBloque } from './bloques/TablaListaCotejoBloque';
 import { TextoLibreBloque } from './bloques/TextoLibreBloque';
 import { AddBlockMenu } from './AddBlockMenu';
-import { PdfCanvasViewer } from './pdf/PdfCanvasViewer';
+import { PdfViewerSkeleton } from './pdf/PdfViewerSkeleton';
 import { UnsavedChangesModal } from './modals/UnsavedChangesModal';
+
+// Carga perezosa del visor de PDF.js para no penalizar el bundle inicial
+const PdfCanvasViewer = React.lazy(() =>
+    import('./pdf/PdfCanvasViewer').then((m) => ({ default: m.PdfCanvasViewer }))
+);
 import { DraftRecoveryBanner } from './DraftRecoveryBanner';
 import {
     saveLocalDraft,
@@ -347,7 +352,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
 
     // Ejecutar guardado en Supabase (retorna el archivo guardado)
     const performSave = async () => {
-        const profile = await AuthService.getUserProfile();
+        const profile = await loadUserProfile();
         if (!profile) {
             throw new Error('Debes iniciar sesión para guardar el documento.');
         }
@@ -839,10 +844,12 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                         className={`h-full flex flex-col bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-md ${viewMode === 'SPLIT' ? 'lg:col-span-6' : 'w-full max-w-4xl mx-auto'
                             }`}
                     >
-                        <PdfCanvasViewer
-                            blob={previewBlob}
-                            loading={previewLoading}
-                        />
+                        <React.Suspense fallback={<PdfViewerSkeleton />}>
+                            <PdfCanvasViewer
+                                blob={previewBlob}
+                                loading={previewLoading}
+                            />
+                        </React.Suspense>
                     </div>
                 )}
             </div>

@@ -1,38 +1,39 @@
 import { useState, useEffect } from 'react';
 import { AuthService } from '../../services/AuthService';
+import { useAuth } from '../../hooks/useAuth';
+import { loadUserProfile } from '../../stores/authStore';
 import { getHomeRouteByRole, isAuthorizedForPath } from '../../utils/auth-helpers';
 import { feedback } from '../../utils/feedback';
 
 export const AuthForm = () => {
+    const { user, loading: authLoading } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
 
     // Si el usuario ya está autenticado, redirigir automáticamente a su portal
     useEffect(() => {
-        AuthService.getUserProfile().then((profile) => {
-            if (profile) {
-                const params = new URLSearchParams(window.location.search);
-                const redirectParam = params.get('redirect');
+        if (!authLoading && user) {
+            const params = new URLSearchParams(window.location.search);
+            const redirectParam = params.get('redirect');
 
-                if (redirectParam && isAuthorizedForPath(redirectParam, profile.rol)) {
-                    window.location.replace(redirectParam);
-                } else {
-                    window.location.replace(getHomeRouteByRole(profile.rol));
-                }
+            if (redirectParam && isAuthorizedForPath(redirectParam, user.rol)) {
+                window.location.replace(redirectParam);
+            } else {
+                window.location.replace(getHomeRouteByRole(user.rol));
             }
-        });
-    }, []);
+        }
+    }, [authLoading, user]);
 
     const handleSignIn = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
 
         try {
-            const data = await AuthService.signInWithPassword(email, password);
+            await AuthService.signInWithPassword(email, password);
             feedback.success('¡Inicio de sesión exitoso!', 'Redirigiendo a tu portal institucional...');
 
-            const profile = await AuthService.getUserProfile(data.user?.id);
+            const profile = await loadUserProfile(true);
             const params = new URLSearchParams(window.location.search);
             const redirectParam = params.get('redirect');
 
@@ -60,7 +61,7 @@ export const AuthForm = () => {
             feedback.success('¡Cuenta registrada con éxito!', 'Redirigiendo a tu portal...');
 
             if (data.user) {
-                const profile = await AuthService.getUserProfile(data.user.id);
+                const profile = await loadUserProfile(true);
                 if (profile) {
                     window.location.replace(getHomeRouteByRole(profile.rol));
                     return;

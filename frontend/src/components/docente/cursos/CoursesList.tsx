@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { CourseService } from '../../../services/CourseService';
-import { AuthService } from '../../../services/AuthService';
-import type { Curso, Usuario } from '../../../types/database.types';
+import { useAuth } from '../../../hooks/useAuth';
+import type { Curso } from '../../../types/database.types';
 import { CourseCard } from './CourseCard';
 import { CreateCourseModal } from './CreateCourseModal';
 import { EditCourseModal } from './EditCourseModal';
 import { SearchIcon, ListFilterIcon, PlusIcon, LayoutGridIcon } from '../../icons/react/Icons';
 
 export const CoursesList: React.FC = () => {
+    const { user, loading: authLoading } = useAuth();
     const [courses, setCourses] = useState<Curso[]>([]);
-    const [user, setUser] = useState<Usuario | null>(null);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [selectedPeriod, setSelectedPeriod] = useState<string>('ALL');
@@ -19,13 +19,10 @@ export const CoursesList: React.FC = () => {
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [editingCourse, setEditingCourse] = useState<Curso | null>(null);
 
-    const loadData = async () => {
+    const loadData = async (teacherId?: string) => {
         try {
             setLoading(true);
-            const profile = await AuthService.getUserProfile();
-            setUser(profile);
-
-            const list = await CourseService.getCoursesByTeacher(profile?.id);
+            const list = await CourseService.getCoursesByTeacher(teacherId);
             setCourses(list);
         } catch (error) {
             console.error('Error cargando cursos:', error);
@@ -35,8 +32,10 @@ export const CoursesList: React.FC = () => {
     };
 
     useEffect(() => {
-        loadData();
-    }, []);
+        if (!authLoading) {
+            loadData(user?.id);
+        }
+    }, [authLoading, user?.id]);
 
     // Periodos disponibles para filtrar
     const periods = Array.from(new Set(courses.map((c) => c.periodo)));

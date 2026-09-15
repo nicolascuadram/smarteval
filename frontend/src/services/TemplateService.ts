@@ -1,8 +1,5 @@
 import React from 'react';
-import { pdf } from '@react-pdf/renderer';
 import { supabase } from '../utils/supabase';
-import { DocumentoPdfRenderer } from '../components/docente/plantillas/pdf/DocumentoPdfRenderer';
-import { QrPdfService } from './QrPdfService';
 import type { DocumentoPlantillaJSON } from '../types/template.types';
 import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../types/database.types';
 
@@ -22,8 +19,12 @@ export interface SaveTemplateParams {
 }
 
 export class TemplateService {
-    // 1. Compila el JSON del documento a un Blob PDF utilizando @react-pdf/renderer
+    // 1. Compila el JSON del documento a un Blob PDF utilizando @react-pdf/renderer (diferido)
     static async compileToBlob(documentoJson: DocumentoPlantillaJSON): Promise<Blob> {
+        const [{ pdf }, { DocumentoPdfRenderer }] = await Promise.all([
+            import('@react-pdf/renderer'),
+            import('../components/docente/plantillas/pdf/DocumentoPdfRenderer'),
+        ]);
         const docElement = React.createElement(DocumentoPdfRenderer, { data: documentoJson });
         const blob = await pdf(docElement).toBlob();
         return blob;
@@ -54,6 +55,7 @@ export class TemplateService {
             });
 
         if (willInjectQr) {
+            const { QrPdfService } = await import('./QrPdfService');
             fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
                 position: params.qrPosition || 'TOP_RIGHT',
             });
