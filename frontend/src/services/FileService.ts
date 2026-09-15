@@ -1,6 +1,5 @@
 import { supabase } from '../utils/supabase';
 import type { Archivo, TipoDocumentoAcademico, UpdateFileDTO, QrCornerPosition } from '../types/database.types';
-import { QrPdfService } from './QrPdfService';
 
 const BUCKET_NAME = 'material-evaluaciones';
 
@@ -65,6 +64,7 @@ export class FileService {
                 });
 
             if (willInjectQr) {
+                const { QrPdfService } = await import('./QrPdfService');
                 fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
                     position: params.qr_position || 'TOP_RIGHT',
                 });
@@ -240,6 +240,7 @@ export class FileService {
         // 2. Procesar según la configuración de injectQr
         let finalBytes: Uint8Array;
         if (injectQr) {
+            const { QrPdfService } = await import('./QrPdfService');
             finalBytes = await QrPdfService.injectQrToPdf(rawBuffer, evalUrl, { position });
         } else {
             finalBytes = new Uint8Array(rawBuffer);

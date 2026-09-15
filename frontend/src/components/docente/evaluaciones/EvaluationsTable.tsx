@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '../../../services/EvaluationService';
-import { AuthService } from '../../../services/AuthService';
+import { useAuth } from '../../../hooks/useAuth';
 import { feedback } from '../../../utils/feedback';
-import type { Evaluacion, Usuario, EstadoEvaluacion, TipoEvaluacion } from '../../../types/database.types';
+import type { Evaluacion, EstadoEvaluacion, TipoEvaluacion } from '../../../types/database.types';
 import { CreateEvalModal } from './CreateEvalModal';
 import { EditEvalModal } from './EditEvalModal';
 import {
@@ -23,8 +23,8 @@ interface EvaluationsTableProps {
 }
 
 export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) => {
+    const { user } = useAuth();
     const [evaluations, setEvaluations] = useState<Evaluacion[]>([]);
-    const [user, setUser] = useState<Usuario | null>(null);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [tipoFilter, setTipoFilter] = useState<string>('ALL');
@@ -39,11 +39,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
     const loadData = async () => {
         try {
             setLoading(true);
-            const [profile, list] = await Promise.all([
-                AuthService.getUserProfile(),
-                EvaluationService.getEvaluationsByCourse(courseId),
-            ]);
-            setUser(profile);
+            const list = await EvaluationService.getEvaluationsByCourse(courseId);
             setEvaluations(list);
         } catch (error) {
             console.error('Error cargando evaluaciones:', error);

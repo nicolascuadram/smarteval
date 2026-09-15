@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { FileService } from '../../../services/FileService';
-import { AuthService } from '../../../services/AuthService';
+import { useAuth } from '../../../hooks/useAuth';
 import { feedback } from '../../../utils/feedback';
-import type { Archivo, Usuario, TipoDocumentoAcademico } from '../../../types/database.types';
+import type { Archivo, TipoDocumentoAcademico } from '../../../types/database.types';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
 import { NewFileChoiceModal } from './NewFileChoiceModal';
@@ -25,8 +25,8 @@ interface FilesTableProps {
 }
 
 export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
+    const { user } = useAuth();
     const [files, setFiles] = useState<Archivo[]>([]);
-    const [user, setUser] = useState<Usuario | null>(null);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [tipoFilter, setTipoFilter] = useState<string>('ALL');
@@ -44,11 +44,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     const loadData = async () => {
         try {
             setLoading(true);
-            const [profile, fileList] = await Promise.all([
-                AuthService.getUserProfile(),
-                FileService.getFilesByEvaluation(evalId),
-            ]);
-            setUser(profile);
+            const fileList = await FileService.getFilesByEvaluation(evalId);
             setFiles(fileList);
         } catch (error) {
             console.error('Error cargando archivos:', error);
