@@ -50,37 +50,47 @@ El sistema SmartEval consolida tanto el Frontend (Astro SSR + React) como el Bac
 
 ## 2. Los Tres Entornos de Ejecución
 
-### Entorno 1: Desarrollo Local (`localhost`)
-Pensado para desarrollo continuo en el equipo del programador.
-- **Comando:**
+### Entorno 1: Desarrollo Local con Tiempo Real (`localhost`)
+Pensado para programar activamente en el equipo del desarrollador con recarga en caliente instantánea (Hot Module Replacement / HMR).
+- **Comando único:**
   ```bash
   pnpm run dev
   ```
+- **Cómo funciona:**
+  1. Inicia en segundo plano los servicios de backend en Docker (PostgreSQL, Supabase Kong, Auth, Storage, Studio y Caddy).
+  2. Kong expone el puerto `8000` en tu máquina para que el frontend local se comunique directamente.
+  3. Ejecuta de forma nativa `pnpm run dev` en la carpeta `frontend/`, abriendo el servidor de desarrollo de Astro (`http://localhost:4321`) con Vite HMR instantáneo.
 - **Acceso:**
-  - Frontend: `https://localhost`
-  - Supabase Studio: `https://studio.localhost` (Credenciales por defecto: usuario `smartadmin`, contraseña definida en `DASHBOARD_PASSWORD` en `.env`).
-- **Seguridad TLS:** Caddy genera certificados TLS locales de confianza interna automáticamente.
+  - Frontend: `http://localhost:4321`
+  - Supabase Studio: `https://studio.localhost` (Credenciales: usuario `smartadmin`, contraseña en `DASHBOARD_PASSWORD` en `.env`).
+- **Alternativa por terminales separadas:**
+  - Si prefieres dejar Docker encendido y abrir Astro por tu cuenta:
+    ```bash
+    pnpm run dev:backend   # Enciende Docker y apaga el frontend empaquetado
+    pnpm run dev:frontend  # Corre Astro dev en frontend/
+    ```
 
 ---
 
 ### Entorno 2: Pruebas Móviles y Presentaciones (Cloudflare Quick Tunnel)
-Pensado para demostraciones en vivo, evaluaciones con docentes o estudiantes que se conectan desde sus propios teléfonos móviles utilizando sus propios planes de datos o cualquier red Wi-Fi, sin requerir abrir puertos en el router, sin IP fija ni comprar un dominio.
+Pensado para demostraciones en vivo y evaluaciones controladas donde usuarios se conectan desde sus teléfonos móviles (cámara para escáner y PWA) sin abrir puertos ni tener dominio.
 
-- **Comando para levantar:**
+- **Comando para compilar y levantar:**
   ```bash
   pnpm run tunnel
   ```
+  *(Genera primero una build de producción limpia y luego levanta los servicios junto al túnel).*
 - **Consultar la URL pública activa:**
   ```bash
   pnpm run tunnel-url
   ```
-  *Salida de ejemplo:* `https://relax-perth-powers-likes.trycloudflare.com`
+  *Salida de ejemplo:* `https://ringtone-orientation-officially-looked.trycloudflare.com`
 
 - **Características Clave:**
-  - **Cero Costo y Cero Dominio:** Se crea un túnel seguro temporal cifrado con la red de borde de Cloudflare.
-  - **Soporte PWA y Cámara:** Al disponer de un certificado HTTPS público emitido por Cloudflare, los navegadores móviles permiten el acceso a la cámara en el escáner de pruebas (`/escaner`) y permiten instalar SmartEval como Progressive Web App (PWA).
-  - **Auth Redirections Compatibles:** El comodín `ADDITIONAL_REDIRECT_URLS=https://*.trycloudflare.com/**` en `.env` garantiza que los flujos de inicio de sesión de Supabase Auth funcionen ante cualquier reinicio del túnel sin tener que modificar la configuración.
-  - **Aislamiento de Studio:** Supabase Studio **permanece estrictamente local** en `https://studio.localhost`. El túnel público solo enruta al frontend y a los endpoints públicos de la API, manteniendo la consola de administración segura y privada en tu computadora.
+  - **Build de Producción Automática:** Compila la aplicación Astro SSR antes de levantar para asegurar máximo rendimiento y estabilidad.
+  - **Cero Costo y Cero Dominio:** Túnel temporal seguro cifrado por Cloudflare Edge.
+  - **Soporte PWA y Cámara:** HTTPS público que habilita permisos de cámara (`/escaner`) e instalación PWA en cualquier red móvil.
+  - **Aislamiento de Studio:** Supabase Studio **permanece estrictamente local** en `https://studio.localhost`. El túnel solo enruta al frontend y endpoints públicos.
 
 ---
 
@@ -96,11 +106,12 @@ Pensado para el despliegue final en un servidor VPS o institucional con IP públ
    SITE_URL=https://smarteval.utalca.cl
    ```
 2. Asegúrate de que los registros DNS (tipo A) apunten a la IP pública de tu servidor.
-3. Inicia el sistema:
+3. Compila la versión de producción e inicia los servicios:
    ```bash
-   pnpm run dev
+   pnpm run build
+   # (O también: pnpm run prod)
    ```
-4. Caddy obtendrá automáticamente certificados SSL válidos y gratuitos emitidos por Let's Encrypt y los renovará automáticamente.
+4. Caddy obtendrá automáticamente certificados SSL válidos y gratuitos emitidos por Let's Encrypt y los renovará de forma desatendida.
 
 ---
 
@@ -139,15 +150,19 @@ Esto ejecutará `backend/supabase/dev/init_admin.sql` creando el usuario adminis
 
 ## 4. Tabla de Comandos de Referencia
 
-| Comando                  | Descripción                                                       |
-| :----------------------- | :---------------------------------------------------------------- |
-| `pnpm run setup`         | Genera el `.env` con llaves criptográficas seguras y contraseñas. |
-| `pnpm run dev`           | Inicia todos los servicios en modo Local (`https://localhost`).   |
-| `pnpm run tunnel`        | Inicia todos los servicios con el túnel público Cloudflare.       |
-| `pnpm run tunnel-url`    | Muestra en pantalla la URL pública activa del túnel.              |
-| `pnpm run init-admin`    | Configura o resetea la cuenta Administrador en PostgreSQL.        |
-| `pnpm run down`          | Detiene y remueve todos los contenedores Docker.                  |
-| `pnpm run logs`          | Sigue en tiempo real los logs de todos los servicios.             |
-| `pnpm run logs:tunnel`   | Muestra los registros del conector Cloudflare Tunnel.             |
-| `pnpm run logs:frontend` | Muestra los registros del servidor Astro SSR.                     |
-| `pnpm run logs:caddy`    | Muestra los registros del proxy Caddy.                            |
+| Comando                  | Descripción                                                                          |
+| :----------------------- | :----------------------------------------------------------------------------------- |
+| `pnpm run setup`         | Genera el `.env` con llaves criptográficas seguras y contraseñas.                    |
+| `pnpm run dev`           | Inicia backend en Docker y Astro dev nativo en tiempo real (`http://localhost:4321`).|
+| `pnpm run dev:backend`   | Inicia solo los servicios de backend en Docker sin levantar frontend.                 |
+| `pnpm run dev:frontend`  | Inicia solo Astro dev en la carpeta `frontend/`.                                      |
+| `pnpm run tunnel`        | Compila la versión fresca de producción e inicia con el túnel público Cloudflare.    |
+| `pnpm run tunnel-url`    | Muestra en pantalla la URL pública activa del túnel.                                 |
+| `pnpm run build`         | Compila la versión fresca de producción y levanta los servicios (Producción).         |
+| `pnpm run prod`          | Alias idéntico a `build` para entornos de producción.                                |
+| `pnpm run init-admin`    | Configura o resetea la cuenta Administrador en PostgreSQL.                           |
+| `pnpm run down`          | Detiene y remueve todos los contenedores Docker y túneles limpiamente.               |
+| `pnpm run logs`          | Sigue en tiempo real los logs de todos los servicios.                                |
+| `pnpm run logs:tunnel`   | Muestra los registros del conector Cloudflare Tunnel.                                |
+| `pnpm run logs:frontend` | Muestra los registros del servidor Astro SSR.                                        |
+| `pnpm run logs:caddy`    | Muestra los registros del proxy Caddy.                                               |

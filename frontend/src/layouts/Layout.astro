@@ -3,7 +3,7 @@ import Navbar from "../components/layout/Navbar.astro";
 import Footer from "../components/layout/Footer.astro";
 import { FeedbackContainer } from "../components/common/FeedbackContainer";
 import { pwaInfo } from "virtual:pwa-info";
-import { ClientRouter  } from "astro:transitions";
+import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 
 interface Props {
@@ -30,17 +30,25 @@ const {
 		<meta name="description" content={description} />
 		<title>{title}</title>
 		<ClientRouter />
-		{pwaInfo ? <Fragment set:html={pwaInfo.webManifest.linkTag} /> : <link rel="manifest" href="/manifest.webmanifest" />}
+		{
+			pwaInfo ? (
+				<Fragment set:html={pwaInfo.webManifest.linkTag} />
+			) : (
+				<link rel="manifest" href="/manifest.webmanifest" />
+			)
+		}
 		<script is:inline>
 			window.__deferredPwaPrompt = null;
-			window.addEventListener('beforeinstallprompt', (e) => {
+			window.addEventListener("beforeinstallprompt", (e) => {
 				e.preventDefault();
 				window.__deferredPwaPrompt = e;
-				window.dispatchEvent(new CustomEvent('pwa-prompt-available', { detail: e }));
+				window.dispatchEvent(
+					new CustomEvent("pwa-prompt-available", { detail: e }),
+				);
 			});
-			window.addEventListener('appinstalled', () => {
+			window.addEventListener("appinstalled", () => {
 				window.__deferredPwaPrompt = null;
-				window.dispatchEvent(new CustomEvent('pwa-installed'));
+				window.dispatchEvent(new CustomEvent("pwa-installed"));
 			});
 		</script>
 	</head>

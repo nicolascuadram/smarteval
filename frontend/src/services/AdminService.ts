@@ -7,11 +7,14 @@ export interface DocenteWithStats extends Usuario {
 }
 
 export class AdminService {
-    // Obtiene la lista de todos los docentes registrados con su conteo de cursos
+    // Obtiene la lista de todos los docentes registrados con su conteo de cursos (agregación directa)
     static async getDocentes(): Promise<DocenteWithStats[]> {
         const { data, error } = await supabase
             .from('tabla_usuario')
-            .select('*')
+            .select(`
+                *,
+                cursos:tabla_curso!fk_curso_docente(count)
+            `)
             .eq('rol', 'DOCENTE')
             .order('created_at', { ascending: false });
 
@@ -19,19 +22,14 @@ export class AdminService {
             throw new Error(`Error al obtener lista de docentes: ${error.message}`);
         }
 
-        const docentes = (data || []) as DocenteWithStats[];
-
-        // Contar cursos a cargo por cada docente
-        for (const doc of docentes) {
-            const { count } = await supabase
-                .from('tabla_curso')
-                .select('*', { count: 'exact', head: true })
-                .eq('ref_docente', doc.id);
-
-            doc.cursos_count = count || 0;
-        }
-
-        return docentes;
+        return (data || []).map((doc: any) => {
+            const count = doc.cursos?.[0]?.count ?? 0;
+            const { cursos, ...cleanDoc } = doc;
+            return {
+                ...cleanDoc,
+                cursos_count: count,
+            } as DocenteWithStats;
+        });
     }
 
     // Registra un nuevo docente mediante AuthService
