@@ -1,12 +1,7 @@
-export type FeedbackType = 'success' | 'error' | 'info';
+import { addFeedback, type FeedbackType, type FeedbackItem } from '../stores/feedbackStore';
 
-export interface FeedbackEventDetail {
-    id: string;
-    type: FeedbackType;
-    title: string;
-    message?: string;
-    duration?: number;
-}
+export type { FeedbackType };
+export type FeedbackEventDetail = FeedbackItem;
 
 export const FEEDBACK_EVENT_NAME = 'smarteval:feedback';
 
@@ -15,8 +10,7 @@ export class FeedbackManager {
      * Emite un mensaje de éxito (Fondo verde claro)
      */
     static success(title: string, message?: string, duration: number = 4000): void {
-        this.emit({
-            id: Math.random().toString(36).substring(2, 9),
+        addFeedback({
             type: 'success',
             title,
             message,
@@ -28,8 +22,7 @@ export class FeedbackManager {
      * Emite un mensaje de error o fallo (Fondo rojo claro)
      */
     static error(title: string, message?: string, duration: number = 5000): void {
-        this.emit({
-            id: Math.random().toString(36).substring(2, 9),
+        addFeedback({
             type: 'error',
             title,
             message,
@@ -41,20 +34,14 @@ export class FeedbackManager {
      * Emite un mensaje informativo (Fondo azul claro)
      */
     static info(title: string, message?: string, duration: number = 4000): void {
-        this.emit({
-            id: Math.random().toString(36).substring(2, 9),
+        addFeedback({
             type: 'info',
             title,
             message,
             duration,
         });
     }
-
-    private static emit(detail: FeedbackEventDetail): void {
-        if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent<FeedbackEventDetail>(FEEDBACK_EVENT_NAME, { detail }));
-        }
-    }
 }
 
 export const feedback = FeedbackManager;
+

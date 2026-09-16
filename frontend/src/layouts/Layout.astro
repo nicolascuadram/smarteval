@@ -58,7 +58,7 @@ const {
 		<Navbar />
 		<slot />
 		<Footer />
-		<FeedbackContainer client:load />
+		<FeedbackContainer client:idle />
 		<script>
 			import { registerSW } from "virtual:pwa-register";
 			registerSW({ immediate: true });

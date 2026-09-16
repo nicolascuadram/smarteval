@@ -5,7 +5,8 @@ import type { Curso } from '../../../types/database.types';
 import { CourseCard } from './CourseCard';
 import { CreateCourseModal } from './CreateCourseModal';
 import { EditCourseModal } from './EditCourseModal';
-import { SearchIcon, ListFilterIcon, PlusIcon, LayoutGridIcon } from '../../icons/react/Icons';
+import { ListFilterIcon, PlusIcon, LayoutGridIcon } from '../../icons/react/Icons';
+import { SearchInput } from '../../ui';
 
 export const CoursesList: React.FC = () => {
     const { user, loading: authLoading } = useAuth();
@@ -84,16 +85,12 @@ export const CoursesList: React.FC = () => {
 
             {/* Barra de Búsqueda y Filtro */}
             <div className="flex justify-between items-center gap-3">
-                <div className="relative flex-1 max-w-md">
-                    <SearchIcon size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-placeholder pointer-events-none" />
-                    <input
-                        type="text"
-                        placeholder="Buscar cursos..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="w-full bg-white border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
-                    />
-                </div>
+                <SearchInput
+                    value={search}
+                    onChange={setSearch}
+                    placeholder="Buscar cursos..."
+                    maxWidth="max-w-md"
+                />
 
                 <div className="relative">
                     <button

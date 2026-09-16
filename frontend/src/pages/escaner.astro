@@ -9,8 +9,8 @@ import { PwaInstallBanner } from "../components/pwa/PwaInstallBanner";
     description="Escanea el código QR de tu evaluación para acceder al repositorio de instrumentos y material académico."
 >
     <main class="flex-1 w-full flex flex-col items-center justify-center bg-background">
-        <QrScanner client:load />
-        <PwaInstallBanner client:load />
+        <QrScanner client:only="react" />
+        <PwaInstallBanner client:idle />
     </main>
 </Layout>
 
