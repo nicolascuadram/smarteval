@@ -1,42 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { FEEDBACK_EVENT_NAME, type FeedbackEventDetail, type FeedbackType } from '../../utils/feedback';
+import React from 'react';
+import { useStore } from '@nanostores/react';
+import { $feedbacks, dismissFeedback, type FeedbackType } from '../../stores/feedbackStore';
 import { CircleCheckIcon, XIcon } from '../icons/react/Icons';
 
-interface FeedbackItem extends FeedbackEventDetail {
-    isExiting?: boolean;
-}
-
 export const FeedbackContainer: React.FC = () => {
-    const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
-
-    const removeFeedback = useCallback((id: string) => {
-        setFeedbacks((prev) =>
-            prev.map((f) => (f.id === id ? { ...f, isExiting: true } : f))
-        );
-
-        setTimeout(() => {
-            setFeedbacks((prev) => prev.filter((f) => f.id !== id));
-        }, 200);
-    }, []);
-
-    useEffect(() => {
-        const handleFeedback = (e: Event) => {
-            const customEvent = e as CustomEvent<FeedbackEventDetail>;
-            const newFeedback: FeedbackItem = { ...customEvent.detail, isExiting: false };
-
-            setFeedbacks((prev) => [...prev, newFeedback]);
-
-            const duration = newFeedback.duration || 4000;
-            setTimeout(() => {
-                removeFeedback(newFeedback.id);
-            }, duration);
-        };
-
-        window.addEventListener(FEEDBACK_EVENT_NAME, handleFeedback);
-        return () => {
-            window.removeEventListener(FEEDBACK_EVENT_NAME, handleFeedback);
-        };
-    }, [removeFeedback]);
+    const feedbacks = useStore($feedbacks);
 
     if (feedbacks.length === 0) return null;
 
@@ -109,7 +77,7 @@ export const FeedbackContainer: React.FC = () => {
 
                         <button
                             type="button"
-                            onClick={() => removeFeedback(f.id)}
+                            onClick={() => dismissFeedback(f.id)}
                             className="p-1 -mr-1 -mt-1 rounded-lg text-current opacity-60 hover:opacity-100 hover:bg-black/5 transition-all cursor-pointer shrink-0"
                             title="Cerrar notificación"
                         >

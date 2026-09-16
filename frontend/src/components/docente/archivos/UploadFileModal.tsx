@@ -4,6 +4,8 @@ import { AuthService } from '../../../services/AuthService';
 import { feedback } from '../../../utils/feedback';
 import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../../../types/database.types';
 import { PDFIcon, VideoIcon } from '../../icons/react/Icons';
+import { Modal } from '../../ui/Modal';
+import { FileMetadataForm } from './FileMetadataForm';
 
 interface UploadFileModalProps {
     evalId: string;
@@ -37,7 +39,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
 
     const [loading, setLoading] = useState(false);
 
-    if (!isOpen) return null;
+    const isPdf = selectedFile ? (selectedFile.type === 'application/pdf' || selectedFile.name.toLowerCase().endsWith('.pdf')) : false;
 
     const handleFileSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -140,17 +142,18 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in duration-150">
-            <div className="bg-background rounded-2xl border border-border shadow-xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150">
-                {/* Header */}
-                <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border">
-                    <h2 className="text-lg font-bold text-heading">Nuevo Archivo</h2>
-                </div>
-
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            title="Nuevo Archivo"
+            maxWidth="lg"
+        >
+            <div className="flex flex-col">
                 {/* Tabs */}
-                <div className="flex p-1 border-b border-border">
+                <div className="flex p-1 border-b border-border bg-white">
                     <button
                         onClick={() => setTab('file')}
+                        type="button"
                         className={`flex-1 py-2 text-xs font-bold flex items-center justify-center gap-2 rounded-lg border-2 transition-all cursor-pointer focus:outline-none ${tab === 'file'
                             ? 'border-primary text-primary bg-tertiary'
                             : 'border-transparent text-placeholder hover:text-heading'
@@ -161,6 +164,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                     </button>
                     <button
                         onClick={() => setTab('link')}
+                        type="button"
                         className={`flex-1 py-2 text-xs font-bold flex items-center justify-center gap-2 rounded-lg border-2 transition-all cursor-pointer focus:outline-none ${tab === 'link'
                             ? 'border-primary text-primary bg-tertiary'
                             : 'border-transparent text-placeholder hover:text-heading'
@@ -223,103 +227,24 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                             />
                         </div>
 
-                        {/* Tipo de Documento */}
-                        <div className="flex flex-col gap-1.5">
-                            <label htmlFor="tipo-doc" className="text-sm font-semibold text-heading">
-                                Tipo de Documento
-                                <span className="text-error"> *</span>
-                            </label>
-                            <select
-                                id="tipo-doc"
-                                value={tipoDoc}
-                                onChange={(e) => setTipoDoc(e.target.value as TipoDocumentoAcademico)}
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                                disabled={loading}
-                            >
-                                <option value="DOCUMENTO">Documento (Prueba, Tarea, Laboratorio, Guía)</option>
-                                <option value="INSTRUMENTO">Instrumento (Rúbrica, Pauta, Solucionario)</option>
-                                <option value="APOYO">Apoyo (Lectura complementaria, Diapositiva, Imagen)</option>
-                            </select>
-                        </div>
-
-                        {/* Control de Disponibilidad Temporal */}
-                        <div className="flex flex-col gap-2 pt-4 border-t border-border/60">
-                            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-heading">
-                                <input
-                                    type="checkbox"
-                                    checked={isScheduled}
-                                    onChange={(e) => setIsScheduled(e.target.checked)}
-                                    className="rounded border-border text-primary focus:ring-primary w-4 h-4"
-                                    disabled={loading}
-                                />
-                                <span>Configurar Disponibilidad</span>
-                            </label>
-
-                            {isScheduled && (
-                                <input
-                                    type="datetime-local"
-                                    value={scheduledDate}
-                                    onChange={(e) => setScheduledDate(e.target.value)}
-                                    className="bg-white border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                                    required={isScheduled}
-                                    disabled={loading}
-                                />
-                            )}
-                            {!isScheduled && (
-                                <span className="text-[11px] text-placeholder">
-                                    El archivo será inmediatamente visible para los estudiantes.
-                                </span>
-                            )}
-                        </div>
-
-                        {/* Inyección QR (Solo para PDFs) */}
-                        {(selectedFile?.type === 'application/pdf' || selectedFile?.name.toLowerCase().endsWith('.pdf')) && (
-                            <div className="flex flex-col gap-2.5 pt-4 border-t border-border/60">
-                                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-heading">
-                                    <input
-                                        type="checkbox"
-                                        id="qr-inject"
-                                        checked={injectQr}
-                                        onChange={(e) => setInjectQr(e.target.checked)}
-                                        className="rounded border-border text-primary focus:ring-primary w-4 h-4"
-                                        disabled={loading}
-                                    />
-                                    <span>Inyectar código QR de acceso en el PDF</span>
-                                </label>
-
-                                {injectQr && (
-                                    <div className="bg-tertiary/60 p-3 rounded-xl border border-border/60 flex flex-col gap-2 animate-in fade-in duration-100">
-                                        <label className="text-[11px] font-bold text-neutral uppercase tracking-wider">
-                                            Posición del Código QR (Página 1)
-                                        </label>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {[
-                                                { id: 'TOP_RIGHT', label: 'Superior Derecha (Recomendada)' },
-                                                { id: 'TOP_LEFT', label: 'Superior Izquierda' },
-                                                { id: 'BOTTOM_RIGHT', label: 'Inferior Derecha' },
-                                                { id: 'BOTTOM_LEFT', label: 'Inferior Izquierda' },
-                                            ].map((pos) => (
-                                                <button
-                                                    key={pos.id}
-                                                    type="button"
-                                                    onClick={() => setQrPosition(pos.id as QrCornerPosition)}
-                                                    className={`px-3 py-2 text-xs rounded-lg border text-left font-medium transition-all cursor-pointer ${
-                                                        qrPosition === pos.id
-                                                            ? 'border-primary bg-primary/10 text-primary font-bold shadow-2xs'
-                                                            : 'border-border bg-white text-neutral hover:text-heading hover:bg-neutral/5'
-                                                    }`}
-                                                >
-                                                    {pos.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
+                        {/* Componente modular de metadatos (Tipo, disponibilidad, QR) */}
+                        <FileMetadataForm
+                            tipoDoc={tipoDoc}
+                            onTipoDocChange={setTipoDoc}
+                            isScheduled={isScheduled}
+                            onIsScheduledChange={setIsScheduled}
+                            scheduledDate={scheduledDate}
+                            onScheduledDateChange={setScheduledDate}
+                            isPdf={isPdf}
+                            injectQr={injectQr}
+                            onInjectQrChange={setInjectQr}
+                            qrPosition={qrPosition}
+                            onQrPositionChange={setQrPosition}
+                            disabled={loading}
+                        />
 
                         {/* Botones */}
-                        <div className="flex justify-end items-center gap-3 pt-2">
+                        <div className="flex justify-end items-center gap-3 pt-4 border-t border-border/60">
                             <button
                                 type="button"
                                 onClick={onClose}
@@ -380,7 +305,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                     type="checkbox"
                                     checked={isScheduled}
                                     onChange={(e) => setIsScheduled(e.target.checked)}
-                                    className="rounded border-border text-primary focus:ring-primary w-4 h-4"
+                                    className="rounded border-border text-primary focus:ring-primary w-4 h-4 cursor-pointer"
                                     disabled={loading}
                                 />
                                 <span>Configurar Disponibilidad</span>
@@ -404,7 +329,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                         </div>
 
                         {/* Botones */}
-                        <div className="flex justify-end items-center gap-3 pt-2">
+                        <div className="flex justify-end items-center gap-3 pt-4 border-t border-border/60">
                             <button
                                 type="button"
                                 onClick={onClose}
@@ -424,6 +349,6 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                     </form>
                 )}
             </div>
-        </div>
+        </Modal>
     );
 };

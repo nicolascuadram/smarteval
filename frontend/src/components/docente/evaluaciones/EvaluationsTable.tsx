@@ -6,7 +6,6 @@ import type { Evaluacion, EstadoEvaluacion, TipoEvaluacion } from '../../../type
 import { CreateEvalModal } from './CreateEvalModal';
 import { EditEvalModal } from './EditEvalModal';
 import {
-    SearchIcon,
     ListFilterIcon,
     PlusIcon,
     Link2Icon,
@@ -17,6 +16,19 @@ import {
     FolderIcon,
     SettingsIcon,
 } from '../../icons/react/Icons';
+import {
+    Table,
+    TableHeader,
+    TableHead,
+    TableBody,
+    TableRow,
+    TableCell,
+    TableLoadingRow,
+    TableEmptyState,
+    TableFooter,
+    SearchInput,
+} from '../../ui';
+import { navigate } from 'astro:transitions/client';
 
 interface EvaluationsTableProps {
     courseId: string;
@@ -149,16 +161,12 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
 
             {/* Barra de Búsqueda y Filtro */}
             <div className="flex justify-between items-center gap-3">
-                <div className="relative flex-1 max-w-md">
-                    <SearchIcon size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-placeholder pointer-events-none" />
-                    <input
-                        type="text"
-                        placeholder="Buscar evaluaciones..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="w-full bg-white border border-border rounded-xl pl-10 pr-4 py-2 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
-                    />
-                </div>
+                <SearchInput
+                    value={search}
+                    onChange={setSearch}
+                    placeholder="Buscar evaluaciones..."
+                    maxWidth="max-w-md"
+                />
 
                 <div className="relative">
                     <button
@@ -198,130 +206,109 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
             </div>
 
             {/* Tabla de Evaluaciones */}
-            <div className="bg-white rounded-2xl border border-border overflow-hidden shadow-sm">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                        <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-border text-[11px] font-bold text-neutral uppercase tracking-wider">
-                                <th className="px-6 py-3.5">Título de la Evaluación</th>
-                                <th className="px-6 py-3.5">Tipo</th>
-                                <th className="px-6 py-3.5">Creador</th>
-                                <th className="px-6 py-3.5">URL</th>
-                                <th className="px-6 py-3.5">Estado</th>
-                                <th className="px-6 py-3.5 text-right">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/60 text-sm">
-                            {loading ? (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-12 text-center text-neutral animate-pulse">
-                                        Cargando evaluaciones...
-                                    </td>
-                                </tr>
-                            ) : filteredEvaluations.length > 0 ? (
-                                filteredEvaluations.map((ev) => {
-                                    const creatorName = ev.gestor?.nombre_completo || 'Docente';
-                                    const isCopied = copiedId === ev.id;
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Título de la Evaluación</TableHead>
+                        <TableHead>Tipo</TableHead>
+                        <TableHead>Creador</TableHead>
+                        <TableHead>URL</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead className="text-right">Acciones</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {loading ? (
+                        <TableLoadingRow colSpan={6} message="Cargando evaluaciones..." />
+                    ) : filteredEvaluations.length > 0 ? (
+                        filteredEvaluations.map((ev) => {
+                            const creatorName = ev.gestor?.nombre_completo || 'Docente';
+                            const isCopied = copiedId === ev.id;
 
-                                    return (
-                                        <tr
-                                            key={ev.id}
-                                            onClick={() => (window.location.href = `/docente/curso/${courseId}/evaluacion/${ev.id}`)}
-                                            className="hover:bg-tertiary/40 cursor-pointer transition-colors group"
-                                        >
-                                            {/* Título con Icono */}
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-secondary/50 text-primary rounded-xl shrink-0">
-                                                        <FileTextIcon size={18} />
-                                                    </div>
-                                                    <span className="font-bold text-heading group-hover:text-primary transition-colors">
-                                                        {ev.titulo}
-                                                    </span>
-                                                </div>
-                                            </td>
-
-                                            {/* Tipo */}
-                                            <td className="px-6 py-4 text-neutral font-medium">
-                                                {formatTipo(ev.tipo)}
-                                            </td>
-
-                                            {/* Creador */}
-                                            <td className="px-6 py-4 text-neutral font-medium">
-                                                {creatorName}
-                                            </td>
-
-                                            {/* Botón Copiar Link */}
-                                            <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                                                <button
-                                                    onClick={(e) => handleCopyLink(e, ev.slug_url, ev.id)}
-                                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isCopied
-                                                        ? 'bg-green-100 text-green-700 font-bold'
-                                                        : 'text-primary hover:bg-primary/10'
-                                                        }`}
-                                                >
-                                                    <Link2Icon size={14} />
-                                                    <span>{isCopied ? '¡Copiado!' : 'Copiar Link'}</span>
-                                                </button>
-                                            </td>
-
-                                            {/* Estado */}
-                                            <td className="px-6 py-4">
-                                                {renderEstadoBadge(ev.estado)}
-                                            </td>
-
-                                            {/* Acciones */}
-                                            <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                                                <div className="flex items-center justify-end">
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            setEditingEval(ev);
-                                                        }}
-                                                        className="w-8 h-8 rounded-lg bg-neutral hover:bg-neutral/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                                                        title="Configurar evaluación"
-                                                    >
-                                                        <SettingsIcon size={16} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            ) : (
-                                <tr>
-                                    <td colSpan={6} className="px-6 py-12 text-center">
-                                        <div className="flex flex-col items-center justify-center text-neutral">
-                                            <FolderIcon size={32} className="text-placeholder mb-2" />
-                                            <p className="font-semibold text-heading text-sm">No hay evaluaciones disponibles</p>
-                                            <p className="text-xs text-placeholder mt-0.5">
-                                                {search || tipoFilter !== 'ALL' || estadoFilter !== 'ALL'
-                                                    ? 'No coinciden evaluaciones con los filtros actuales.'
-                                                    : 'Crea tu primera evaluación haciendo clic en "+ Crear Evaluación".'}
-                                            </p>
+                            return (
+                                <TableRow
+                                    key={ev.id}
+                                    onClick={() => navigate(`/docente/curso/${courseId}/evaluacion/${ev.id}`)}
+                                    className="cursor-pointer"
+                                >
+                                    {/* Título con Icono */}
+                                    <TableCell>
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-secondary/50 text-primary rounded-xl shrink-0">
+                                                <FileTextIcon size={18} />
+                                            </div>
+                                            <span className="font-bold text-heading group-hover:text-primary transition-colors">
+                                                {ev.titulo}
+                                            </span>
                                         </div>
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+                                    </TableCell>
 
-                {/* Footer de la Tabla */}
-                <div className="px-6 py-3.5 bg-white border-t border-border flex items-center justify-between text-xs text-neutral">
+                                    {/* Tipo */}
+                                    <TableCell className="text-neutral font-medium">
+                                        {formatTipo(ev.tipo)}
+                                    </TableCell>
+
+                                    {/* Creador */}
+                                    <TableCell className="text-neutral font-medium">
+                                        {creatorName}
+                                    </TableCell>
+
+                                    {/* Botón Copiar Link */}
+                                    <TableCell onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            onClick={(e) => handleCopyLink(e, ev.slug_url, ev.id)}
+                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isCopied
+                                                ? 'bg-green-100 text-green-700 font-bold'
+                                                : 'text-primary hover:bg-primary/10'
+                                                }`}
+                                        >
+                                            <Link2Icon size={14} />
+                                            <span>{isCopied ? '¡Copiado!' : 'Copiar Link'}</span>
+                                        </button>
+                                    </TableCell>
+
+                                    {/* Estado */}
+                                    <TableCell>
+                                        {renderEstadoBadge(ev.estado)}
+                                    </TableCell>
+
+                                    {/* Acciones */}
+                                    <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                                        <div className="flex items-center justify-end">
+                                            <button
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setEditingEval(ev);
+                                                }}
+                                                className="w-8 h-8 rounded-lg bg-neutral hover:bg-neutral/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                                                title="Configurar evaluación"
+                                            >
+                                                <SettingsIcon size={16} />
+                                            </button>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })
+                    ) : (
+                        <TableEmptyState
+                            colSpan={6}
+                            icon={<FolderIcon size={32} className="text-placeholder mb-2" />}
+                            title="No hay evaluaciones disponibles"
+                            description={
+                                search || tipoFilter !== 'ALL' || estadoFilter !== 'ALL'
+                                    ? 'No coinciden evaluaciones con los filtros actuales.'
+                                    : 'Crea tu primera evaluación haciendo clic en "+ Crear Evaluación".'
+                            }
+                        />
+                    )}
+                </TableBody>
+                <TableFooter>
                     <span>
                         Mostrando {filteredEvaluations.length} de {evaluations.length} evaluaciones
                     </span>
-                    <div className="flex items-center gap-2">
-                        <button className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40" disabled>
-                            &lt;
-                        </button>
-                        <button className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40" disabled>
-                            &gt;
-                        </button>
-                    </div>
-                </div>
-            </div>
+                </TableFooter>
+            </Table>
 
             {/* Modales */}
             <CreateEvalModal
