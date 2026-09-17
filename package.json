@@ -22,5 +22,10 @@
     "logs:frontend": "docker compose logs -f frontend",
     "logs:caddy": "docker compose logs -f caddy",
     "logs:tunnel": "docker compose logs -f tunnel"
+  },
+  "pnpm": {
+    "overrides": {
+      "@vite-pwa/astro>astro": "^6.4.7"
+    }
   }
 }
