@@ -1,0 +1,49 @@
+import React from 'react';
+import { SearchIcon, XIcon } from '../icons/react/Icons';
+
+export interface SearchInputProps {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+    maxWidth?: string;
+    className?: string;
+    autoFocus?: boolean;
+}
+
+export const SearchInput: React.FC<SearchInputProps> = ({
+    value,
+    onChange,
+    placeholder = 'Buscar...',
+    maxWidth = 'max-w-md',
+    className = '',
+    autoFocus = false,
+}) => {
+    return (
+        <div className={`relative flex-1 ${maxWidth} ${className}`}>
+            <SearchIcon
+                size={18}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-placeholder pointer-events-none"
+            />
+            <input
+                type="text"
+                placeholder={placeholder}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                autoFocus={autoFocus}
+                aria-label={placeholder}
+                className="w-full bg-white border border-border rounded-xl pl-10 pr-9 py-2 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-xs transition-all"
+            />
+            {value && (
+                <button
+                    type="button"
+                    onClick={() => onChange('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading p-0.5 rounded-md transition-colors cursor-pointer"
+                    title="Limpiar búsqueda"
+                    aria-label="Limpiar búsqueda"
+                >
+                    <XIcon size={14} />
+                </button>
+            )}
+        </div>
+    );
+};

@@ -1,7 +1,12 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import Hero from "../components/index/Hero.astro";
+import Services from "../components/index/Services.astro";
 ---
 
 <Layout>
-    <h1>SmartEval</h1>
+    <main class="flex flex-col w-full">
+        <Hero />
+        <Services />
+    </main>
 </Layout>

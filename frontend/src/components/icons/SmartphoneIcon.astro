@@ -1,0 +1,29 @@
+---
+interface Props {
+    size?: number | string;
+    color?: string;
+    class?: string;
+}
+
+const {
+    size = 24,
+    color = "currentColor",
+    class: className,
+    ...props
+} = Astro.props;
+---
+
+<svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class={className}
+    {...props}
+    ><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path
+        d="M12 18h.01"></path></svg
+>

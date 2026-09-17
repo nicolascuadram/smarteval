@@ -1,23 +1,39 @@
-FROM node:lts AS base
+FROM node:22-alpine AS base
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable && corepack prepare pnpm@10.33.0 --activate
+
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+# Etapa 1: Instalar dependencias completas
+FROM base AS dependencies
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install
 
-FROM base AS prod-deps
-RUN npm install --omit=dev
-
-FROM base AS build-deps
-RUN npm install
-
-FROM build-deps AS build
+# Etapa 2: Compilación de la aplicación Astro SSR
+FROM base AS build
+COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
 
+ARG PUBLIC_SUPABASE_URL=""
+ARG PUBLIC_SUPABASE_KEY=""
+ENV PUBLIC_SUPABASE_URL=$PUBLIC_SUPABASE_URL
+ENV PUBLIC_SUPABASE_KEY=$PUBLIC_SUPABASE_KEY
+
+RUN pnpm run build
+RUN pnpm prune --prod
+
+# Etapa 3: Imagen final ligera de ejecución
 FROM base AS runtime
-COPY --from=prod-deps /app/node_modules ./node_modules
+WORKDIR /app
+
+COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY --from=build /app/package.json ./package.json
 
 ENV HOST=0.0.0.0
 ENV PORT=3000
+ENV NODE_ENV=production
+
 EXPOSE 3000
 CMD ["node", "./dist/server/entry.mjs"]

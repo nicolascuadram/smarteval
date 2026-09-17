@@ -1,0 +1,12 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { DocentesList } from "../../../components/admin/DocentesList";
+---
+
+<AdminLayout
+    title="Docentes"
+    activeTab="docentes"
+    breadcrumbs={[{ label: "Docentes", href: "/admin/docentes" }]}
+>
+    <DocentesList client:load />
+</AdminLayout>
