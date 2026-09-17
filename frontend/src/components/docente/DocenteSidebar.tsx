@@ -108,8 +108,8 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
             initialUser={initialUser}
             roleBadgeText="DOCENTE"
             roleBadgeColor="text-primary bg-primary/10"
-            userDisplayNamePrefix="Prof. "
-            defaultUserName="Prof. Docente"
+            userDisplayNamePrefix=""
+            defaultUserName="Docente"
             defaultUserEmail="docente@utalca.cl"
         />
     );
