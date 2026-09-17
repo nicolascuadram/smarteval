@@ -493,6 +493,11 @@ services:
       - ./volumes/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql:Z
       # Changes required for Pooler support
       - ./volumes/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql:Z
+      # SmartEval: Inicialización automática del esquema, almacenamiento, políticas y administrador
+      - ../schema.sql:/docker-entrypoint-initdb.d/migrations/99-smarteval-schema.sql:Z
+      - ../storage-bucket.sql:/docker-entrypoint-initdb.d/migrations/99-smarteval-storage.sql:Z
+      - ./dev/rls_policies.sql:/docker-entrypoint-initdb.d/migrations/99-smarteval-rls.sql:Z
+      - ./dev/init_admin.sql:/docker-entrypoint-initdb.d/migrations/99-smarteval-admin.sql:Z
       # Use named volume to persist pgsodium decryption key between restarts
       - db-config:/etc/postgresql-custom
     healthcheck:
