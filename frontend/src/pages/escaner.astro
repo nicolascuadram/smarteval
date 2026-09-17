@@ -1,0 +1,16 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { QrScanner } from "../components/escaner/QrScanner";
+import { PwaInstallBanner } from "../components/pwa/PwaInstallBanner";
+---
+
+<Layout
+    title="Escanear Código QR — SmartEval"
+    description="Escanea el código QR de tu evaluación para acceder al repositorio de instrumentos y material académico."
+>
+    <main class="flex-1 w-full flex flex-col items-center justify-center bg-background">
+        <QrScanner client:only="react" />
+        <PwaInstallBanner client:idle />
+    </main>
+</Layout>
+

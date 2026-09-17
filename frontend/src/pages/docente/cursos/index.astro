@@ -1,0 +1,13 @@
+---
+import DocenteLayout from "../../../layouts/DocenteLayout.astro";
+import { CoursesList } from "../../../components/docente/cursos/CoursesList";
+---
+
+<DocenteLayout
+    title="Cursos"
+    context="global"
+    activeTab="cursos"
+    breadcrumbs={[{ label: "Cursos", href: "/docente/cursos" }]}
+>
+    <CoursesList client:load />
+</DocenteLayout>

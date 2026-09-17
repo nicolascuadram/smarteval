@@ -1,0 +1,99 @@
+---
+import DesktopIndexIllustration from "../images/DesktopIndexIllustration.astro";
+import MobileIndexIllustration from "../images/MobileIndexIllustration.astro";
+import ScanQrCodeIcon from "../icons/ScanQrCodeIcon.astro";
+import LogInIcon from "../icons/LogInIcon.astro";
+---
+
+<!-- Sección Hero -->
+<section
+  class="flex flex-col w-full h-full lg:h-auto px-5 py-5 lg:px-12 lg:py-20"
+>
+  <div
+    class="flex flex-col-reverse w-full h-full lg:h-auto items-center lg:flex-row gap-8 lg:gap-0"
+  >
+    <!-- Lado Izquierdo: Texto y Botones -->
+    <div
+      class="flex flex-col w-full h-full text-center justify-start gap-4 lg:gap-6 lg:text-start"
+    >
+      <!-- Textos -->
+      <div class="flex flex-col gap-4">
+        <!-- Título para pantallas grandes -->
+        <h1
+          class="hidden lg:block text-3xl font-extrabold leading-tight text-heading lg:text-5xl"
+        >
+          Gestión y distribución ágil de documentos e instrumentos de
+          evaluación.
+        </h1>
+
+        <!-- Título para pantallas pequeñas -->
+        <h1
+          class="block lg:hidden text-2xl font-bold leading-tight text-heading lg:text-5xl"
+        >
+          Gestión y distribución ágil de material académico.
+        </h1>
+
+        <!-- Descripción para pantallas grandes -->
+        <p class="hidden lg:block text-sm text-body lg:text-base">
+          Una plataforma centralizada para la creación, distribución y resguardo
+          de material de evaluación. Diseñe evaluaciones y rúbricas mediante
+          plantillas o asistencia de Inteligencia Artificial, configure la
+          disponibilidad horaria de documentos sensibles, y enlace el material
+          físico con el digital mediante códigos QR.
+        </p>
+
+        <!-- Descripción para pantallas pequeñas -->
+        <p class="block lg:hidden text-sm text-body lg:text-base">
+          Conecta tus evaluaciones físicas con un repositorio digital. Accede a
+          rúbricas y material de apoyo sin fricciones.
+        </p>
+      </div>
+
+      <!-- Botones y Política de Privacidad -->
+      <div class="flex flex-col h-full justify-between gap-2">
+        <!-- Botones -->
+        <div
+          class="flex flex-col lg:flex-row w-full justify-center text-nowrap lg:justify-start gap-3"
+        >
+          <a
+            href="/auth"
+            class="btn btn-primary w-full lg:w-auto"
+            id="hero-acceder"
+          >
+            <LogInIcon size={18} class="text-white" />
+            Acceder
+          </a>
+          <a
+            href="/escaner"
+            class="btn btn-secondary w-full lg:w-auto"
+            id="hero-scan-qr"
+          >
+            <ScanQrCodeIcon size={20} class="text-heading" />
+            Escanear QR
+          </a>
+        </div>
+
+        <p class="text-xs text-placeholder lg:hidden">
+          Al continuar, aceptas la
+          <a
+            href="#"
+            class="text-primary/80 underline underline-offset-2 hover:text-primary"
+          >
+            Política de Privacidad de Datos de la plataforma.
+          </a>
+        </p>
+      </div>
+    </div>
+
+    <!-- Lado derecho: Ilustración -->
+    <div class="flex items-start justify-center w-full lg:w-1/2 p-4">
+      <div class="hidden lg:block w-full">
+        <DesktopIndexIllustration />
+      </div>
+
+      <div class="block lg:hidden w-full">
+        <MobileIndexIllustration />
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,45 @@
+{
+    # Caddy administra automáticamente HTTPS
+    admin off
+    debug
+    default_sni {$PROXY_DOMAIN:localhost}
+}
+
+# Dominio o Host principal (Frontend SmartEval + API de Supabase)
+# Soporta tanto el PROXY_DOMAIN personalizado como localhost en simultáneo
+{$PROXY_DOMAIN:localhost}, localhost, *.trycloudflare.com {
+    tls internal
+
+    # Límite de subida de archivos (100MB) para instrumentos y material académico
+    request_body {
+        max_size 100MB
+    }
+
+    # Supabase API Gateway (Kong)
+    @supabase_api path /auth/v1/* /rest/v1/* /graphql/v1 /realtime/v1/* /storage/v1/* /functions/v1/* /sso/*
+
+    handle @supabase_api {
+        reverse_proxy kong:8000
+    }
+
+    # Frontend de la aplicación (Astro SSR + React)
+    handle {
+        reverse_proxy frontend:3000
+    }
+
+    header -Server
+}
+
+# Supabase Studio (Dashboard de administración)
+# Accesible en studio.{$PROXY_DOMAIN} (ej. studio.localhost o studio.tudominio.com)
+{$STUDIO_DOMAIN:studio.localhost} {
+    {$TLS_CONFIG}
+
+    basic_auth {
+        {$DASHBOARD_USERNAME:smartadmin} {$DASHBOARD_PASSWORD_HASH}
+    }
+
+    reverse_proxy studio:3000
+
+    header -Server
+}
