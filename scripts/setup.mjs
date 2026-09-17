@@ -238,6 +238,37 @@ if (isTestMode) {
 // FASE 3: Levantamiento de Servicios Base de Backend en Docker
 // -------------------------------------------------------------
 console.log("\n[3/4] Levantando servicios de base de datos y backend...");
+
+// 1. Asegurar directorios de volúmenes requeridos
+const dbDataDir = path.resolve(rootDir, "backend", "supabase", "volumes", "db", "data");
+const storageDir = path.resolve(rootDir, "backend", "supabase", "volumes", "storage");
+if (!fs.existsSync(dbDataDir)) {
+  fs.mkdirSync(dbDataDir, { recursive: true });
+} else {
+  // PostgreSQL initdb falla críticamente si el directorio contiene CUALQUIER archivo, incluido .gitkeep
+  const gitkeepFile = path.resolve(dbDataDir, ".gitkeep");
+  if (fs.existsSync(gitkeepFile)) {
+    try {
+      fs.unlinkSync(gitkeepFile);
+    } catch {}
+  }
+}
+if (!fs.existsSync(storageDir)) {
+  fs.mkdirSync(storageDir, { recursive: true });
+}
+
+// 2. Si el contenedor 'supabase-db' quedó previamente en un ciclo de reinicio fallido, removerlo para recrear limpio
+try {
+  const dbStatus = execSync('docker inspect supabase-db --format "{{.State.Status}}"', {
+    stdio: ["pipe", "pipe", "pipe"],
+  }).toString().trim();
+  if (dbStatus === "restarting" || dbStatus === "dead") {
+    execSync("docker rm -f supabase-db", { stdio: ["pipe", "pipe", "pipe"] });
+  }
+} catch {
+  // El contenedor no existe aún, comportamiento normal en el primer arranque
+}
+
 try {
   execSync("docker compose up -d db kong auth storage rest", {
     cwd: rootDir,
