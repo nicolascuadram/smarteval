@@ -35,9 +35,7 @@ docs/
 skills-lock.json
 
 # runtime volumes & database data
-backend/supabase/volumes/db/data/*
-!backend/supabase/volumes/db/data/.gitkeep
+backend/supabase/volumes/db/data/
 
 # storage uploads & user assets
-backend/supabase/volumes/storage/*
-!backend/supabase/volumes/storage/.gitkeep
+backend/supabase/volumes/storage/
