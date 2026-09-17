@@ -15,6 +15,8 @@
     "prod": "docker compose build frontend && docker compose up -d",
     "down": "docker compose --profile tunnel down --remove-orphans",
     "init-admin": "node scripts/init-admin.mjs",
+    "db:reset": "node scripts/reset-db.mjs",
+    "reset": "node scripts/reset-db.mjs",
     "logs": "docker compose logs -f",
     "logs:frontend": "docker compose logs -f frontend",
     "logs:caddy": "docker compose logs -f caddy",
