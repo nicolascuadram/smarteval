@@ -275,6 +275,8 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
 const redundantEnvs = [
   path.resolve(rootDir, "frontend", ".env"),
   path.resolve(rootDir, "frontend", ".env.bak"),
+  path.resolve(rootDir, "backend", ".env"),
+  path.resolve(rootDir, "backend", ".env.bak"),
   path.resolve(rootDir, "backend", "supabase", ".env"),
   path.resolve(rootDir, "backend", "supabase", ".env.bak"),
   path.resolve(rootDir, ".env.bak"),
@@ -297,8 +299,8 @@ if (isTestMode) {
 console.log("\n[3/4] Levantando servicios de base de datos y backend...");
 
 // 1. Asegurar directorios de volúmenes requeridos
-const dbDataDir = path.resolve(rootDir, "backend", "supabase", "volumes", "db", "data");
-const storageDir = path.resolve(rootDir, "backend", "supabase", "volumes", "storage");
+const dbDataDir = path.resolve(rootDir, "backend", "volumes", "db", "data");
+const storageDir = path.resolve(rootDir, "backend", "volumes", "storage");
 if (!fs.existsSync(dbDataDir)) {
   fs.mkdirSync(dbDataDir, { recursive: true });
 } else {
