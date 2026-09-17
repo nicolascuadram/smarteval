@@ -3,7 +3,7 @@
  * SmartEval — Inicialización de la Cuenta Administrador
  * 
  * Este script ejecuta de forma segura e idempotente el archivo SQL
- * 'backend/supabase/dev/init_admin.sql' dentro del contenedor de PostgreSQL.
+ * 'backend/dev/init_admin.sql' dentro del contenedor de PostgreSQL.
  * 
  * Crea o actualiza:
  *   - auth.users (correo: admin@smarteval.cl)
@@ -21,7 +21,7 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
-const sqlPath = path.resolve(rootDir, "backend", "supabase", "dev", "init_admin.sql");
+const sqlPath = path.resolve(rootDir, "backend", "dev", "init_admin.sql");
 
 console.log("\n============================================================");
 console.log("       👤 SMARTEVAL - INICIALIZACIÓN DE CUENTA ADMIN        ");

@@ -20,7 +20,7 @@
     "reset": "node scripts/reset-db.mjs",
     "logs": "docker compose logs -f",
     "logs:frontend": "docker compose logs -f frontend",
-    "logs:caddy": "docker compose logs -f caddy",
+    "logs:proxy": "docker compose logs -f proxy",
     "logs:tunnel": "docker compose logs -f tunnel"
   },
   "pnpm": {

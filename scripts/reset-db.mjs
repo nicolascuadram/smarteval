@@ -20,12 +20,11 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
-const resetSqlPath = path.resolve(rootDir, "backend", "supabase", "dev", "reset_data.sql");
-const initAdminSqlPath = path.resolve(rootDir, "backend", "supabase", "dev", "init_admin.sql");
+const resetSqlPath = path.resolve(rootDir, "backend", "dev", "reset_data.sql");
+const initAdminSqlPath = path.resolve(rootDir, "backend", "dev", "init_admin.sql");
 const storagePhysicalPath = path.resolve(
   rootDir,
   "backend",
-  "supabase",
   "volumes",
   "storage",
   "stub",
