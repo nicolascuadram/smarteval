@@ -47,7 +47,22 @@ if (!isTestMode) {
       cwd: rootDir,
       stdio: "inherit",
     });
-    console.log("      ✓ Dependencias instaladas correctamente.");
+    // Garantizar que frontend tenga sus dependencias instaladas (Astro y librerías)
+    const frontendBin = path.resolve(
+      rootDir,
+      "frontend",
+      "node_modules",
+      ".bin",
+      process.platform === "win32" ? "astro.cmd" : "astro"
+    );
+    if (!fs.existsSync(frontendBin)) {
+      console.log("      Instalando dependencias de frontend (Astro)...");
+      execSync("pnpm --dir frontend install", {
+        cwd: rootDir,
+        stdio: "inherit",
+      });
+    }
+    console.log("      ✓ Dependencias de raíz y frontend instaladas correctamente.");
   } catch (error) {
     console.warn("  [!] Aviso al ejecutar pnpm install:", error.message);
   }
