@@ -4,12 +4,19 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import node from '@astrojs/node';
 import AstroPWA from '@vite-pwa/astro';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // https://astro.build/config
 export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    envDir: path.resolve(__dirname, '..'),
+    plugins: [tailwindcss()]
+  },
   integrations: [
     react(),
     AstroPWA({

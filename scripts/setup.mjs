@@ -78,6 +78,32 @@ const envAlreadyExists = fs.existsSync(envPath);
 if (!isTestMode && envAlreadyExists && !isForceMode) {
   console.log("      ℹ️  Ya existe un archivo '.env' configurado.");
   console.log("      Se conservarán tus llaves activas existentes (usa '--force' si deseas regenerarlas).");
+
+  // Garantizar que PUBLIC_SUPABASE_KEY y PUBLIC_SUPABASE_URL existan y estén sincronizadas
+  let activeContent = fs.readFileSync(envPath, "utf-8");
+  let modified = false;
+  if (!/^PUBLIC_SUPABASE_KEY=.+$/m.test(activeContent)) {
+    const pubKeyMatch = activeContent.match(/^SUPABASE_PUBLISHABLE_KEY=(.*)$/m);
+    const pubKey = pubKeyMatch ? pubKeyMatch[1].trim() : "";
+    if (/^PUBLIC_SUPABASE_KEY=.*$/m.test(activeContent)) {
+      activeContent = activeContent.replace(/^PUBLIC_SUPABASE_KEY=.*$/m, `PUBLIC_SUPABASE_KEY=${pubKey}`);
+    } else {
+      activeContent += `\nPUBLIC_SUPABASE_KEY=${pubKey}`;
+    }
+    modified = true;
+  }
+  if (!/^PUBLIC_SUPABASE_URL=.+$/m.test(activeContent)) {
+    if (/^PUBLIC_SUPABASE_URL=.*$/m.test(activeContent)) {
+      activeContent = activeContent.replace(/^PUBLIC_SUPABASE_URL=.*$/m, `PUBLIC_SUPABASE_URL=http://localhost:8000`);
+    } else {
+      activeContent += `\nPUBLIC_SUPABASE_URL=http://localhost:8000`;
+    }
+    modified = true;
+  }
+  if (modified) {
+    fs.writeFileSync(envPath, activeContent, "utf-8");
+    console.log("      ✓ Variables públicas de frontend sincronizadas en '.env'.");
+  }
 } else {
   if (!fs.existsSync(envExamplePath)) {
     console.error(`\n[X] Error: No se encontró el archivo base '${envExamplePath}'.`);
@@ -209,6 +235,8 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     SERVICE_ROLE_KEY: service_role_key,
     SUPABASE_PUBLISHABLE_KEY: publishable_key,
     SUPABASE_SECRET_KEY: secret_key,
+    PUBLIC_SUPABASE_KEY: publishable_key,
+    PUBLIC_SUPABASE_URL: "http://localhost:8000",
     JWT_KEYS: JSON.stringify(jwksKeypair.keys),
     JWT_JWKS: JSON.stringify(jwksPublic),
     ANON_KEY_ASYMMETRIC: anon_key_asymmetric,
@@ -241,6 +269,20 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
 
   fs.writeFileSync(targetFile, content, "utf-8");
   console.log(`      ✓ Archivo '${targetFileName}' generado con éxito.`);
+}
+
+// Purgar archivos .env residuales en subdirectorios para asegurar uso exclusivo de /.env
+const redundantEnvs = [
+  path.resolve(rootDir, "frontend", ".env"),
+  path.resolve(rootDir, "frontend", ".env.bak"),
+  path.resolve(rootDir, "backend", "supabase", ".env"),
+  path.resolve(rootDir, "backend", "supabase", ".env.bak"),
+  path.resolve(rootDir, ".env.bak"),
+];
+for (const p of redundantEnvs) {
+  if (fs.existsSync(p)) {
+    try { fs.unlinkSync(p); } catch {}
+  }
 }
 
 // En modo test, finalizamos aquí

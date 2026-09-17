@@ -39,7 +39,7 @@ services:
       dockerfile: Dockerfile
       args:
         PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-}
-        PUBLIC_SUPABASE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}
+        PUBLIC_SUPABASE_KEY: ${PUBLIC_SUPABASE_KEY:-${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}}
     restart: unless-stopped
     environment:
       HOST: "0.0.0.0"
@@ -48,7 +48,7 @@ services:
       # Red interna de Docker: el servidor SSR consulta directo a Kong sin salir a internet
       INTERNAL_SUPABASE_URL: "http://kong:8000"
       PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-}
-      PUBLIC_SUPABASE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}
+      PUBLIC_SUPABASE_KEY: ${PUBLIC_SUPABASE_KEY:-${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}}
     depends_on:
       kong:
         condition: service_healthy
