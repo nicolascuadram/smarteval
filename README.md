@@ -20,19 +20,29 @@ SmartEval es una plataforma web para la gestión y distribución de documentos e
 > - [Node.js](https://nodejs.org/) (>= 22)
 > - [pnpm](https://pnpm.io/) (>= 10)
 
-### 1. Clonar el repositorio y configurar variables
+### 1. Clonar el repositorio y configurar el sistema
 ```bash
 git clone https://github.com/nicolascuadram/smarteval.git
 cd smarteval
 
-# Generar automáticamente llaves criptográficas y contraseñas:
+# Configuración integral en un solo paso:
 pnpm run setup
 ```
+Este comando ejecuta automáticamente todo el proceso de inicialización:
+1. Instala las dependencias del proyecto (`pnpm install`).
+2. Genera los secretos criptográficos, llaves asimétricas y el archivo maestro `.env`.
+3. Inicia los servicios base de PostgreSQL y microservicios de Supabase en Docker.
+4. Aplica el esquema relacional completo (13 tablas, enums, triggers, pgvector), storage buckets y políticas RLS.
+5. Crea la cuenta del Administrador por defecto:
+   - **Correo:** `admin@smarteval.cl`
+   - **Contraseña Inicial:** `Admin1234!`
+   - **Rol:** `ADMIN`
 
-### 2. Iniciar los servicios
+### 2. Iniciar el entorno de trabajo
+Una vez configurado el sistema, ejecuta directamente el entorno que necesites:
 
 #### Opción A: Desarrollo Local con Tiempo Real (`localhost`)
-Inicia el backend en Docker y levanta Astro dev de forma nativa con HMR:
+Inicia el backend en Docker y levanta Astro dev de forma nativa con HMR (recarga en caliente al editar código):
 ```bash
 pnpm run dev
 ```
@@ -47,23 +57,14 @@ pnpm run tunnel
 # Ver la URL pública generada:
 pnpm run tunnel-url
 ```
-*(Supabase Studio permanece siempre aislado y protegido en tu equipo en `https://studio.localhost`).*
+*(Supabase Studio permanece siempre protegido y accesible localmente en `https://studio.localhost`).*
 
 #### Opción C: Producción en Servidor
-Compila la versión de producción y levanta los servicios con tu dominio:
+Compila la versión de producción y levanta los servicios optimizados en el puerto 443:
 ```bash
-pnpm run build
-# (O también: pnpm run prod)
+pnpm run prod
+# (O también: pnpm run build)
 ```
-
-### 3. Crear el Administrador Inicial
-Con los contenedores en marcha, inicializa la cuenta del Administrador en la base de datos:
-```bash
-pnpm run init-admin
-```
-- **Correo:** `admin@smarteval.cl`
-- **Contraseña Inicial:** `Admin1234!`
-- **Rol:** `ADMIN`
 
 ---
 
@@ -71,7 +72,7 @@ pnpm run init-admin
 
 | Comando               | Acción                                                                  |
 | :-------------------- | :---------------------------------------------------------------------- |
-| `pnpm run setup`      | Genera el `.env` con secretos criptográficos de Supabase.               |
+| `pnpm run setup`      | Configuración integral: instala dependencias, genera `.env`, levanta Docker e inicializa BD y Administrador. |
 | `pnpm run dev`          | Inicia backend en Docker y Astro dev nativo en tiempo real (`http://localhost:4321`). |
 | `pnpm run dev:backend`  | Inicia solo el backend en Docker (sin levantar frontend en Docker).                    |
 | `pnpm run dev:frontend` | Inicia solo Astro dev en la carpeta `frontend/`.                                       |
@@ -79,6 +80,8 @@ pnpm run init-admin
 | `pnpm run tunnel-url` | Muestra la URL activa del túnel de Cloudflare.                          |
 | `pnpm run build`      | Genera build fresca de producción y levanta los servicios (Producción). |
 | `pnpm run prod`       | Alias idéntico a `build` para entornos de producción.                  |
+| `pnpm run db:init`    | Aplica o reaplica el esquema relacional, bucket de storage y políticas RLS. |
+| `pnpm run db:reset`   | Reinicia la base de datos a estado limpio por defecto (elimina datos y recrea admin). |
 | `pnpm run init-admin` | Crea o actualiza la cuenta del usuario Administrador.                   |
 | `pnpm run down`       | Detiene y remueve todos los contenedores y túneles.                     |
 | `pnpm run logs`       | Muestra los registros combinados en tiempo real.                        |
