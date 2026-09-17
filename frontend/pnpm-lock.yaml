@@ -4,9 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@vite-pwa/astro>astro': ^6.4.7
-
 importers:
 
   .:

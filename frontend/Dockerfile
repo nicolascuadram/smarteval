@@ -8,7 +8,7 @@ WORKDIR /app
 # Etapa 1: Instalar dependencias completas
 FROM base AS dependencies
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install
 
 # Etapa 2: Compilación de la aplicación Astro SSR
 FROM base AS build
