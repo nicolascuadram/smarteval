@@ -141,7 +141,7 @@ Una vez que el contenedor de base de datos (`db`) esté saludable, inicializa la
 pnpm run init-admin
 ```
 
-Esto ejecutará `backend/supabase/dev/init_admin.sql` creando el usuario administrador:
+Esto ejecutará `backend/dev/init_admin.sql` creando el usuario administrador:
 - **Correo:** `admin@smarteval.cl`
 - **Contraseña Inicial:** `Admin1234!`
 - **Rol:** `ADMIN`

@@ -4,10 +4,10 @@
  * 
  * Este script espera a que PostgreSQL, Auth y Storage estén completamente listos
  * y ejecuta secuencialmente los scripts declarativos de SmartEval:
- *   1. backend/schema.sql (13 tablas, enums, triggers, pgvector)
- *   2. backend/storage-bucket.sql (bucket material-evaluaciones)
- *   3. backend/supabase/dev/rls_policies.sql (políticas RLS)
- *   4. backend/supabase/dev/init_admin.sql (cuenta Administrador)
+ *   1. backend/dev/schema.sql (13 tablas, enums, triggers, pgvector)
+ *   2. backend/dev/storage-bucket.sql (bucket material-evaluaciones)
+ *   3. backend/dev/rls_policies.sql (políticas RLS)
+ *   4. backend/dev/init_admin.sql (cuenta Administrador)
  * 
  * Uso:
  *   node scripts/init-db.mjs
@@ -22,10 +22,10 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
-const schemaSqlPath = path.resolve(rootDir, "backend", "schema.sql");
-const storageSqlPath = path.resolve(rootDir, "backend", "storage-bucket.sql");
-const rlsSqlPath = path.resolve(rootDir, "backend", "supabase", "dev", "rls_policies.sql");
-const initAdminSqlPath = path.resolve(rootDir, "backend", "supabase", "dev", "init_admin.sql");
+const schemaSqlPath = path.resolve(rootDir, "backend", "dev", "schema.sql");
+const storageSqlPath = path.resolve(rootDir, "backend", "dev", "storage-bucket.sql");
+const rlsSqlPath = path.resolve(rootDir, "backend", "dev", "rls_policies.sql");
+const initAdminSqlPath = path.resolve(rootDir, "backend", "dev", "init_admin.sql");
 
 console.log("\n============================================================");
 console.log("    📦  SMARTEVAL - INICIALIZACIÓN DE LA BASE DE DATOS      ");

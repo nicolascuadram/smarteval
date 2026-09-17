@@ -17,7 +17,7 @@
 # Inclusión del stack de backend (Supabase)
 # -----------------------------------------------
 include:
-  - path: ./backend/supabase/docker-compose.yml
+  - path: ./backend/docker-compose.yml
     env_file: ./.env
 
 # -----------------------------------------------
@@ -56,8 +56,8 @@ services:
         condition: service_healthy
 
   # Caddy Reverse Proxy & TLS Gateway
-  caddy:
-    container_name: smarteval-caddy
+  proxy:
+    container_name: smarteval-proxy
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
@@ -83,9 +83,9 @@ services:
         export DASHBOARD_PASSWORD_HASH && \
         caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy_data:/data
+      - proxy_config:/config
 
   # Túnel temporal para entorno de pruebas y presentaciones (Cloudflare Quick Tunnel)
   # Solo se inicia cuando se ejecuta: docker compose --profile tunnel up -d
@@ -93,14 +93,14 @@ services:
     container_name: smarteval-tunnel
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
-    command: tunnel --no-autoupdate --url https://caddy:443 --origin-server-name localhost --no-tls-verify
+    command: tunnel --no-autoupdate --url https://proxy:443 --origin-server-name localhost --no-tls-verify
     profiles:
       - tunnel
     depends_on:
-      caddy:
+      proxy:
         condition: service_started
 
 volumes:
-  caddy_data:
-  caddy_config:
+  proxy_data:
+  proxy_config:
 
