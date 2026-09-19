@@ -49,11 +49,36 @@ services:
       INTERNAL_SUPABASE_URL: "http://kong:8000"
       PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-}
       PUBLIC_SUPABASE_KEY: ${PUBLIC_SUPABASE_KEY:-${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}}
+      AI_SERVICE_URL: "http://ai-service:8001"
     depends_on:
       kong:
         condition: service_healthy
       db:
         condition: service_healthy
+
+  # Microservicio de Inteligencia Artificial (FastAPI Python)
+  ai-service:
+    container_name: smarteval-ai-service
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      INTERNAL_SUPABASE_URL: "http://kong:8000"
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    depends_on:
+      kong:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1024M
 
   # Caddy Reverse Proxy & TLS Gateway
   proxy:

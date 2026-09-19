@@ -30,6 +30,7 @@ export type TipoAcceso =
     | 'DIRECT_LINK';
 
 export type EstadoIndexacion =
+    | 'NOT_INDEXED'
     | 'PROCESSING'
     | 'SUCCESS'
     | 'FAILED';
@@ -99,6 +100,8 @@ export interface Archivo {
     qr_inyectado: boolean;
     fecha_disponibilidad: string | null;
     datos_plantilla?: any | null;
+    es_contexto_ia: boolean;
+    estado_indexacion: EstadoIndexacion;
     created_at: string;
     updated_at: string;
     // Relaciones
@@ -146,6 +149,8 @@ export interface UploadFileDTO {
     origen?: OrigenDocumento;
     qr_inyectado?: boolean;
     fecha_disponibilidad?: string | null;
+    es_contexto_ia?: boolean;
+    estado_indexacion?: EstadoIndexacion;
 }
 
 export interface UpdateFileDTO {
@@ -153,4 +158,6 @@ export interface UpdateFileDTO {
     tipo_documento?: TipoDocumentoAcademico;
     fecha_disponibilidad?: string | null;
     qr_inyectado?: boolean;
+    es_contexto_ia?: boolean;
+    estado_indexacion?: EstadoIndexacion;
 }
