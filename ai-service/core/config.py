@@ -15,6 +15,14 @@ class Settings(BaseSettings):
     DEFAULT_MODEL_LLM: str = "google/gemini-2.5-flash"
     DEFAULT_MODEL_EMBEDDING: str = "openai/text-embedding-3-small"
 
+    # Almacenamiento Supabase Storage
+    STORAGE_BUCKET_MATERIAL: str = "material-evaluaciones"
+
+    # Parámetros de RAG, Chunking y Embeddings
+    CHUNK_SIZE: int = 1000
+    CHUNK_OVERLAP: int = 200
+    EMBEDDING_BATCH_SIZE: int = 25
+
     # Configuración de lectura de variables de entorno
     model_config = SettingsConfigDict(
         env_file=".env",
