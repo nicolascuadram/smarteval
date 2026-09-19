@@ -84,9 +84,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     return (
         <aside
-            className={`h-screen sticky top-0 bg-white border-r border-border flex flex-col justify-between transition-all duration-300 z-40 ${
-                isCollapsed ? 'w-20' : 'w-64'
-            }`}
+            className={`h-screen sticky top-0 bg-white border-r border-border flex flex-col justify-between transition-all duration-300 z-40 ${isCollapsed ? 'w-20' : 'w-64'
+                }`}
         >
             {/* Header del Sidebar */}
             <div>
@@ -106,16 +105,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 aria-label="Expandir menú"
                             >
                                 <div
-                                    className={`transition-all duration-200 ${
-                                        isHeaderHovered ? 'opacity-0 scale-75 pointer-events-none' : 'opacity-100 scale-100'
-                                    }`}
+                                    className={`transition-all duration-200 ${isHeaderHovered ? 'opacity-0 scale-75 pointer-events-none' : 'opacity-100 scale-100'
+                                        }`}
                                 >
                                     <GraduationCapIcon size={28} className="text-primary shrink-0" />
                                 </div>
                                 <div
-                                    className={`absolute inset-0 flex items-center justify-center transition-all duration-200 ${
-                                        isHeaderHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
-                                    }`}
+                                    className={`absolute inset-0 flex items-center justify-center transition-all duration-200 ${isHeaderHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
+                                        }`}
                                 >
                                     <PanelLeftCloseIcon size={22} className="rotate-180 text-neutral hover:text-heading shrink-0" />
                                 </div>
@@ -150,11 +147,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <a
                                 key={item.id}
                                 href={item.href}
-                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline ${
-                                    isActive
+                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline ${isActive
                                         ? 'bg-secondary/40 text-primary font-semibold'
                                         : 'text-neutral hover:bg-tertiary/80 hover:text-heading'
-                                } ${isCollapsed ? 'justify-center' : ''}`}
+                                    } ${isCollapsed ? 'justify-center' : ''}`}
                             >
                                 <Icon size={20} className={isActive ? 'text-primary' : 'text-neutral'} />
                                 {!isCollapsed && (
@@ -168,6 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {/* Footer del Sidebar: Configuración y Perfil */}
             <div className="p-4 border-t border-border/50 flex flex-col gap-2">
+                {/* 
                 <a
                     href={settingsHref}
                     className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral hover:bg-tertiary hover:text-heading transition-colors no-underline ${
@@ -177,15 +174,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <SettingsIcon size={20} />
                     {!isCollapsed && <span>Configuración</span>}
                 </a>
-
+                */}
                 {/* Menú de Usuario */}
                 <div className="relative" ref={userMenuRef}>
                     <button
                         type="button"
                         onClick={() => setShowUserMenu(!showUserMenu)}
-                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral hover:bg-tertiary hover:text-heading transition-colors text-left cursor-pointer ${
-                            isCollapsed ? 'justify-center' : ''
-                        }`}
+                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral hover:bg-tertiary hover:text-heading transition-colors text-left cursor-pointer ${isCollapsed ? 'justify-center' : ''
+                            }`}
                     >
                         <CircleUserRoundIcon size={22} className="text-neutral shrink-0" />
                         {!isCollapsed && (

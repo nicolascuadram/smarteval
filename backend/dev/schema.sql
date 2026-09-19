@@ -20,7 +20,7 @@ CREATE TYPE public.origen_documento AS ENUM ('SUBIDO', 'PLANTILLA', 'IA');
 CREATE TYPE public.tipo_acceso AS ENUM ('QR_SCAN', 'DIRECT_LINK');
 
 -- Clasificación del estado de indexación de los documentos
-CREATE TYPE public.estado_indexacion AS ENUM ('PROCESSING', 'SUCCESS', 'FAILED');
+CREATE TYPE public.estado_indexacion AS ENUM ('PROCESSING', 'SUCCESS', 'FAILED', 'NOT_INDEXED');
 
 -- =========================================================================
 -- EXTENSIONES Y CONFIGURACIÓN PREVIA
@@ -168,6 +168,10 @@ CREATE TABLE public.tabla_archivo (
     
     -- ESTRUCTURA EDITABLE: Almacena el borrador JSON por bloques si el origen es PLANTILLA o IA
     datos_plantilla JSONB,
+
+    es_contexto_ia BOOLEAN DEFAULT FALSE NOT NULL,
+    estado_indexacion public.estado_indexacion DEFAULT 'NOT_INDEXED' NOT NULL,
+
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
@@ -289,43 +293,22 @@ CREATE TABLE public.tabla_registro (
 COMMENT ON TABLE public.tabla_registro IS 'Sumidero de logs automatizado que almacena las salidas de consola de los contenedores Docker.';
 
 -- =========================================================================
--- TABLA DOCUMENTOS DE CONTEXTO
--- =========================================================================
--- Almacena los metadatos de los PDFs de estudio subidos por el docente
-CREATE TABLE public.tabla_documentos_contexto (
-    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    ref_curso UUID NOT NULL, -- Conectará con la tabla de cursos más adelante
-    nombre VARCHAR(255) NOT NULL,
-    storage_path TEXT NOT NULL, -- Ruta física en Supabase Storage
-    estado_indexacion public.estado_indexacion DEFAULT 'PROCESSING'::public.estado_indexacion NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-    
-    -- RELACIÓN: Si se elimina un curso, se borran sus documentos en cascada
-    CONSTRAINT fk_contexto_curso FOREIGN KEY (ref_curso) REFERENCES public.tabla_curso(id) ON DELETE CASCADE
-);
-
--- Comentario explicativo para la base de datos
-COMMENT ON TABLE public.tabla_documentos_contexto IS 'Almacena los metadatos de los PDFs utilizados como base de conocimiento RAG por curso.';
-
--- =========================================================================
 -- TABLA DE VECTORES (ESTÁNDAR LANGCHAIN + PGVECTOR)
 -- =========================================================================
 -- Esta estructura mapea exactamente lo que el SupabaseVectorStore de LangChain
 -- espera encontrar para insertar y consultar fragmentos de texto automáticamente.
 CREATE TABLE public.tabla_vector (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    ref_documento UUID NOT NULL, -- Relación directa con el archivo origen
+    ref_archivo UUID NOT NULL, -- Relación directa con el archivo origen
     
     -- Campos requeridos estrictamente por LangChain:
     content TEXT NOT NULL, -- El fragmento de texto plano (chunk)
     embedding VECTOR(1536), -- Vector de 1536 dimensiones (openai/text-embedding-3-small)
     metadata JSONB DEFAULT '{}'::jsonb NOT NULL, -- Metadatos del chunk (páginas, ref_curso, etc.)
 
-    -- RELACIÓN CRÍTICA: Borrado en cascada atómico
-    CONSTRAINT fk_documento
-        FOREIGN KEY (ref_documento) 
-        REFERENCES public.tabla_documentos_contexto(id) 
+    CONSTRAINT fk_vector_archivo
+        FOREIGN KEY (ref_archivo) 
+        REFERENCES public.tabla_archivo(id) 
         ON DELETE CASCADE
 );
 
@@ -382,12 +365,11 @@ CREATE INDEX idx_contexto_embeddings_hnsw
 ON public.tabla_vector 
 USING hnsw (embedding vector_cosine_ops);
 
--- Índice tradicional para acelerar los borrados en cascada y búsquedas por documento
-CREATE INDEX idx_embeddings_ref_documento
-ON public.tabla_vector(ref_documento);
-
 -- Mantenemos el índice cronológico para que el administrador vea siempre lo más reciente al entrar a /admin/logs
 CREATE INDEX idx_registros_created_at ON public.tabla_registro(created_at DESC);
+
+-- Aceleración de consultas de archivos marcados como contexto
+CREATE INDEX idx_archivos_contexto_ia ON public.tabla_archivo(ref_evaluacion, es_contexto_ia, estado_indexacion);
 
 -- =========================================================================
 -- TRIGGER DE USUARIOS
@@ -478,10 +460,8 @@ BEGIN
     tabla_vector.id,
     tabla_vector.content,
     tabla_vector.metadata,
-    -- Calcular la similitud (1 - distancia coseno)
     1 - (tabla_vector.embedding <=> query_embedding) AS similarity
   FROM public.tabla_vector
-  -- Filtrar dinámicamente por metadatos (ej: filtrar por ref_curso) si LangChain lo solicita
   WHERE tabla_vector.metadata @> filter
   ORDER BY tabla_vector.embedding <=> query_embedding
   LIMIT match_count;
