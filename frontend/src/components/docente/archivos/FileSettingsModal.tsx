@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FileService } from '../../../services/FileService';
+import { ContextService } from '../../../services/ContextService';
 import { feedback } from '../../../utils/feedback';
 import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../../../types/database.types';
 import { Modal } from '../../ui/Modal';
@@ -24,6 +25,7 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
     const [scheduledDate, setScheduledDate] = useState('');
     const [injectQr, setInjectQr] = useState(false);
     const [qrPosition, setQrPosition] = useState<QrCornerPosition>('TOP_RIGHT');
+    const [isContextoIa, setIsContextoIa] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const isPdf = file ? (file.tipo_mime.includes('pdf') || file.nombre.toLowerCase().endsWith('.pdf')) : false;
@@ -33,6 +35,7 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
             setNombre(file.nombre);
             setTipoDoc(file.tipo_documento);
             setInjectQr(file.qr_inyectado ?? false);
+            setIsContextoIa(file.es_contexto_ia ?? false);
             setQrPosition('TOP_RIGHT');
 
             if (file.fecha_disponibilidad) {
@@ -67,13 +70,27 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                 });
             }
 
-            // 2. Actualizar los demás metadatos (nombre, tipo, fecha)
+            // 2. Actualizar los demás metadatos (nombre, tipo, fecha, contexto IA)
             const updated = await FileService.updateFile(file.id, {
                 nombre,
                 tipo_documento: tipoDoc,
                 fecha_disponibilidad: fechaDisponibilidad,
                 qr_inyectado: injectQr,
+                es_contexto_ia: isContextoIa,
             });
+
+            // 3. Si cambió la configuración de contexto IA, gatillar indexación o desindexación
+            if (isContextoIa !== file.es_contexto_ia) {
+                if (isContextoIa) {
+                    ContextService.indexFile(file.id, file.ref_evaluacion).catch((err) => {
+                        console.warn('[ContextService] Error al solicitar indexación:', err.message);
+                    });
+                } else {
+                    ContextService.unindexFile(file.id).catch((err) => {
+                        console.warn('[ContextService] Error al solicitar desindexación:', err.message);
+                    });
+                }
+            }
 
             feedback.success('Configuración guardada', `Se actualizaron los parámetros de "${updated.nombre}".`);
             onUpdated({ ...currentFile, ...updated });
@@ -121,6 +138,8 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                     onInjectQrChange={setInjectQr}
                     qrPosition={qrPosition}
                     onQrPositionChange={setQrPosition}
+                    isContextoIa={isContextoIa}
+                    onIsContextoIaChange={setIsContextoIa}
                     disabled={loading}
                 />
 

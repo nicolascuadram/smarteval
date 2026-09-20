@@ -2,6 +2,7 @@ import React from 'react';
 import {
     UsersIcon,
     ChartColumnIcon,
+    SparklesIcon,
 } from '../icons/react/Icons';
 import { Sidebar, type SidebarNavItem } from '../ui/Sidebar';
 import type { Usuario } from '../../types/database.types';
@@ -21,6 +22,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             label: 'Docentes',
             href: '/admin/docentes',
             icon: UsersIcon,
+        },
+        {
+            id: 'configuracion-ia',
+            label: 'Configuración IA',
+            href: '/admin/configuracion-ia',
+            icon: SparklesIcon,
         },
         {
             id: 'metricas',

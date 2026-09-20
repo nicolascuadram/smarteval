@@ -161,3 +161,60 @@ export interface UpdateFileDTO {
     es_contexto_ia?: boolean;
     estado_indexacion?: EstadoIndexacion;
 }
+
+export interface ModeloLlmInfo {
+    id: string;
+    nombre: string;
+    es_defecto: boolean;
+    es_gratuito?: boolean;
+    descripcion?: string;
+}
+
+export interface ConfiguracionIA {
+    id: number;
+    has_api_key: boolean;
+    openrouter_api_key_masked?: string;
+    modelo_embedding: string;
+    dimension_embedding: number;
+    modelo_vlm: string;
+    modelo_llm_defecto: string;
+    modelos_llm_disponibles: ModeloLlmInfo[];
+    updated_at?: string;
+}
+
+export interface OpenRouterCatalogModel {
+    id: string;
+    name: string;
+    description: string;
+    context_length: number;
+    is_free: boolean;
+    is_embedding: boolean;
+    is_multimodal: boolean;
+    pricing?: {
+        prompt: number;
+        completion: number;
+    };
+}
+
+export interface ValidateKeyResponse {
+    valid: boolean;
+    label?: string;
+    usage?: number;
+    limit?: number | null;
+    is_free_tier?: boolean;
+    rate_limit?: {
+        requests?: number;
+        interval?: string;
+    };
+    message?: string;
+}
+
+export interface ProbeEmbeddingResponse {
+    model_id: string;
+    detected_dimension: number;
+    current_db_dimension: number;
+    is_compatible: boolean;
+    source?: string;
+    warning?: string;
+}
+

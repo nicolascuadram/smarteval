@@ -1,39 +1,46 @@
 import logging
+from typing import Optional
 from openai import AsyncOpenAI
 from core.config import settings
+from services.config_service import config_service
 
 logger = logging.getLogger(__name__)
 
 
 class EmbeddingService:
     """
-    Servicio para calcular embeddings vectoriales mediante OpenRouter (openai/text-embedding-3-small).
-    Procesa las peticiones en lotes (batching) para optimizar la latencia y respetar los límites de la API.
+    Servicio para generar embeddings vectoriales interactuando con OpenRouter.
+    Soporta modelos configurables en caliente desde PostgreSQL.
     """
 
     def __init__(
         self,
-        model: str = settings.DEFAULT_MODEL_EMBEDDING,
+        model: Optional[str] = None,
         batch_size: int = settings.EMBEDDING_BATCH_SIZE,
     ):
-        self.model = model
+        self._model = model
         self.batch_size = batch_size
+
+    @property
+    def model(self) -> str:
+        return self._model or config_service.get_embedding_model()
 
     async def generate_embeddings(self, texts: list[str]) -> list[list[float]]:
         """
-        Genera embeddings vectoriales de 1536 dimensiones para una lista de textos.
+        Genera embeddings vectoriales para una lista de textos.
         """
         if not texts:
             return []
 
-        if not settings.OPENROUTER_API_KEY:
+        api_key = config_service.get_active_api_key()
+        if not api_key:
             raise ValueError(
                 "OPENROUTER_API_KEY no está configurada. No se pueden computar embeddings."
             )
 
         client = AsyncOpenAI(
             base_url="https://openrouter.ai/api/v1",
-            api_key=settings.OPENROUTER_API_KEY,
+            api_key=api_key,
         )
 
         all_embeddings: list[list[float]] = []

@@ -2,30 +2,31 @@ import base64
 import logging
 from openai import AsyncOpenAI
 from core.config import settings
+from services.config_service import config_service
 from services.parsers.base import BaseParser
 
 logger = logging.getLogger(__name__)
 
-VLM_EXTRACTION_PROMPT = (
-    "Eres un asistente pedagógico de IA experto en análisis de material académico y de evaluación universitaria.\n"
-    "Analiza minuciosamente esta imagen que forma parte del contexto de una evaluación.\n"
-    "Describe de manera exhaustiva y estructurada en formato Markdown:\n"
-    "1. Tipo de contenido visual (ej. diagrama de arquitectura, circuito, gráfico estadístico, fórmula matemática, captura de código o enunciado).\n"
-    "2. Transcripción literal de cualquier texto, código, número, etiqueta o fórmula visible en la imagen.\n"
-    "3. Explicación detallada de las relaciones, flujos, componentes o variables representadas en el esquema.\n"
-    "Tu objetivo es que un docente o un modelo de lenguaje posterior pueda comprender y generar preguntas de examen "
-    "basándose únicamente en tu transcripción sin ver la imagen original."
-)
+VLM_EXTRACTION_PROMPT = """Analiza detalladamente esta imagen proveniente de material pedagógico para una evaluación docente.
+Extrae y describe rigurosamente todo su contenido en formato Markdown:
+1. Si contiene texto, transcríbelo textualmente.
+2. Si es un diagrama, esquema, plano o circuito, describe su arquitectura, componentes, conexiones y significado conceptual.
+3. Si es un gráfico estadístico o tabla, detalla los ejes, variables, valores clave y tendencias principales.
+4. Si contiene fórmulas matemáticas o químicas, transcríbelas utilizando sintaxis LaTeX delimitada por $.
+Entrega una síntesis clara y exhaustiva pensada para alimentar un sistema RAG educativo. No inventes información no presente en la imagen."""
 
 
 class ImageParser(BaseParser):
     """
     Extractor visual para imágenes (PNG, JPEG, WebP) mediante VLM (Vision-Language Model).
-    Invoca OpenRouter utilizando el modelo multimodal Gemini 2.5 Flash.
+    Invoca OpenRouter utilizando el modelo multimodal configurado (ej. Gemini 2.5 Flash o Ling 3.0 Flash VL).
     """
 
     async def parse(self, file_bytes: bytes, filename: str, mime_type: str) -> str:
-        if not settings.OPENROUTER_API_KEY:
+        api_key = config_service.get_active_api_key()
+        vlm_model = config_service.get_vlm_model()
+
+        if not api_key:
             logger.warning(
                 "OPENROUTER_API_KEY no está configurada. No se puede invocar el VLM para la imagen."
             )
@@ -40,11 +41,11 @@ class ImageParser(BaseParser):
 
             client = AsyncOpenAI(
                 base_url="https://openrouter.ai/api/v1",
-                api_key=settings.OPENROUTER_API_KEY,
+                api_key=api_key,
             )
 
             response = await client.chat.completions.create(
-                model=settings.DEFAULT_MODEL_LLM,
+                model=vlm_model,
                 messages=[
                     {
                         "role": "user",

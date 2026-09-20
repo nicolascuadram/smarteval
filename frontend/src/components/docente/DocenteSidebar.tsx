@@ -5,7 +5,6 @@ import {
     ChartColumnIcon,
     FolderIcon,
     UsersIcon,
-    LibraryBigIcon,
     FileSlidersIcon,
 } from '../icons/react/Icons';
 import { Sidebar, type SidebarNavItem } from '../ui/Sidebar';
@@ -67,12 +66,6 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                     label: 'Gestores',
                     href: `#`,
                     icon: UsersIcon,
-                },
-                {
-                    id: 'contexto',
-                    label: 'Contexto del Curso',
-                    href: `#`,
-                    icon: LibraryBigIcon,
                 },
             ];
         }
