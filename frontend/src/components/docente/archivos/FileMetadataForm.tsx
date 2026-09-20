@@ -13,6 +13,8 @@ export interface FileMetadataFormProps {
     onInjectQrChange: (val: boolean) => void;
     qrPosition: QrCornerPosition;
     onQrPositionChange: (val: QrCornerPosition) => void;
+    isContextoIa?: boolean;
+    onIsContextoIaChange?: (val: boolean) => void;
     disabled?: boolean;
 }
 
@@ -35,6 +37,8 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
     onInjectQrChange,
     qrPosition,
     onQrPositionChange,
+    isContextoIa = false,
+    onIsContextoIaChange,
     disabled = false,
 }) => {
     return (
@@ -126,6 +130,32 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                             </div>
                         </div>
                     )}
+                </div>
+            )}
+
+            {/* Contexto para Inteligencia Artificial (RAG) */}
+            {onIsContextoIaChange && (
+                <div className="flex flex-col gap-2 pt-4 border-t border-border/60">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={isContextoIa}
+                            onChange={(e) => onIsContextoIaChange(e.target.checked)}
+                            className="rounded border-border text-primary focus:ring-primary w-4 h-4 mt-0.5 cursor-pointer"
+                            disabled={disabled}
+                        />
+                        <div className="flex flex-col">
+                            <span className="text-xs font-semibold text-heading flex items-center gap-1.5">
+                                Indexar como Contexto para IA
+                                <span className="text-[10px] px-1.5 py-0.2 rounded-full font-bold bg-primary/10 text-primary uppercase">
+                                    RAG
+                                </span>
+                            </span>
+                            <span className="text-[11px] text-placeholder mt-0.5 leading-tight">
+                                Permite que este documento sea analizado para que el asistente genere evaluaciones, rúbricas y pautas basadas en su contenido.
+                            </span>
+                        </div>
+                    </label>
                 </div>
             )}
         </div>

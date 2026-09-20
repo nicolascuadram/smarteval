@@ -69,11 +69,14 @@ services:
       INTERNAL_SUPABASE_URL: "http://kong:8000"
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - ./ai-service:/app
     depends_on:
       kong:
         condition: service_healthy
       db:
         condition: service_healthy
+
     deploy:
       resources:
         limits:

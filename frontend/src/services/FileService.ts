@@ -36,6 +36,7 @@ export class FileService {
             qr_inyectado?: boolean;
             qr_position?: QrCornerPosition;
             evalUrl?: string;
+            es_contexto_ia?: boolean;
         }
     ): Promise<Archivo> {
         if (!file) {
@@ -100,6 +101,8 @@ export class FileService {
                 origen: 'SUBIDO',
                 qr_inyectado: willInjectQr,
                 fecha_disponibilidad: params.fecha_disponibilidad || null,
+                es_contexto_ia: params.es_contexto_ia ?? false,
+                estado_indexacion: params.es_contexto_ia ? 'PROCESSING' : 'NOT_INDEXED',
             })
             .select(`
                 *,
@@ -124,6 +127,7 @@ export class FileService {
         url: string;
         tipo_documento?: TipoDocumentoAcademico;
         fecha_disponibilidad?: string | null;
+        es_contexto_ia?: boolean;
     }): Promise<Archivo> {
         const cleanUrl = params.url.trim();
         const cleanNombre = params.nombre.trim();
@@ -151,6 +155,8 @@ export class FileService {
                 origen: 'MANUAL',
                 qr_inyectado: false,
                 fecha_disponibilidad: params.fecha_disponibilidad || null,
+                es_contexto_ia: params.es_contexto_ia ?? false,
+                estado_indexacion: params.es_contexto_ia ? 'PROCESSING' : 'NOT_INDEXED',
             })
             .select(`
                 *,
@@ -271,6 +277,8 @@ export class FileService {
         if (dto.tipo_documento !== undefined) updates.tipo_documento = dto.tipo_documento;
         if (dto.fecha_disponibilidad !== undefined) updates.fecha_disponibilidad = dto.fecha_disponibilidad;
         if (dto.qr_inyectado !== undefined) updates.qr_inyectado = dto.qr_inyectado;
+        if (dto.es_contexto_ia !== undefined) updates.es_contexto_ia = dto.es_contexto_ia;
+        if (dto.estado_indexacion !== undefined) updates.estado_indexacion = dto.estado_indexacion;
         updates.updated_at = new Date().toISOString();
 
         const { data, error } = await supabase
