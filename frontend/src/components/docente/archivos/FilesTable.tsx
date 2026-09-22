@@ -5,7 +5,6 @@ import { feedback } from '../../../utils/feedback';
 import type { Archivo, TipoDocumentoAcademico } from '../../../types/database.types';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
-import { NewFileChoiceModal } from './NewFileChoiceModal';
 import {
     ListFilterIcon,
     PlusIcon,
@@ -51,7 +50,6 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
     // Modales y acciones
     const [isUploadOpen, setIsUploadOpen] = useState(false);
-    const [isChoiceOpen, setIsChoiceOpen] = useState(false);
     const [settingsFile, setSettingsFile] = useState<Archivo | null>(null);
     const [deletingFile, setDeletingFile] = useState<Archivo | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
@@ -73,7 +71,16 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     useEffect(() => {
         loadData();
 
-        if (!evalId) return;
+        const handleRefresh = () => {
+            loadData();
+        };
+        window.addEventListener('smarteval:refresh-files', handleRefresh);
+
+        if (!evalId) {
+            return () => {
+                window.removeEventListener('smarteval:refresh-files', handleRefresh);
+            };
+        }
 
         // Suscripción reactiva en tiempo real a cambios en tabla_archivo para esta evaluación
         const channel = supabase
@@ -96,6 +103,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             .subscribe();
 
         return () => {
+            window.removeEventListener('smarteval:refresh-files', handleRefresh);
             supabase.removeChannel(channel);
         };
     }, [evalId]);
@@ -364,7 +372,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 </div>
 
                 <button
-                    onClick={() => setIsChoiceOpen(true)}
+                    onClick={() => setIsUploadOpen(true)}
                     className="btn btn-primary flex items-center justify-center gap-2 self-start sm:self-auto px-5 py-2.5 rounded-xl shadow-xs cursor-pointer"
                 >
                     <PlusIcon size={18} />
@@ -543,8 +551,8 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                     {/* Acciones */}
                                     <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                                         <div className="flex items-center justify-end gap-2">
-                                            {/* Botón Editar Plantilla (si origen === 'PLANTILLA') */}
-                                            {file.origen === 'PLANTILLA' && (
+                                            {/* Botón Editar Plantilla (si origen === 'PLANTILLA' o 'IA' o tiene datos_plantilla) */}
+                                            {(file.origen === 'PLANTILLA' || file.origen === 'IA' || !!file.datos_plantilla) && (
                                                 <a
                                                     href={`/docente/curso/${courseId}/evaluacion/${evalId}/plantilla?archivoId=${file.id}`}
                                                     onClick={(e) => e.stopPropagation()}
@@ -624,14 +632,6 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             </Table>
 
             {/* Modales */}
-            <NewFileChoiceModal
-                isOpen={isChoiceOpen}
-                courseId={courseId}
-                evalId={evalId}
-                onClose={() => setIsChoiceOpen(false)}
-                onOpenUpload={() => setIsUploadOpen(true)}
-            />
-
             <UploadFileModal
                 evalId={evalId}
                 userId={user?.id || ''}

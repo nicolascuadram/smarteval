@@ -1,4 +1,3 @@
-import React from 'react';
 import {
     HouseIcon,
     LayoutGridIcon,
@@ -6,6 +5,8 @@ import {
     FolderIcon,
     UsersIcon,
     FileSlidersIcon,
+    FileTextIcon,
+    SparklesIcon,
 } from '../icons/react/Icons';
 import { Sidebar, type SidebarNavItem } from '../ui/Sidebar';
 import type { Usuario } from '../../types/database.types';
@@ -35,7 +36,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                 {
                     id: 'inicio',
                     label: 'Inicio',
-                    href: `/docente/curso/${courseId}/evaluacion/${evalId}`,
+                    href: `/docente/curso/${courseId}/evaluaciones`,
                     icon: HouseIcon,
                 },
                 {
@@ -43,6 +44,18 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                     label: 'Archivos',
                     href: `/docente/curso/${courseId}/evaluacion/${evalId}`,
                     icon: FileSlidersIcon,
+                },
+                {
+                    id: 'plantillas',
+                    label: 'Plantillas',
+                    href: `/docente/curso/${courseId}/evaluacion/${evalId}/plantillas`,
+                    icon: FileTextIcon,
+                },
+                {
+                    id: 'generar-ia',
+                    label: 'Generar con IA',
+                    href: `/docente/curso/${courseId}/evaluacion/${evalId}/generar-ia`,
+                    icon: SparklesIcon,
                 },
             ];
         }

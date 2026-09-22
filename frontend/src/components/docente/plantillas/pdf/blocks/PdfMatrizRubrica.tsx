@@ -13,10 +13,10 @@ export const PdfMatrizRubrica: React.FC<PdfMatrizRubricaProps> = ({ contenido, b
     const colWidthNivel = `${Math.floor(70 / totalNiveles)}%`;
 
     return (
-        <View break={breakPage} wrap={false}>
+        <View break={breakPage}>
             <View style={pdfStyles.tableContainer}>
                 {/* Cabecera */}
-                <View style={pdfStyles.tableHeaderRow}>
+                <View style={pdfStyles.tableHeaderRow} wrap={false}>
                     <Text style={[pdfStyles.tableCellHeader, { width: '22%' }]}>COMPONENTE / CRITERIO</Text>
                     {contenido.niveles.map((n) => (
                         <View key={n.id} style={[pdfStyles.tableCellHeader, { width: colWidthNivel }]}>
@@ -31,7 +31,7 @@ export const PdfMatrizRubrica: React.FC<PdfMatrizRubricaProps> = ({ contenido, b
 
                 {/* Filas de Criterios */}
                 {contenido.criterios.map((crit) => (
-                    <View key={crit.id} style={pdfStyles.tableRow}>
+                    <View key={crit.id} style={pdfStyles.tableRow} wrap={false}>
                         <Text style={[pdfStyles.tableCell, { width: '22%', fontFamily: 'Helvetica-Bold' }]}>
                             {crit.nombre}
                         </Text>
