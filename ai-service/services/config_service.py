@@ -138,6 +138,8 @@ class ConfigService:
         cfg = self.get_config()
         return cfg.get("modelo_llm_defecto") or settings.DEFAULT_MODEL_LLM
 
+    get_default_llm_model = get_default_llm
+
     def get_available_llms(self) -> List[Dict[str, Any]]:
         """Retorna los modelos generativos habilitados para los docentes."""
         cfg = self.get_config()

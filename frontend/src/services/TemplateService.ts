@@ -11,6 +11,7 @@ export interface SaveTemplateParams {
     ref_evaluacion: string;
     ref_gestor: string;
     tipo_documento: TipoDocumentoAcademico;
+    origen?: OrigenDocumento;
     nombrePersonalizado?: string;
     injectQr?: boolean;
     qrPosition?: QrCornerPosition;
@@ -115,7 +116,7 @@ export class TemplateService {
                     tipo_mime: 'application/pdf',
                     storage_path: storagePath,
                     tipo_documento: params.tipo_documento,
-                    origen: 'PLANTILLA',
+                    origen: params.origen || 'PLANTILLA',
                     qr_inyectado: willInjectQr,
                     fecha_disponibilidad: params.fecha_disponibilidad || null,
                     datos_plantilla: params.documentoJson,

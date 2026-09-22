@@ -5,6 +5,7 @@ import {
     DownloadIcon,
     CheckIcon,
     SplitIcon,
+    SparklesIcon,
 } from '../../../icons/react/Icons';
 
 interface TemplateHeaderProps {
@@ -14,6 +15,8 @@ interface TemplateHeaderProps {
     isDirty: boolean;
     isInitialSaving: boolean;
     saving: boolean;
+    isEvaluationDoc?: boolean;
+    onGenerateInstrument?: () => void;
     onNavigateBack: () => void;
     onTituloChange: (val: string) => void;
     onViewModeChange: (mode: 'EDITOR' | 'SPLIT' | 'PREVIEW') => void;
@@ -28,6 +31,8 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
     isDirty,
     isInitialSaving,
     saving,
+    isEvaluationDoc = false,
+    onGenerateInstrument,
     onNavigateBack,
     onTituloChange,
     onViewModeChange,
@@ -120,6 +125,20 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                         <CheckIcon size={14} className="text-emerald-500" />
                         Guardado
                     </span>
+                )}
+
+                {/* Botón Generar Instrumento con IA (Flujo encadenado) */}
+                {isEvaluationDoc && onGenerateInstrument && (
+                    <button
+                        type="button"
+                        onClick={onGenerateInstrument}
+                        disabled={isInitialSaving}
+                        title="Crear rúbrica analítica o pauta de cotejo con IA a partir de esta evaluación"
+                        className="btn btn-sm inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/80 px-3 py-1.5 rounded-xl font-bold text-xs transition-colors cursor-pointer shadow-2xs"
+                    >
+                        <SparklesIcon size={14} className="text-indigo-600" />
+                        <span className="hidden sm:inline">Generar Instrumento IA</span>
+                    </button>
                 )}
 
                 {/* Botón Descargar borrador */}

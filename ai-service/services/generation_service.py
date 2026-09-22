@@ -1,0 +1,751 @@
+import json
+import logging
+import re
+import time
+from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
+from openai import AsyncOpenAI
+from pydantic import ValidationError
+
+from services.config_service import config_service
+from services.trace_service import GenerationTracer
+from schemas.template_schemas import (
+    DocumentoPlantillaJSON,
+    DocumentoPruebaJSON,
+    DocumentoRubricaJSON,
+    DocumentoPautaCotejoJSON,
+    BloqueEncabezado,
+    EncabezadoInstitucionalPayload,
+    BloqueDatosEstudiante,
+    DatosEstudiantePayload,
+    BloqueInstrucciones,
+    InstruccionesPayload,
+    BloqueMatrizRubrica,
+    MatrizRubricaPayload,
+    CriterioRubrica,
+    NivelDesempeno,
+    BloqueTablaListaCotejo,
+    TablaListaCotejoPayload,
+    ItemCotejo,
+    TipoPlantilla,
+    get_dynamic_json_schema,
+    generate_block_id,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def _sanitize_raw_json(raw_text: str) -> str:
+    """Elimina delimitadores markdown (```json ... ```) si el LLM los incluyó."""
+    cleaned = raw_text.strip()
+    if cleaned.startswith("```"):
+        # Quitar la primera línea que contiene ```json o ```
+        lines = cleaned.splitlines()
+        if len(lines) > 1 and lines[0].startswith("```"):
+            cleaned = "\n".join(lines[1:])
+    if cleaned.endswith("```"):
+        cleaned = cleaned[: cleaned.rfind("```")]
+    return cleaned.strip()
+
+
+def _normalize_block_type(raw_tipo: str) -> str:
+    """Normaliza variaciones de nombres de bloques hacia los identificadores canónicos."""
+    clean = str(raw_tipo).strip().upper()
+    valid_types = {
+        "ENCABEZADO_INSTITUCIONAL",
+        "DATOS_ESTUDIANTE",
+        "METADATOS_ACTIVIDAD",
+        "INSTRUCCIONES_GENERALES",
+        "SECCION_TITULO",
+        "ITEM_PREGUNTA",
+        "CODIGO_FUENTE",
+        "IMAGEN_FIGURA",
+        "MATRIZ_RUBRICA",
+        "TABLA_LISTA_COTEJO",
+        "TEXTO_LIBRE",
+    }
+    if clean in valid_types:
+        return clean
+    if "PREGUNTA" in clean:
+        return "ITEM_PREGUNTA"
+    if "ENCABEZADO" in clean:
+        return "ENCABEZADO_INSTITUCIONAL"
+    if "ESTUDIANTE" in clean or "ALUMNO" in clean:
+        return "DATOS_ESTUDIANTE"
+    if "INSTRUCCION" in clean:
+        return "INSTRUCCIONES_GENERALES"
+    if "SECCION" in clean or "TITULO" in clean:
+        return "SECCION_TITULO"
+    if "RUBRICA" in clean:
+        return "MATRIZ_RUBRICA"
+    if "COTEJO" in clean:
+        return "TABLA_LISTA_COTEJO"
+    if "CODIGO" in clean or "CODE" in clean:
+        return "CODIGO_FUENTE"
+    if "IMAGEN" in clean or "FIGURA" in clean:
+        return "IMAGEN_FIGURA"
+    return clean
+
+
+def _auto_fix_common_block_anomalies(data: Dict[str, Any], tipo_plantilla: TipoPlantilla) -> Dict[str, Any]:
+    """
+    Normaliza y repara anomalías menores comunes en la estructura de bloques emitida por el LLM:
+    - Asegura la versión 1.
+    - Asegura el tipo de plantilla correcto.
+    - Asigna identificadores 'id' faltantes a cada bloque.
+    - Normaliza nombres de bloques.
+    - Empaqueta propiedades aplanadas bajo 'contenido'.
+    - Asegura configuracion_global con defaults válidos.
+    """
+    if not isinstance(data, dict):
+        return {}
+
+    data["version"] = 1
+    data["tipo_plantilla"] = tipo_plantilla
+
+    if "titulo_documento" not in data or not data["titulo_documento"]:
+        data["titulo_documento"] = f"DOCUMENTO_{tipo_plantilla}"
+
+    cfg = data.get("configuracion_global")
+    if not isinstance(cfg, dict):
+        cfg = {}
+    cfg.setdefault("tamano_hoja", "LETTER")
+    cfg.setdefault("margenes", "NORMAL")
+    cfg.setdefault("tamano_fuente_base", 11)
+    cfg.setdefault("mostrar_numeracion_pagina", True)
+    cfg.setdefault("incluir_qr_evaluacion", False)
+    cfg.setdefault("posicion_qr", "TOP_RIGHT")
+    data["configuracion_global"] = cfg
+
+    bloques = data.get("bloques")
+    if not isinstance(bloques, list) or len(bloques) == 0:
+        # Recuperación de bloques si el modelo los emitió como claves de primer nivel
+        known_block_types = {
+            "ENCABEZADO_INSTITUCIONAL", "DATOS_ESTUDIANTE", "METADATOS_ACTIVIDAD",
+            "INSTRUCCIONES_GENERALES", "SECCION_TITULO", "ITEM_PREGUNTA",
+            "CODIGO_FUENTE", "IMAGEN_FIGURA", "MATRIZ_RUBRICA", "TABLA_LISTA_COTEJO",
+            "TEXTO_LIBRE"
+        }
+        root_reserved = {"version", "tipo_plantilla", "titulo_documento", "configuracion_global", "bloques"}
+        recovered_blocks = []
+        for k in list(data.keys()):
+            if k in root_reserved:
+                continue
+            norm_k = _normalize_block_type(k)
+            if norm_k in known_block_types:
+                val = data.pop(k)
+                if isinstance(val, dict):
+                    recovered_blocks.append({
+                        "id": generate_block_id(),
+                        "tipo": norm_k,
+                        "salto_pagina_antes": False,
+                        "contenido": val
+                    })
+                elif isinstance(val, list):
+                    for item in val:
+                        if isinstance(item, dict):
+                            recovered_blocks.append({
+                                "id": generate_block_id(),
+                                "tipo": norm_k,
+                                "salto_pagina_antes": False,
+                                "contenido": item
+                            })
+        if recovered_blocks:
+            bloques = recovered_blocks
+        else:
+            bloques = []
+        data["bloques"] = bloques
+
+    # Recuperación de MATRIZ_RUBRICA si criterios o niveles están en la raíz
+    if tipo_plantilla == "RUBRICA":
+        has_rubrica = any(isinstance(b, dict) and b.get("tipo") == "MATRIZ_RUBRICA" for b in bloques)
+        if not has_rubrica and ("criterios" in data or "niveles" in data or "escala_niveles" in data):
+            rubrica_payload = {
+                "mostrar_peso": data.pop("mostrar_peso", True),
+                "mostrar_resumen_calificacion": data.pop("mostrar_resumen_calificacion", True),
+                "espacio_retroalimentacion": data.pop("espacio_retroalimentacion", True),
+                "niveles": data.pop("niveles", None) or data.pop("escala_niveles", None) or [],
+                "criterios": data.pop("criterios", [])
+            }
+            bloques.append({
+                "id": generate_block_id(),
+                "tipo": "MATRIZ_RUBRICA",
+                "salto_pagina_antes": False,
+                "contenido": rubrica_payload
+            })
+            data["bloques"] = bloques
+
+    # Recuperación de TABLA_LISTA_COTEJO si items están en la raíz
+    if tipo_plantilla == "PAUTA_COTEJO":
+        has_cotejo = any(isinstance(b, dict) and b.get("tipo") == "TABLA_LISTA_COTEJO" for b in bloques)
+        if not has_cotejo and ("items" in data or "indicadores" in data or "filas" in data):
+            cotejo_payload = {
+                "mostrar_puntajes": data.pop("mostrar_puntajes", True),
+                "mostrar_observaciones": data.pop("mostrar_observaciones", True),
+                "mostrar_firma_evaluador": data.pop("mostrar_firma_evaluador", False),
+                "items": data.pop("items", None) or data.pop("indicadores", None) or data.pop("filas", [])
+            }
+            bloques.append({
+                "id": generate_block_id(),
+                "tipo": "TABLA_LISTA_COTEJO",
+                "salto_pagina_antes": False,
+                "contenido": cotejo_payload
+            })
+            data["bloques"] = bloques
+
+    utalca_niveles_canonicos = [
+        {"id": "lvl_pesimo", "titulo": "PÉSIMO", "rango_nota": "(1.0)", "puntos": 1},
+        {"id": "lvl_insatisfactorio", "titulo": "INSATISFACTORIO", "rango_nota": "(2.0 – 3.9)", "puntos": 2},
+        {"id": "lvl_regular", "titulo": "REGULAR", "rango_nota": "(4.0 – 4.9)", "puntos": 3},
+        {"id": "lvl_satisfactorio", "titulo": "SATISFACTORIO", "rango_nota": "(5.0 – 5.9)", "puntos": 4},
+        {"id": "lvl_excelente", "titulo": "EXCELENTE", "rango_nota": "(6.0 – 7.0)", "puntos": 5},
+    ]
+
+    for idx, b in enumerate(bloques):
+        if isinstance(b, dict):
+            if "id" not in b or not b["id"]:
+                b["id"] = generate_block_id()
+            if "salto_pagina_antes" not in b:
+                b["salto_pagina_antes"] = False
+
+            if "tipo" in b:
+                b["tipo"] = _normalize_block_type(b["tipo"])
+
+            # Si el modelo omitió la clave 'contenido' y aplanó las propiedades en el bloque
+            if "contenido" not in b or not isinstance(b["contenido"], dict):
+                block_reserved = {"id", "tipo", "salto_pagina_antes"}
+                extracted_content = {k: v for k, v in b.items() if k not in block_reserved}
+                b["contenido"] = extracted_content
+                # Remover las claves aplanadas del nivel superior del bloque
+                for k in list(extracted_content.keys()):
+                    del b[k]
+
+            contenido = b.get("contenido", {})
+            if isinstance(contenido, dict):
+                # Normalización de preguntas
+                if b.get("tipo") == "ITEM_PREGUNTA":
+                    raw_resp = str(contenido.get("tipo_respuesta") or "LINEAS_PUNTEADAS").upper()
+                    if raw_resp not in ("LINEAS_PUNTEADAS", "CUADRO_TEXTO", "ESPACIO_LIBRE"):
+                        if "CUADRO" in raw_resp or "BOX" in raw_resp or "TEXTO" in raw_resp:
+                            contenido["tipo_respuesta"] = "CUADRO_TEXTO"
+                        elif "LIBRE" in raw_resp or "ESPACIO" in raw_resp:
+                            contenido["tipo_respuesta"] = "ESPACIO_LIBRE"
+                        else:
+                            contenido["tipo_respuesta"] = "LINEAS_PUNTEADAS"
+
+                for alt in contenido.get("opciones_alternativas", []):
+                    if isinstance(alt, dict) and not alt.get("id"):
+                        alt["id"] = generate_block_id()
+                for sub in contenido.get("sub_incisos", []):
+                    if isinstance(sub, dict) and not sub.get("id"):
+                        sub["id"] = generate_block_id()
+
+                # Normalización de Rúbricas
+                if b.get("tipo") == "MATRIZ_RUBRICA":
+                    if not contenido.get("niveles"):
+                        contenido["niveles"] = utalca_niveles_canonicos
+                    raw_crits = contenido.get("criterios")
+                    if not raw_crits or not isinstance(raw_crits, list):
+                        raw_crits = contenido.get("dimensiones") or contenido.get("filas") or []
+                    cleaned_crits = []
+                    for crit_idx, crit in enumerate(raw_crits):
+                        if isinstance(crit, dict):
+                            crit_id = crit.get("id") or generate_block_id()
+                            crit_nombre = str(crit.get("nombre") or crit.get("criterio") or crit.get("titulo") or f"Criterio {crit_idx + 1}")
+                            crit_peso = float(crit.get("peso_porcentaje") or crit.get("peso") or crit.get("porcentaje") or 25.0)
+                            crit_desc = crit.get("descriptores_por_nivel") or crit.get("descriptores") or {}
+                            for lvl in utalca_niveles_canonicos:
+                                lvl_id = lvl["id"]
+                                if lvl_id not in crit_desc:
+                                    crit_desc[lvl_id] = f"Nivel de desempeño {lvl['titulo']} para {crit_nombre}."
+                            cleaned_crits.append({
+                                "id": crit_id,
+                                "nombre": crit_nombre,
+                                "peso_porcentaje": crit_peso,
+                                "descriptores_por_nivel": crit_desc
+                            })
+                    if not cleaned_crits:
+                        cleaned_crits = [
+                            {"id": generate_block_id(), "nombre": "Dominio Conceptual y Teórico", "peso_porcentaje": 30.0, "descriptores_por_nivel": {"lvl_pesimo": "No demuestra comprensión de conceptos.", "lvl_insatisfactorio": "Errores conceptuales notables.", "lvl_regular": "Comprensión parcial.", "lvl_satisfactorio": "Comprensión sólida y clara.", "lvl_excelente": "Dominio exhaustivo y síntesis avanzada."}},
+                            {"id": generate_block_id(), "nombre": "Metodología y Aplicación Práctica", "peso_porcentaje": 30.0, "descriptores_por_nivel": {"lvl_pesimo": "Omite procedimiento requerido.", "lvl_insatisfactorio": "Procedimiento defectuoso.", "lvl_regular": "Aplica pasos básicos.", "lvl_satisfactorio": "Aplica metodología consistente.", "lvl_excelente": "Solución metodológica óptima y rigurosa."}},
+                            {"id": generate_block_id(), "nombre": "Análisis Crítico y Argumentación", "peso_porcentaje": 25.0, "descriptores_por_nivel": {"lvl_pesimo": "Sin fundamentación.", "lvl_insatisfactorio": "Argumentos superficiales.", "lvl_regular": "Interpretación descriptiva.", "lvl_satisfactorio": "Análisis fundamentado con precisión.", "lvl_excelente": "Discusión técnica profunda y original."}},
+                            {"id": generate_block_id(), "nombre": "Estructura, Orden y Normativa", "peso_porcentaje": 15.0, "descriptores_por_nivel": {"lvl_pesimo": "Formato deficiente.", "lvl_insatisfactorio": "Incumple pautas formales.", "lvl_regular": "Presentación aceptable.", "lvl_satisfactorio": "Ordenado, legible y según norma.", "lvl_excelente": "Impecable presentación y pulcritud."}}
+                        ]
+                    contenido["criterios"] = cleaned_crits
+
+                # Normalización de Listas de Cotejo
+                if b.get("tipo") == "TABLA_LISTA_COTEJO":
+                    raw_items = contenido.get("items")
+                    if not raw_items or not isinstance(raw_items, list):
+                        raw_items = contenido.get("indicadores") or contenido.get("filas") or []
+                    cleaned_items = []
+                    for item_idx, item in enumerate(raw_items):
+                        if isinstance(item, dict):
+                            cleaned_items.append({
+                                "id": item.get("id") or generate_block_id(),
+                                "numero": int(item.get("numero", item_idx + 1)),
+                                "indicador": str(item.get("indicador") or item.get("descripcion") or item.get("texto") or f"Indicador {item_idx + 1}"),
+                                "puntaje_maximo": float(item.get("puntaje_maximo") or item.get("puntaje") or 2.0),
+                                "observaciones_default": str(item.get("observaciones_default", ""))
+                            })
+                        elif isinstance(item, str):
+                            cleaned_items.append({
+                                "id": generate_block_id(),
+                                "numero": item_idx + 1,
+                                "indicador": item,
+                                "puntaje_maximo": 2.0,
+                                "observaciones_default": ""
+                            })
+                    if not cleaned_items:
+                        cleaned_items = [
+                            {"id": generate_block_id(), "numero": 1, "indicador": "Cumple con los requisitos formales y de entrega establecidos.", "puntaje_maximo": 2.0, "observaciones_default": ""},
+                            {"id": generate_block_id(), "numero": 2, "indicador": "Demuestra comprensión y aplicación rigurosa de los conceptos evaluados.", "puntaje_maximo": 3.0, "observaciones_default": ""},
+                            {"id": generate_block_id(), "numero": 3, "indicador": "Resuelve los problemas con metodología clara y justificación técnica.", "puntaje_maximo": 3.0, "observaciones_default": ""},
+                            {"id": generate_block_id(), "numero": 4, "indicador": "Estructura la solución de manera ordenada, legible y verificable.", "puntaje_maximo": 2.0, "observaciones_default": ""},
+                        ]
+                    contenido["items"] = cleaned_items
+                    contenido.setdefault("mostrar_puntajes", True)
+                    contenido.setdefault("mostrar_observaciones", True)
+                    contenido.setdefault("mostrar_firma_evaluador", True)
+
+    return data
+
+
+def _assemble_document_with_scaffold(
+    doc: DocumentoPlantillaJSON,
+    tipo_plantilla: str,
+    contexto_adicional: Optional[Dict[str, Any]] = None,
+) -> DocumentoPlantillaJSON:
+    """
+    Ensambla de forma determinista el encabezado institucional oficial, datos de estudiante
+    y directrices generales a partir de la metadata académica del curso y evaluación.
+    """
+    ctx = contexto_adicional or {}
+    asignatura = ctx.get("curso_nombre") or ctx.get("asignatura") or "Asignatura Universitaria"
+    codigo_asignatura = ctx.get("curso_codigo") or ctx.get("codigo_asignatura") or ""
+    periodo = ctx.get("curso_periodo") or "2026"
+    unidad_academica = ctx.get("unidad_academica") or "Facultad de Ingeniería"
+    carrera = ctx.get("carrera") or "Escuela de Ingeniería Civil en Computación"
+    titulo_eval = (ctx.get("titulo_evaluacion") or doc.titulo_documento or f"{tipo_plantilla}").upper()
+
+    # 1. Separar bloques pedagógicos (preguntas, secciones, rúbricas o cotejos)
+    # excluyendo cualquier intento del LLM de generar encabezados o datos de estudiante
+    pedagogical_blocks = [
+        b for b in doc.bloques
+        if b.tipo not in ("ENCABEZADO_INSTITUCIONAL", "DATOS_ESTUDIANTE", "INSTRUCCIONES_GENERALES")
+    ]
+
+    # Salvaguarda: Asegurar que RUBRICA contenga al menos una MATRIZ_RUBRICA válida
+    if tipo_plantilla == "RUBRICA" and not any(b.tipo == "MATRIZ_RUBRICA" for b in pedagogical_blocks):
+        canonical_rubrica = BloqueMatrizRubrica(
+            id=generate_block_id(),
+            tipo="MATRIZ_RUBRICA",
+            salto_pagina_antes=False,
+            contenido=MatrizRubricaPayload(
+                mostrar_peso=True,
+                mostrar_resumen_calificacion=True,
+                espacio_retroalimentacion=True,
+                niveles=[
+                    NivelDesempeno(id="lvl_pesimo", titulo="PÉSIMO", rango_nota="(1.0)", puntos=1),
+                    NivelDesempeno(id="lvl_insatisfactorio", titulo="INSATISFACTORIO", rango_nota="(2.0 – 3.9)", puntos=2),
+                    NivelDesempeno(id="lvl_regular", titulo="REGULAR", rango_nota="(4.0 – 4.9)", puntos=3),
+                    NivelDesempeno(id="lvl_satisfactorio", titulo="SATISFACTORIO", rango_nota="(5.0 – 5.9)", puntos=4),
+                    NivelDesempeno(id="lvl_excelente", titulo="EXCELENTE", rango_nota="(6.0 – 7.0)", puntos=5),
+                ],
+                criterios=[
+                    CriterioRubrica(
+                        id=generate_block_id(),
+                        nombre="Dominio Conceptual y Teórico",
+                        peso_porcentaje=30.0,
+                        descriptores_por_nivel={
+                            "lvl_pesimo": "No demuestra comprensión de los conceptos evaluados.",
+                            "lvl_insatisfactorio": "Presenta errores conceptuales sustanciales.",
+                            "lvl_regular": "Comprende conceptos básicos con aplicaciones parciales.",
+                            "lvl_satisfactorio": "Explica y aplica conceptos con claridad y precisión.",
+                            "lvl_excelente": "Demuestra dominio exhaustivo y síntesis avanzada."
+                        }
+                    ),
+                    CriterioRubrica(
+                        id=generate_block_id(),
+                        nombre="Metodología y Aplicación Práctica",
+                        peso_porcentaje=30.0,
+                        descriptores_por_nivel={
+                            "lvl_pesimo": "Omite el procedimiento o carece de fundamentación.",
+                            "lvl_insatisfactorio": "Aplica procedimientos erróneos o incompletos.",
+                            "lvl_regular": "Sigue los pasos metodológicos con inconsistencias menores.",
+                            "lvl_satisfactorio": "Aplica la metodología adecuada de forma consistente.",
+                            "lvl_excelente": "Diseña y ejecuta soluciones metodológicas óptimas y rigurosas."
+                        }
+                    ),
+                    CriterioRubrica(
+                        id=generate_block_id(),
+                        nombre="Análisis Crítico y Argumentación",
+                        peso_porcentaje=25.0,
+                        descriptores_por_nivel={
+                            "lvl_pesimo": "No presenta conclusiones ni análisis de resultados.",
+                            "lvl_insatisfactorio": "Conclusiones superficiales sin respaldo técnico.",
+                            "lvl_regular": "Interpreta los resultados de manera descriptiva.",
+                            "lvl_satisfactorio": "Analiza críticamente los resultados y argumenta con solidez.",
+                            "lvl_excelente": "Genera discusión profunda, identificando límites y mejoras."
+                        }
+                    ),
+                    CriterioRubrica(
+                        id=generate_block_id(),
+                        nombre="Estructura, Orden y Normativa",
+                        peso_porcentaje=15.0,
+                        descriptores_por_nivel={
+                            "lvl_pesimo": "Formato deficiente, desordenado y sin estructura.",
+                            "lvl_insatisfactorio": "Incumple normas de formato y orden.",
+                            "lvl_regular": "Presentación aceptable con detalles menores por corregir.",
+                            "lvl_satisfactorio": "Estructura ordenada, clara y acorde a los requerimientos.",
+                            "lvl_excelente": "Impecable presentación, redacción técnica profesional y pulcra."
+                        }
+                    )
+                ]
+            )
+        )
+        pedagogical_blocks.append(canonical_rubrica)
+
+    # Salvaguarda: Asegurar que PAUTA_COTEJO contenga al menos una TABLA_LISTA_COTEJO válida
+    elif tipo_plantilla == "PAUTA_COTEJO" and not any(b.tipo == "TABLA_LISTA_COTEJO" for b in pedagogical_blocks):
+        canonical_cotejo = BloqueTablaListaCotejo(
+            id=generate_block_id(),
+            tipo="TABLA_LISTA_COTEJO",
+            salto_pagina_antes=False,
+            contenido=TablaListaCotejoPayload(
+                mostrar_puntajes=True,
+                mostrar_observaciones=True,
+                mostrar_firma_evaluador=True,
+                items=[
+                    ItemCotejo(id=generate_block_id(), numero=1, indicador="Cumple con los requisitos formales y de entrega establecidos.", puntaje_maximo=2.0),
+                    ItemCotejo(id=generate_block_id(), numero=2, indicador="Demuestra comprensión y aplicación rigurosa de los conceptos evaluados.", puntaje_maximo=3.0),
+                    ItemCotejo(id=generate_block_id(), numero=3, indicador="Resuelve los problemas con metodología clara y justificación técnica.", puntaje_maximo=3.0),
+                    ItemCotejo(id=generate_block_id(), numero=4, indicador="Estructura la solución de manera ordenada, legible y verificable.", puntaje_maximo=2.0),
+                ]
+            )
+        )
+        pedagogical_blocks.append(canonical_cotejo)
+
+    # 2. Calcular puntaje total sumando reactivos o ítems
+    total_pts = 0.0
+    if tipo_plantilla in ("PRUEBA", "LABORATORIO", "TAREA", "PROYECTO"):
+        for b in pedagogical_blocks:
+            if b.tipo == "ITEM_PREGUNTA":
+                cnt = getattr(b, "contenido", None)
+                if cnt:
+                    pt_str = str(getattr(cnt, "puntaje", "") or "")
+                    nums = re.findall(r"[\d\.]+", pt_str)
+                    if nums:
+                        try:
+                            total_pts += float(nums[0])
+                        except ValueError:
+                            pass
+        puntaje_total_str = f"{total_pts:.1f} puntos" if total_pts > 0 else "10.0 puntos"
+        exigencia_str = "60% para Nota 4.0"
+        tiempo_str = "90 minutos"
+    elif tipo_plantilla == "PAUTA_COTEJO":
+        for b in pedagogical_blocks:
+            if b.tipo == "TABLA_LISTA_COTEJO":
+                cnt = getattr(b, "contenido", None)
+                if cnt:
+                    items = getattr(cnt, "items", []) or []
+                    for it in items:
+                        total_pts += float(getattr(it, "puntaje_maximo", 1.0) or 1.0)
+        puntaje_total_str = f"{total_pts:.1f} puntos" if total_pts > 0 else "10.0 puntos"
+        exigencia_str = "Escala 1.0 a 7.0 (60% aprobación)"
+        tiempo_str = "Revisión en sesión de evaluación"
+    else:  # RUBRICA
+        puntaje_total_str = "100%"
+        exigencia_str = "Escala canónica Universidad de Talca (1.0 a 7.0)"
+        tiempo_str = "Entrega según cronograma"
+
+    # 3. ENCABEZADO INSTITUCIONAL OFICIAL
+    encabezado_bloque = BloqueEncabezado(
+        id=generate_block_id(),
+        tipo="ENCABEZADO_INSTITUCIONAL",
+        salto_pagina_antes=False,
+        contenido=EncabezadoInstitucionalPayload(
+            institucion="UNIVERSIDAD DE TALCA",
+            facultad=unidad_academica,
+            carrera=carrera,
+            asignatura=asignatura,
+            codigo_asignatura=codigo_asignatura,
+            docente="Profesor Titular",
+            periodo=periodo,
+            titulo_evaluacion=titulo_eval,
+            fecha=datetime.now().strftime("%d/%m/%Y"),
+            puntaje_total=puntaje_total_str,
+            exigencia=exigencia_str,
+            tiempo_estimado=tiempo_str,
+            mostrar_logo=True,
+            logo_url="/img/logos/utalca-logo.png",
+            alineacion_logo="centro",
+        )
+    )
+
+    scaffold_blocks: List[Any] = [encabezado_bloque]
+
+    # 4. DATOS DEL ESTUDIANTE (para pruebas, laboratorios, tareas y cotejos)
+    if tipo_plantilla != "RUBRICA":
+        datos_estudiante_bloque = BloqueDatosEstudiante(
+            id=generate_block_id(),
+            tipo="DATOS_ESTUDIANTE",
+            salto_pagina_antes=False,
+            contenido=DatosEstudiantePayload(
+                mostrar_nombre=True,
+                mostrar_rut=True,
+                mostrar_seccion=True,
+                mostrar_numero_copia=False,
+                mostrar_firma=False,
+                texto_nombre_placeholder="NOMBRE (NO LLENAR):" if tipo_plantilla == "PRUEBA" else "ESTUDIANTE / GRUPO:",
+                etiqueta_seccion="SECCIÓN:" if tipo_plantilla == "PRUEBA" else "GRUPO / SECCIÓN:",
+            )
+        )
+        scaffold_blocks.append(datos_estudiante_bloque)
+
+    # 5. INSTRUCCIONES GENERALES OFICIALES
+    instrucciones_map = {
+        "PRUEBA": [
+            "Lea atentamente cada enunciado antes de responder.",
+            "Dispone de 90 minutos para el desarrollo de esta evaluación.",
+            "No se permite el uso de teléfonos celulares ni dispositivos de comunicación.",
+            "Escriba con letra clara y legible utilizando lápiz pasta azul o negro."
+        ],
+        "PROYECTO": [
+            "El proyecto debe desarrollarse respetando los hitos y estándares técnicos solicitados.",
+            "La entrega debe realizarse en los plazos establecidos según las pautas de arquitectura y repositorio.",
+            "Se evaluará el rigor metodológico, la modularidad y el funcionamiento del sistema."
+        ],
+        "LABORATORIO": [
+            "Desarrolle las actividades experimentales siguiendo las normas de seguridad del laboratorio.",
+            "Tome registro riguroso de datos y evidencias para la elaboración del reporte final.",
+            "Responda las preguntas de análisis basándose en los resultados obtenidos."
+        ],
+        "TAREA": [
+            "Resuelva los ejercicios propuestos justificando técnicamente cada paso.",
+            "Entregue las respuestas en el formato indicado y dentro del plazo establecido.",
+            "Cualquier copia total o parcial será sancionada según reglamento institucional."
+        ],
+        "RUBRICA": [
+            "El presente instrumento establece los criterios y descriptores con los que se calificará el trabajo entregado.",
+            "La calificación final se calculará según la escala de 1.0 a 7.0 con un 60% de exigencia para la nota mínima de aprobación (4.0).",
+            "Cada criterio se evalúa en los 5 niveles canónicos de desempeño institucional."
+        ],
+        "PAUTA_COTEJO": [
+            "Marque el cumplimiento de cada indicador observable según la evidencia presentada.",
+            "Registre observaciones técnicas ante cumplimiento parcial o incidencias en la ejecución.",
+            "El puntaje final se obtiene sumando los puntos acumulados en cada ítem."
+        ],
+    }
+
+    instrucciones_bloque = BloqueInstrucciones(
+        id=generate_block_id(),
+        tipo="INSTRUCCIONES_GENERALES",
+        salto_pagina_antes=False,
+        contenido=InstruccionesPayload(
+            items=instrucciones_map.get(tipo_plantilla, instrucciones_map["PRUEBA"]),
+            mostrar_alerta_copia=True,
+            texto_alerta_copia="Cualquier conducta contraria a la integridad académica será sancionada según el reglamento universitario."
+        )
+    )
+    scaffold_blocks.append(instrucciones_bloque)
+
+    # Bloques finales: Scaffold oficial + Bloques pedagógicos del LLM
+    doc.bloques = scaffold_blocks + pedagogical_blocks
+    return doc
+
+
+class GenerationService:
+    """
+    Motor central de inferencia inteligente para la generación de evaluaciones e instrumentos.
+    Interactúa con OpenRouter en modo estructurado, aplica autocorrección y registra trazas paso a paso.
+    """
+
+    async def generate_template(
+        self,
+        tipo_plantilla: TipoPlantilla,
+        system_prompt: str,
+        user_prompt: str,
+        modelo_override: Optional[str] = None,
+        tracer: Optional[GenerationTracer] = None,
+        contexto_adicional: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[DocumentoPlantillaJSON, Dict[str, Any]]:
+        """
+        Ejecuta la llamada al LLM, valida el resultado con Pydantic y ejecuta reintentos
+        de autocorrección si la estructura presenta defectos.
+        """
+        # 1. Resolver modelo activo y API Key
+        modelo = (modelo_override or "").strip() or config_service.get_default_llm_model()
+        api_key = config_service.get_active_api_key()
+
+        if not api_key:
+            raise ValueError(
+                "OPENROUTER_API_KEY no está configurada en la base de datos ni en las variables de entorno."
+            )
+
+        client = AsyncOpenAI(
+            base_url="https://openrouter.ai/api/v1",
+            api_key=api_key,
+        )
+
+        logger.info(f"Llamando a OpenRouter con modelo '{modelo}' (Tipo: {tipo_plantilla}).")
+
+        # 2. Invocación a OpenRouter con medición de latencia
+        t0 = time.time()
+        try:
+            response = await client.chat.completions.create(
+                model=modelo,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                response_format={"type": "json_object"},
+                temperature=0.2,
+            )
+            elapsed = round(time.time() - t0, 3)
+        except Exception as e:
+            logger.error(f"Fallo en llamada a OpenRouter ({modelo}): {e}", exc_info=True)
+            raise RuntimeError(f"Error de comunicación con OpenRouter: {str(e)}")
+
+        # 3. Métricas de tokens
+        usage = response.usage
+        prompt_tokens = usage.prompt_tokens if usage else 0
+        completion_tokens = usage.completion_tokens if usage else 0
+        total_tokens = usage.total_tokens if usage else (prompt_tokens + completion_tokens)
+
+        if tracer:
+            tracer.log_llm_execution(
+                modelo=modelo,
+                latency_sec=elapsed,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+            )
+
+        # 4. Capturar respuesta en bruto
+        raw_choice = response.choices[0] if response.choices else None
+        raw_text = raw_choice.message.content if raw_choice and raw_choice.message else ""
+
+        if tracer:
+            tracer.log_raw_response(raw_text)
+
+        if not raw_text or not raw_text.strip():
+            raise ValueError("El modelo retornó una respuesta vacía.")
+
+        # 5. Sanitizar y parsear JSON
+        cleaned_json_str = _sanitize_raw_json(raw_text)
+        try:
+            parsed_data = json.loads(cleaned_json_str)
+        except json.JSONDecodeError as e:
+            logger.warning(f"Error al decodificar JSON inicial: {e}. Intentando reparación.")
+            parsed_data = {}
+
+        # 6. Normalización previa de anomalías comunes
+        repaired_data = _auto_fix_common_block_anomalies(parsed_data, tipo_plantilla)
+
+        # 7. Validación con Pydantic v2
+        doc_instance = None
+        validation_errors = []
+        reintentos = 0
+
+        target_model_cls = DocumentoPlantillaJSON
+        if tipo_plantilla == "PRUEBA":
+            target_model_cls = DocumentoPruebaJSON
+        elif tipo_plantilla == "RUBRICA":
+            target_model_cls = DocumentoRubricaJSON
+        elif tipo_plantilla == "PAUTA_COTEJO":
+            target_model_cls = DocumentoPautaCotejoJSON
+
+        try:
+            doc_instance = target_model_cls.model_validate(repaired_data)
+        except ValidationError as val_err:
+            validation_errors = [str(err) for err in val_err.errors()]
+            logger.warning(f"Discrepancia en validación Pydantic inicial: {val_err}. Iniciando reintento...")
+
+            # 8. Reintento puntual de autocorrección enviando los errores exactos de validación
+            reintentos += 1
+            try:
+                repair_prompt = f"""El siguiente JSON generado contiene errores de validación con respecto al esquema requerido:
+ERRORES:
+{json.dumps(validation_errors, ensure_ascii=False, indent=2)}
+
+JSON DEFECTUOSO:
+{json.dumps(repaired_data, ensure_ascii=False, indent=2)}
+
+Por favor, corrige y devuelve el JSON íntegro y completamente válido respetando todas las propiedades requeridas. Responde ÚNICAMENTE con el JSON."""
+
+                repair_res = await client.chat.completions.create(
+                    model=modelo,
+                    messages=[
+                        {"role": "system", "content": "Eres un asistente de corrección sintáctica y estructural de JSON para Pydantic."},
+                        {"role": "user", "content": repair_prompt},
+                    ],
+                    response_format={"type": "json_object"},
+                    temperature=0.1,
+                )
+                repair_text = _sanitize_raw_json(repair_res.choices[0].message.content or "")
+                repair_parsed = json.loads(repair_text)
+                repair_repaired = _auto_fix_common_block_anomalies(repair_parsed, tipo_plantilla)
+                doc_instance = target_model_cls.model_validate(repair_repaired)
+                validation_errors = []
+                logger.info("Autocorrección exitosa en el reintento 1.")
+            except Exception as e_repair:
+                logger.error(f"Fallo en el reintento de autocorrección: {e_repair}")
+                # Si falló la validación estricta especializada, intentamos como modelo general flexible
+                try:
+                    doc_instance = DocumentoPlantillaJSON.model_validate(repaired_data)
+                    validation_errors = []
+                except Exception:
+                    raise ValueError(f"No se pudo validar el documento contra el esquema requerido: {val_err}")
+
+        # 9. Extraer resumen de bloques y métricas finales
+        bloques = doc_instance.bloques
+        block_types = [b.tipo for b in bloques]
+
+        # Convertir a DocumentoPlantillaJSON universal si fue validado con submodelo
+        final_doc = DocumentoPlantillaJSON(
+            version=1,
+            tipo_plantilla=doc_instance.tipo_plantilla,
+            titulo_documento=doc_instance.titulo_documento,
+            configuracion_global=doc_instance.configuracion_global,
+            bloques=doc_instance.bloques,
+        )
+
+        # Enriquecer con Scaffold Institucional Oficial Determinista
+        final_doc = _assemble_document_with_scaffold(final_doc, tipo_plantilla, contexto_adicional)
+        bloques = final_doc.bloques
+        block_types = [b.tipo for b in bloques]
+
+        # Buscar puntaje total en el encabezado
+        puntaje_total = None
+        for b in bloques:
+            if b.tipo == "ENCABEZADO_INSTITUCIONAL":
+                puntaje_total = getattr(b.contenido, "puntaje_total", None)
+                break
+
+        if tracer:
+            tracer.log_validation_result(
+                is_valid=True,
+                num_blocks=len(bloques),
+                block_types=block_types,
+                reintentos=reintentos,
+                puntaje_total=puntaje_total,
+            )
+
+        metrics = {
+            "modelo_utilizado": modelo,
+            "latencia_segundos": elapsed,
+            "tokens": {
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": total_tokens,
+            },
+            "reintentos_autocorreccion": reintentos,
+            "total_bloques": len(bloques),
+            "tipos_bloque": block_types,
+        }
+
+        return final_doc, metrics
+
+
+generation_service = GenerationService()

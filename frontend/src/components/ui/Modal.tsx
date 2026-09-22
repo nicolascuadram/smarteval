@@ -125,11 +125,11 @@ export const Modal: React.FC<ModalProps> = ({
                 {title && (
                     <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border/60 shrink-0">
                         <div className="min-w-0 pr-4">
-                            <h2 id={titleId} className="text-lg font-bold text-heading tracking-tight truncate">
+                            <div id={titleId} className="text-lg font-bold text-heading tracking-tight">
                                 {title}
-                            </h2>
+                            </div>
                             {subtitle && (
-                                <p className="text-xs text-neutral mt-0.5 leading-relaxed truncate">
+                                <p className="text-xs text-neutral mt-0.5 leading-relaxed">
                                     {subtitle}
                                 </p>
                             )}

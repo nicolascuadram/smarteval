@@ -10,10 +10,10 @@ interface PdfTablaCotejoProps {
 
 export const PdfTablaCotejo: React.FC<PdfTablaCotejoProps> = ({ contenido, breakPage }) => {
     return (
-        <View break={breakPage} wrap={false}>
+        <View break={breakPage}>
             <View style={pdfStyles.tableContainer}>
                 {/* Cabecera */}
-                <View style={pdfStyles.tableHeaderRow}>
+                <View style={pdfStyles.tableHeaderRow} wrap={false}>
                     <Text style={[pdfStyles.tableCellHeader, { width: '6%' }]}>N°</Text>
                     <Text style={[pdfStyles.tableCellHeader, { width: '54%' }]}>INDICADOR / REQUISITO OBSERVABLE</Text>
                     <Text style={[pdfStyles.tableCellHeader, { width: '12%' }]}>CUMPLE</Text>
@@ -27,7 +27,7 @@ export const PdfTablaCotejo: React.FC<PdfTablaCotejoProps> = ({ contenido, break
 
                 {/* Filas */}
                 {contenido.items.map((it) => (
-                    <View key={it.id} style={pdfStyles.tableRow}>
+                    <View key={it.id} style={pdfStyles.tableRow} wrap={false}>
                         <Text style={[pdfStyles.tableCell, { width: '6%', textAlign: 'center' }]}>{it.numero}</Text>
                         <Text style={[pdfStyles.tableCell, { width: '54%' }]}>{it.indicador}</Text>
                         <Text style={[pdfStyles.tableCell, { width: '12%', textAlign: 'center' }]}>[  ] SÍ  [  ] NO</Text>
