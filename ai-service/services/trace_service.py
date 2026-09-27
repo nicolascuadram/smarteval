@@ -99,10 +99,14 @@ class GenerationTracer:
         selected_chunks: List[Dict[str, Any]],
         lambda_param: float = 0.65,
         no_context_fallback: bool = False,
+        transformed_query: Optional[str] = None,
+        retrieval_mode: str = "HYBRID_RRF_SMALL_TO_BIG",
     ) -> None:
-        """Paso 2: Búsqueda vectorial y selección MMR con almacenamiento íntegro."""
+        """Paso 2: Búsqueda híbrida RAG V2 (Dense + BM25 con RRF) y Small-to-Big con almacenamiento íntegro."""
         payload = {
             "query": query,
+            "transformed_query": transformed_query or query,
+            "retrieval_mode": retrieval_mode,
             "embedding_dim": embedding_dim,
             "candidatos_recuperados": raw_candidates_count,
             "seleccionados_mmr": len(selected_chunks),
@@ -112,18 +116,21 @@ class GenerationTracer:
         }
         self._record_event("2_recuperacion_rag", payload)
 
-        logger.info(f"[SMARTEVAL TRACE] PASO 2: RECUPERACIÓN VECTORIAL RAG & DIVERSIFICACIÓN MMR")
+        logger.info(f"[SMARTEVAL TRACE] PASO 2: RECUPERACIÓN RAG V2 ({retrieval_mode})")
         if no_context_fallback:
             logger.info("  ⚠️ No se encontraron documentos indexados en el contexto de la evaluación.")
             logger.info("  • Modo Inferencia: Zero-Shot pedagógico basado en la instrucción del docente.")
         else:
+            if transformed_query and transformed_query != query:
+                logger.info(f"  • Query Docente: \"{query[:80]}...\"")
+                logger.info(f"  • Query Transformada (HyDE): \"{transformed_query[:100]}...\"")
             logger.info(f"  • Vector Query generado: {embedding_dim} dimensiones.")
-            logger.info(f"  • Chunks candidatos en pgvector (RPC match_documents): {raw_candidates_count}")
-            logger.info(f"  • Chunks seleccionados por MMR (λ={lambda_param}): {len(selected_chunks)}")
+            logger.info(f"  • Chunks candidatos en pgvector: {raw_candidates_count}")
+            logger.info(f"  • Fragmentos finales ensamblados: {len(selected_chunks)}")
             for idx, c in enumerate(selected_chunks, 1):
                 doc_name = c.get("nombre_archivo", "archivo")
                 chunk_idx = c.get("chunk_idx", "?")
-                score = round(c.get("similarity", 0.0), 3)
+                score = round(c.get("similarity", 0.0), 4)
                 preview = c.get("content", "").replace("\n", " ")[:90]
                 logger.info(f"    [{idx}] Score: {score} | {doc_name} (Chunk {chunk_idx}): \"{preview}...\"")
         logger.info(DIVIDER_SUB)
@@ -415,12 +422,18 @@ class GenerationTracer:
 
         if p2_rag:
             chunks = p2_rag.get("chunks", [])
+            query_docente = p2_rag.get("query", "")
+            query_transformada = p2_rag.get("transformed_query", "")
+            ret_mode = p2_rag.get("retrieval_mode", "HYBRID_RRF_SMALL_TO_BIG")
+
             lines.extend([
-                "## 2. Contexto Documental Recuperado (RAG)",
-                f"- **Consulta Vectorial (Query):** \"{p2_rag.get('query')}\"",
+                "## 2. Contexto Documental Recuperado (RAG V2 Híbrido & Small-to-Big)",
+                f"- **Consulta Docente (Prompt Original):** \"{query_docente}\"",
+                f"- **Consulta Semántica Transformada (HyDE / Dominio):** \"{query_transformada}\"",
+                f"- **Estrategia de Recuperación:** `{ret_mode}`",
                 f"- **Dimensión Embedding:** `{p2_rag.get('embedding_dim')}d`",
-                f"- **Candidatos Totales (pgvector):** `{p2_rag.get('candidatos_recuperados')}`",
-                f"- **Chunks Seleccionados (MMR λ={p2_rag.get('lambda_mmr', 0.65)}):** `{len(chunks)}`",
+                f"- **Candidatos Candidatos en BD:** `{p2_rag.get('candidatos_recuperados')}`",
+                f"- **Secciones Finales Ensambladas:** `{len(chunks)}`",
                 "",
             ])
             if p2_rag.get("no_context_fallback"):
@@ -434,8 +447,20 @@ class GenerationTracer:
                     doc_nombre = c.get("nombre_archivo", "Archivo")
                     score = round(c.get("similarity", 0.0), 4)
                     chunk_idx = c.get("chunk_idx", "?")
+                    meta = c.get("metadata") or {}
+                    page_num = meta.get("page_number")
+                    sec_title = meta.get("section_title")
+                    p_chars = meta.get("parent_char_count") or len(c.get("content", ""))
+
+                    header_tags = [f"Similitud/RRF: {score}"]
+                    if page_num:
+                        header_tags.append(f"Pág. {page_num}")
+                    if sec_title:
+                        header_tags.append(f"Tema: {sec_title}")
+                    header_tags.append(f"Small-to-Big Parent: {p_chars} chars")
+
                     lines.extend([
-                        f"### Fuente #{idx}: {doc_nombre} (Chunk {chunk_idx}) — Similitud: {score}",
+                        f"### Fuente #{idx}: {doc_nombre} (Chunk {chunk_idx}) — {' | '.join(header_tags)}",
                         "```markdown",
                         c.get("content", "").strip(),
                         "```",

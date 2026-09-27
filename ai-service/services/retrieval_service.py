@@ -1,8 +1,10 @@
 import logging
 import math
+from collections import Counter
 from typing import Any, Dict, List, Optional
 from core.supabase_client import get_supabase_client
 from services.embedding_service import embedding_service
+from services.query_transformer import query_transformer
 from services.trace_service import GenerationTracer
 
 logger = logging.getLogger(__name__)
@@ -81,8 +83,13 @@ def apply_mmr(
 
 class RetrievalService:
     """
-    Servicio de recuperación semántica vectorial sobre PostgreSQL (pgvector).
-    Ejecuta búsquedas filtradas por evaluación y diversificación temática mediante MMR.
+    Servicio de recuperación avanzada RAG V2 sobre PostgreSQL.
+    
+    Características:
+    - Eje 1: Query Transformation & HyDE para mitigar Semantic Mismatch en órdenes procedurales.
+    - Eje 3: Small-to-Big Reassembly (entrega párrafos completos de 1500 chars al LLM).
+    - Eje 4: Búsqueda Híbrida (Dense Vector + BM25 Sparse vía RPC match_documents_hybrid con RRF).
+    - Eje 5: Diversificación por Mapeo Curricular y cuotas de página.
     """
 
     async def retrieve_context(
@@ -90,33 +97,41 @@ class RetrievalService:
         ref_evaluacion: str,
         query: str,
         top_k: int = 5,
-        fetch_k: int = 15,
+        fetch_k: int = 20,
         lambda_param: float = 0.65,
         use_mmr: bool = True,
         tracer: Optional[GenerationTracer] = None,
+        contexto_adicional: Optional[Dict[str, Any]] = None,
+        tipo_evaluacion: str = "PRUEBA",
     ) -> List[Dict[str, Any]]:
         """
-        Recupera los chunks más relevantes y diversos para una evaluación dada.
-        Si la evaluación no tiene contexto indexado, retorna lista vacía con degradación airosa.
+        Recupera los chunks conceptuales más relevantes, íntegros y diversos para una evaluación.
         """
         supabase = get_supabase_client()
-        query_text = (query or "").strip()
-        if not query_text:
-            query_text = "Evaluación de conocimientos y conceptos fundamentales"
+        raw_query = (query or "").strip()
 
-        logger.info(
-            f"Iniciando recuperación RAG para evaluación '{ref_evaluacion}' (query: '{query_text[:60]}...')."
+        # 1. Eje 1: Transformación Inteligente de la Consulta (Query Transformation)
+        transformed_query = query_transformer.transform_query(
+            raw_prompt=raw_query,
+            contexto_adicional=contexto_adicional,
+            tipo_evaluacion=tipo_evaluacion,
         )
 
-        # 1. Generar embedding vectorial de la consulta
+        logger.info(
+            f"RAG V2 | Evaluación '{ref_evaluacion}': Query Original='{raw_query[:50]}' -> "
+            f"Query Transformada='{transformed_query[:80]}...'"
+        )
+
+        # 2. Generar embedding vectorial de la consulta transformada
         try:
-            embs = await embedding_service.generate_embeddings([query_text])
+            embs = await embedding_service.generate_embeddings([transformed_query])
             query_emb = embs[0] if embs else []
         except Exception as e:
             logger.error(f"Fallo al computar embedding de consulta para RAG: {e}", exc_info=True)
             if tracer:
                 tracer.log_rag_retrieval(
-                    query=query_text,
+                    query=raw_query,
+                    transformed_query=transformed_query,
                     embedding_dim=0,
                     raw_candidates_count=0,
                     selected_chunks=[],
@@ -127,98 +142,133 @@ class RetrievalService:
         if not query_emb:
             return []
 
-        # 2. Consultar candidatos con match_documents RPC en pgvector
+        # 3. Eje 4: Búsqueda Híbrida con RRF (Dense Vector + BM25 Sparse)
+        candidates = []
+        retrieval_mode = "HYBRID_RRF"
+        sparse_query = f"{raw_query} {transformed_query}".strip()
+
         try:
             match_res = supabase.rpc(
-                "match_documents",
+                "match_documents_hybrid",
                 {
+                    "query_text": sparse_query,
                     "query_embedding": query_emb,
                     "match_count": fetch_k,
                     "filter": {"ref_evaluacion": ref_evaluacion},
+                    "rrf_k": 60,
                 },
             ).execute()
             candidates = match_res.data or []
         except Exception as e:
-            logger.error(f"Fallo al invocar RPC match_documents en Postgres: {e}", exc_info=True)
-            candidates = []
+            logger.warning(
+                f"RPC match_documents_hybrid no disponible o falló ({e}). Ejecutando fallback denso match_documents..."
+            )
+            retrieval_mode = "DENSE_FALLBACK"
+            try:
+                match_res = supabase.rpc(
+                    "match_documents",
+                    {
+                        "query_embedding": query_emb,
+                        "match_count": fetch_k,
+                        "filter": {"ref_evaluacion": ref_evaluacion},
+                    },
+                ).execute()
+                candidates = match_res.data or []
+            except Exception as e2:
+                logger.error(f"Fallo total en RPCs de búsqueda vectorial: {e2}", exc_info=True)
+                candidates = []
 
         if not candidates:
             logger.info(f"No se encontraron vectores de contexto para evaluación '{ref_evaluacion}'.")
             if tracer:
                 tracer.log_rag_retrieval(
-                    query=query_text,
+                    query=raw_query,
+                    transformed_query=transformed_query,
                     embedding_dim=len(query_emb),
                     raw_candidates_count=0,
                     selected_chunks=[],
                     no_context_fallback=True,
+                    retrieval_mode=retrieval_mode,
                 )
             return []
 
-        logger.info(f"Recuperados {len(candidates)} chunks candidatos desde tabla_vector.")
+        logger.info(f"Recuperados {len(candidates)} chunks candidatos mediante {retrieval_mode}.")
 
-        # 3. Aplicar MMR si está activado y hay múltiples candidatos
-        selected_candidates = candidates
-        if use_mmr and len(candidates) > top_k:
-            candidate_ids = [str(c["id"]) for c in candidates if "id" in c]
-            candidate_embeddings: Dict[str, List[float]] = {}
+        # 4. Eje 5: Diversificación Curricular y Prevención de Concentración Espacial
+        # Controlamos cuotas por página y deduplicamos por parent_id
+        selected_candidates: List[Dict[str, Any]] = []
+        seen_parent_ids: set[str] = set()
+        page_counts: Counter[int] = Counter()
+        deferred_candidates: List[Dict[str, Any]] = []
 
-            # Obtener embeddings de los candidatos para el cálculo de similitud mutua
-            try:
-                vectors_res = (
-                    supabase.table("tabla_vector")
-                    .select("id, embedding")
-                    .in_("id", candidate_ids)
-                    .execute()
-                )
-                if vectors_res.data:
-                    for row in vectors_res.data:
-                        raw_emb = row.get("embedding")
-                        if isinstance(raw_emb, list):
-                            candidate_embeddings[str(row["id"])] = raw_emb
-                        elif isinstance(raw_emb, str):
-                            # Si pgvector lo devuelve como string "[0.1, 0.2...]"
-                            cleaned = raw_emb.strip("[]").split(",")
-                            candidate_embeddings[str(row["id"])] = [float(x) for x in cleaned if x.strip()]
-            except Exception as e:
-                logger.warning(f"No se pudieron consultar embeddings para MMR, usando Top-K por similitud: {e}")
+        for cand in candidates:
+            meta = cand.get("metadata") or {}
+            # Si no tiene parent_id, usar id de la fila
+            p_id = meta.get("parent_id") or str(cand.get("id"))
+            page_num = meta.get("page_number")
 
-            if candidate_embeddings:
-                selected_candidates = apply_mmr(
-                    candidates=candidates,
-                    candidate_embeddings=candidate_embeddings,
-                    top_k=top_k,
-                    lambda_param=lambda_param,
-                )
-            else:
-                selected_candidates = candidates[:top_k]
-        else:
-            selected_candidates = candidates[:top_k]
+            # Deduplicación Small-to-Big: si dos child pertenecen al mismo parent, no repetir el parent
+            if p_id in seen_parent_ids:
+                continue
 
-        # 4. Formatear salida estructurada de los chunks
+            # Si ya tenemos 2 fragmentos de esta misma página y hay otros candidatos disponibles
+            if page_num is not None and page_counts[page_num] >= 2 and len(candidates) > top_k:
+                deferred_candidates.append(cand)
+                continue
+
+            seen_parent_ids.add(p_id)
+            if page_num is not None:
+                page_counts[page_num] += 1
+            selected_candidates.append(cand)
+
+            if len(selected_candidates) >= top_k:
+                break
+
+        # Si no alcanzamos top_k por el límite de páginas, completar con diferidos
+        if len(selected_candidates) < top_k and deferred_candidates:
+            for cand in deferred_candidates:
+                meta = cand.get("metadata") or {}
+                p_id = meta.get("parent_id") or str(cand.get("id"))
+                if p_id not in seen_parent_ids:
+                    seen_parent_ids.add(p_id)
+                    selected_candidates.append(cand)
+                    if len(selected_candidates) >= top_k:
+                        break
+
+        # 5. Eje 3: Reensamblado Small-to-Big
+        # Entregar al LLM el bloque completo (parent_content) para evitar frases o tablas truncadas
         formatted_chunks = []
         for c in selected_candidates:
             meta = c.get("metadata") or {}
+            parent_text = meta.get("parent_content")
+            # Fallback transparente a content si es un chunk legacy sin parent_content
+            delivered_content = parent_text.strip() if parent_text else c.get("content", "").strip()
+
             formatted_chunks.append(
                 {
                     "id": str(c.get("id", "")),
-                    "content": c.get("content", ""),
+                    "content": delivered_content,
                     "similarity": float(c.get("similarity", 0.0)),
                     "nombre_archivo": meta.get("nombre_archivo", "documento"),
                     "chunk_idx": meta.get("chunk_idx", 0),
+                    "page_number": meta.get("page_number"),
+                    "section_title": meta.get("section_title"),
                     "total_chunks": meta.get("total_chunks", 1),
                     "metadata": meta,
                 }
             )
 
-        # 5. Registrar en tracer
+        # 6. Registrar en tracer con auditoría de RAG V2
         if tracer:
             tracer.log_rag_retrieval(
-                query=query_text,
+                query=raw_query,
+                transformed_query=transformed_query,
                 embedding_dim=len(query_emb),
                 raw_candidates_count=len(candidates),
                 selected_chunks=formatted_chunks,
                 lambda_param=lambda_param,
                 no_context_fallback=False,
+                retrieval_mode=f"{retrieval_mode}_SMALL_TO_BIG",
             )
 
         return formatted_chunks

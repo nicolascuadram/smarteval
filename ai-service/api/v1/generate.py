@@ -135,6 +135,8 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
             query=payload.instrucciones or f"Evaluación de {payload.tipo_evaluacion}",
             top_k=top_k_chunks,
             tracer=tracer,
+            contexto_adicional=payload.contexto_adicional,
+            tipo_evaluacion=payload.tipo_evaluacion,
         )
 
         # Paso 3: Generación dinámica del esquema y ensamblado del prompt
