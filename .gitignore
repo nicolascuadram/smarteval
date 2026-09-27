@@ -54,3 +54,7 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+
+# AI Service generation trace logs
+ai-service/logs/
+!ai-service/logs/.gitkeep

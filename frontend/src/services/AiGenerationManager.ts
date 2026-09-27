@@ -33,6 +33,7 @@ export interface LaunchInstrumentParams {
     prompt: string;
     baseJson: Record<string, any>;
     baseDocName?: string;
+    baseFileId?: string;
     courseName?: string;
     courseCode?: string;
     coursePeriod?: string;
@@ -78,6 +79,9 @@ export class AiGenerationManager {
                     ref_evaluacion: params.evalId,
                     tipo_evaluacion: params.tipo,
                     instrucciones: params.prompt.trim(),
+                    job_id: jobId,
+                    ref_gestor: user.id,
+                    nombre_docente: user.nombre_completo,
                     contexto_adicional: {
                         titulo_evaluacion: params.evalTitle,
                         nombre_curso: params.courseName,
@@ -92,48 +96,38 @@ export class AiGenerationManager {
 
                 updateAiGenerationProgress(jobId, 2, 'Ensamblando bloques institucionales y compilando PDF...');
 
-                // Inyectar nombre del docente autenticado en el bloque de encabezado institucional localmente
-                const docJson = { ...res.data };
-                if (docJson.bloques && Array.isArray(docJson.bloques)) {
-                    docJson.bloques = docJson.bloques.map((b: any) => {
-                        if (b.tipo === 'ENCABEZADO_INSTITUCIONAL' && user?.nombre_completo) {
-                            return {
-                                ...b,
-                                contenido: {
-                                    ...b.contenido,
-                                    profesor: user.nombre_completo,
-                                },
-                            };
-                        }
-                        return b;
+                let archivoId = res.archivo_id;
+                let nombreFinal = res.nombre_archivo || res.data.titulo_documento || `${params.tituloTipo} Generada con IA`;
+
+                // Si por alguna razón el backend no persistió el archivo, fallback a guardado en cliente
+                if (!archivoId) {
+                    const docJson = { ...res.data };
+                    const savedFile = await TemplateService.saveTemplateDocument({
+                        documentoJson: docJson,
+                        ref_evaluacion: params.evalId,
+                        ref_gestor: user.id,
+                        tipo_documento: 'DOCUMENTO',
+                        origen: 'IA',
+                        nombrePersonalizado: nombreFinal,
                     });
+                    archivoId = savedFile.id;
+                    nombreFinal = savedFile.nombre;
                 }
-
-                const nombreFinal = docJson.titulo_documento || `${params.tituloTipo} Generada con IA`;
-
-                const savedFile = await TemplateService.saveTemplateDocument({
-                    documentoJson: docJson,
-                    ref_evaluacion: params.evalId,
-                    ref_gestor: user.id,
-                    tipo_documento: 'DOCUMENTO',
-                    origen: 'IA',
-                    nombrePersonalizado: nombreFinal,
-                });
 
                 updateAiGenerationProgress(jobId, 3, '¡Documento generado exitosamente!');
 
-                const editUrl = `/docente/curso/${params.courseId}/evaluacion/${params.evalId}/plantilla?tipo=PRUEBA&archivoId=${savedFile.id}`;
-                completeAiGeneration(jobId, savedFile.id, editUrl, savedFile.nombre);
+                const editUrl = `/docente/curso/${params.courseId}/evaluacion/${params.evalId}/plantilla?tipo=PRUEBA&archivoId=${archivoId}`;
+                completeAiGeneration(jobId, archivoId, editUrl, nombreFinal);
 
                 feedback.success(
                     'Documento Generado',
-                    `"${savedFile.nombre}" ha sido compilado y guardado exitosamente.`
+                    `"${nombreFinal}" ha sido compilado y guardado exitosamente.`
                 );
 
                 window.dispatchEvent(new CustomEvent('smarteval:refresh-files'));
 
                 if (params.onSuccess) {
-                    params.onSuccess(savedFile);
+                    params.onSuccess({ id: archivoId, nombre: nombreFinal } as Archivo);
                 }
             } catch (err: any) {
                 console.error('[AiGenerationManager] Error en generación de evaluación:', err);
@@ -177,7 +171,11 @@ export class AiGenerationManager {
                     ref_evaluacion: params.evalId,
                     tipo_instrumento: params.tipo,
                     prueba_json: params.baseJson,
+                    ref_archivo_base: params.baseFileId,
                     instrucciones: params.prompt.trim(),
+                    job_id: jobId,
+                    ref_gestor: user.id,
+                    nombre_docente: user.nombre_completo,
                     contexto_adicional: {
                         titulo_evaluacion: params.evalTitle,
                         nombre_documento_base: params.baseDocName,
@@ -193,53 +191,43 @@ export class AiGenerationManager {
 
                 updateAiGenerationProgress(jobId, 2, 'Estructurando matriz de evaluación y compilando PDF...');
 
-                // Inyectar nombre del docente autenticado en el encabezado localmente
-                const docJson = { ...res.data };
-                if (docJson.bloques && Array.isArray(docJson.bloques)) {
-                    docJson.bloques = docJson.bloques.map((b: any) => {
-                        if (b.tipo === 'ENCABEZADO_INSTITUCIONAL' && user?.nombre_completo) {
-                            return {
-                                ...b,
-                                contenido: {
-                                    ...b.contenido,
-                                    profesor: user.nombre_completo,
-                                },
-                            };
-                        }
-                        return b;
-                    });
-                }
-
                 const nombreInstrumento = params.tipo === 'RUBRICA'
                     ? `Rúbrica - ${params.baseDocName || params.evalTitle}`
                     : `Pauta de Cotejo - ${params.baseDocName || params.evalTitle}`;
 
-                const nombreFinal = docJson.titulo_documento || nombreInstrumento;
+                let archivoId = res.archivo_id;
+                let nombreFinal = res.nombre_archivo || res.data.titulo_documento || nombreInstrumento;
 
-                const savedFile = await TemplateService.saveTemplateDocument({
-                    documentoJson: docJson,
-                    ref_evaluacion: params.evalId,
-                    ref_gestor: user.id,
-                    tipo_documento: 'INSTRUMENTO',
-                    origen: 'IA',
-                    nombrePersonalizado: nombreFinal,
-                });
+                // Si por alguna razón el backend no persistió el archivo, fallback a guardado en cliente
+                if (!archivoId) {
+                    const docJson = { ...res.data };
+                    const savedFile = await TemplateService.saveTemplateDocument({
+                        documentoJson: docJson,
+                        ref_evaluacion: params.evalId,
+                        ref_gestor: user.id,
+                        tipo_documento: 'INSTRUMENTO',
+                        origen: 'IA',
+                        nombrePersonalizado: nombreFinal,
+                    });
+                    archivoId = savedFile.id;
+                    nombreFinal = savedFile.nombre;
+                }
 
                 updateAiGenerationProgress(jobId, 3, '¡Instrumento generado exitosamente!');
 
                 const urlTipo = params.tipo === 'RUBRICA' ? 'RUBRICA' : 'PAUTA_COTEJO';
-                const editUrl = `/docente/curso/${params.courseId}/evaluacion/${params.evalId}/plantilla?tipo=${urlTipo}&archivoId=${savedFile.id}`;
-                completeAiGeneration(jobId, savedFile.id, editUrl, savedFile.nombre);
+                const editUrl = `/docente/curso/${params.courseId}/evaluacion/${params.evalId}/plantilla?tipo=${urlTipo}&archivoId=${archivoId}`;
+                completeAiGeneration(jobId, archivoId, editUrl, nombreFinal);
 
                 feedback.success(
                     'Instrumento Generado',
-                    `"${savedFile.nombre}" ha sido guardado exitosamente.`
+                    `"${nombreFinal}" ha sido guardado exitosamente.`
                 );
 
                 window.dispatchEvent(new CustomEvent('smarteval:refresh-files'));
 
                 if (params.onSuccess) {
-                    params.onSuccess(savedFile);
+                    params.onSuccess({ id: archivoId, nombre: nombreFinal } as Archivo);
                 }
             } catch (err: any) {
                 console.error('[AiGenerationManager] Error en generación de instrumento:', err);

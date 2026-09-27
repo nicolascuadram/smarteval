@@ -69,14 +69,9 @@ class IndexingService:
             )
 
             if not extracted_text or len(extracted_text.strip()) < 10:
-                logger.warning(
-                    f"El archivo '{nombre}' no generó suficiente contenido de texto para indexar."
+                raise ValueError(
+                    f"El archivo '{nombre}' no contiene texto digital legible (posible documento escaneado como imagen o archivo vacío)."
                 )
-                # Si no hay texto, dejamos como SUCCESS pero con 0 vectores
-                supabase.table("tabla_archivo").update(
-                    {"estado_indexacion": "SUCCESS"}
-                ).eq("id", archivo_id).execute()
-                return
 
             # 5. Segmentación de texto en chunks con metadatos contextuales
             chunks = chunking_service.split_text(
@@ -87,11 +82,9 @@ class IndexingService:
             )
 
             if not chunks:
-                logger.warning(f"No se produjeron chunks para el archivo '{nombre}'.")
-                supabase.table("tabla_archivo").update(
-                    {"estado_indexacion": "SUCCESS"}
-                ).eq("id", archivo_id).execute()
-                return
+                raise ValueError(
+                    f"No fue posible generar fragmentos de texto válidos para el archivo '{nombre}'."
+                )
 
             # 6. Generar embeddings vectoriales con OpenRouter
             chunk_texts = [c.content for c in chunks]

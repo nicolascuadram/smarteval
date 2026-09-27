@@ -4,9 +4,12 @@ import re
 import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
+import httpx
+import openai
 from openai import AsyncOpenAI
 from pydantic import ValidationError
 
+from core.config import settings
 from services.config_service import config_service
 from services.trace_service import GenerationTracer
 from schemas.template_schemas import (
@@ -109,12 +112,25 @@ def _auto_fix_common_block_anomalies(data: Dict[str, Any], tipo_plantilla: TipoP
     cfg = data.get("configuracion_global")
     if not isinstance(cfg, dict):
         cfg = {}
-    cfg.setdefault("tamano_hoja", "LETTER")
-    cfg.setdefault("margenes", "NORMAL")
-    cfg.setdefault("tamano_fuente_base", 11)
+
+    m = str(cfg.get("margenes", "NORMAL")).upper().strip()
+    cfg["margenes"] = "COMPACTO" if "COMPACT" in m else "NORMAL"
+
+    h = str(cfg.get("tamano_hoja", "LETTER")).upper().strip()
+    cfg["tamano_hoja"] = "A4" if "A4" in h else "LETTER"
+
+    try:
+        f = int(cfg.get("tamano_fuente_base", 11))
+        cfg["tamano_fuente_base"] = f if f in (10, 11, 12) else 11
+    except Exception:
+        cfg["tamano_fuente_base"] = 11
+
+    qr = str(cfg.get("posicion_qr", "TOP_RIGHT")).upper().replace("-", "_").strip()
+    valid_qr = {"TOP_RIGHT", "TOP_LEFT", "BOTTOM_RIGHT", "BOTTOM_LEFT"}
+    cfg["posicion_qr"] = qr if qr in valid_qr else "TOP_RIGHT"
+
     cfg.setdefault("mostrar_numeracion_pagina", True)
     cfg.setdefault("incluir_qr_evaluacion", False)
-    cfg.setdefault("posicion_qr", "TOP_RIGHT")
     data["configuracion_global"] = cfg
 
     bloques = data.get("bloques")
@@ -224,6 +240,11 @@ def _auto_fix_common_block_anomalies(data: Dict[str, Any], tipo_plantilla: TipoP
             if isinstance(contenido, dict):
                 # Normalización de preguntas
                 if b.get("tipo") == "ITEM_PREGUNTA":
+                    if not contenido.get("enunciado"):
+                        contenido["enunciado"] = str(contenido.get("pregunta") or contenido.get("texto") or contenido.get("titulo") or "Pregunta de Evaluación")
+                    if "numero" in contenido and not isinstance(contenido["numero"], str):
+                        contenido["numero"] = str(contenido["numero"])
+
                     raw_resp = str(contenido.get("tipo_respuesta") or "LINEAS_PUNTEADAS").upper()
                     if raw_resp not in ("LINEAS_PUNTEADAS", "CUADRO_TEXTO", "ESPACIO_LIBRE"):
                         if "CUADRO" in raw_resp or "BOX" in raw_resp or "TEXTO" in raw_resp:
@@ -233,12 +254,19 @@ def _auto_fix_common_block_anomalies(data: Dict[str, Any], tipo_plantilla: TipoP
                         else:
                             contenido["tipo_respuesta"] = "LINEAS_PUNTEADAS"
 
-                for alt in contenido.get("opciones_alternativas", []):
-                    if isinstance(alt, dict) and not alt.get("id"):
-                        alt["id"] = generate_block_id()
-                for sub in contenido.get("sub_incisos", []):
-                    if isinstance(sub, dict) and not sub.get("id"):
-                        sub["id"] = generate_block_id()
+                    for alt in contenido.get("opciones_alternativas", []):
+                        if isinstance(alt, dict):
+                            if not alt.get("id"):
+                                alt["id"] = generate_block_id()
+                            if not alt.get("texto"):
+                                alt["texto"] = str(alt.get("enunciado") or alt.get("opcion") or alt.get("descripcion") or "")
+
+                    for sub in contenido.get("sub_incisos", []):
+                        if isinstance(sub, dict):
+                            if not sub.get("id"):
+                                sub["id"] = generate_block_id()
+                            if not sub.get("enunciado"):
+                                sub["enunciado"] = str(sub.get("texto") or sub.get("pregunta") or sub.get("descripcion") or "")
 
                 # Normalización de Rúbricas
                 if b.get("tipo") == "MATRIZ_RUBRICA":
@@ -586,9 +614,12 @@ class GenerationService:
         client = AsyncOpenAI(
             base_url="https://openrouter.ai/api/v1",
             api_key=api_key,
+            timeout=settings.OPENROUTER_TIMEOUT_SECONDS,
         )
 
-        logger.info(f"Llamando a OpenRouter con modelo '{modelo}' (Tipo: {tipo_plantilla}).")
+        logger.info(
+            f"Llamando a OpenRouter con modelo '{modelo}' (Tipo: {tipo_plantilla}, Timeout: {settings.OPENROUTER_TIMEOUT_SECONDS}s)."
+        )
 
         # 2. Invocación a OpenRouter con medición de latencia
         t0 = time.time()
@@ -603,9 +634,36 @@ class GenerationService:
                 temperature=0.2,
             )
             elapsed = round(time.time() - t0, 3)
+        except openai.AuthenticationError as e:
+            err_msg = "Clave de API de OpenRouter inválida o expirada. Por favor, verifique la configuración en el panel de Administración."
+            logger.error(f"[OpenRouter 401] {err_msg}: {e}")
+            if tracer:
+                tracer.log_error("AuthenticationError", err_msg, status_code=401, exc=e)
+            raise RuntimeError(err_msg)
+        except openai.RateLimitError as e:
+            err_msg = "Límite de solicitudes o cuota excedida en OpenRouter. Por favor espere unos momentos o cambie a un modelo con mayor disponibilidad."
+            logger.error(f"[OpenRouter 429] {err_msg}: {e}")
+            if tracer:
+                tracer.log_error("RateLimitError", err_msg, status_code=429, exc=e)
+            raise RuntimeError(err_msg)
+        except (openai.APITimeoutError, httpx.TimeoutException) as e:
+            err_msg = f"La llamada a OpenRouter excedió el tiempo límite de {settings.OPENROUTER_TIMEOUT_SECONDS}s. Sugerimos seleccionar un modelo más rápido o acotar los requisitos."
+            logger.error(f"[OpenRouter 504] {err_msg}: {e}")
+            if tracer:
+                tracer.log_error("TimeoutError", err_msg, status_code=504, exc=e)
+            raise RuntimeError(err_msg)
+        except openai.APIConnectionError as e:
+            err_msg = "Error de conectividad de red con los servidores de OpenRouter. Verifique el acceso a internet."
+            logger.error(f"[OpenRouter 502] {err_msg}: {e}")
+            if tracer:
+                tracer.log_error("ConnectionError", err_msg, status_code=502, exc=e)
+            raise RuntimeError(err_msg)
         except Exception as e:
+            err_msg = f"Error de comunicación con OpenRouter: {str(e)}"
             logger.error(f"Fallo en llamada a OpenRouter ({modelo}): {e}", exc_info=True)
-            raise RuntimeError(f"Error de comunicación con OpenRouter: {str(e)}")
+            if tracer:
+                tracer.log_error("OpenRouterError", err_msg, status_code=500, exc=e)
+            raise RuntimeError(err_msg)
 
         # 3. Métricas de tokens
         usage = response.usage
@@ -696,7 +754,17 @@ Por favor, corrige y devuelve el JSON íntegro y completamente válido respetand
                     doc_instance = DocumentoPlantillaJSON.model_validate(repaired_data)
                     validation_errors = []
                 except Exception:
-                    raise ValueError(f"No se pudo validar el documento contra el esquema requerido: {val_err}")
+                    err_msg = f"No se pudo validar el documento contra el esquema requerido: {val_err}"
+                    if tracer:
+                        tracer.log_validation_result(
+                            is_valid=False,
+                            num_blocks=0,
+                            block_types=[],
+                            errors=validation_errors,
+                            reintentos=reintentos,
+                        )
+                        tracer.log_error("ValidationError", err_msg, status_code=422, exc=val_err)
+                    raise ValueError(err_msg)
 
         # 9. Extraer resumen de bloques y métricas finales
         bloques = doc_instance.bloques

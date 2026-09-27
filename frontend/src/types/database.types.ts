@@ -102,6 +102,7 @@ export interface Archivo {
     datos_plantilla?: any | null;
     es_contexto_ia: boolean;
     estado_indexacion: EstadoIndexacion;
+    chunks_count?: number;
     created_at: string;
     updated_at: string;
     // Relaciones

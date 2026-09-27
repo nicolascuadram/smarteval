@@ -111,19 +111,62 @@ Basa rigurosamente los problemas, casos y preguntas en el CONTEXTO ACADÉMICO pr
 - Si el docente especifica cantidades de preguntas, fases, modalidades o temas particulares (por ejemplo: 'crea 3 preguntas de desarrollo y 5 alternativas' o 'proyecto en 2 etapas'), SIGUE EXACTAMENTE esas instrucciones para determinar los bloques 'ITEM_PREGUNTA'.
 - Si el docente no especifica cantidades, genera una estructura equilibrada y completa (entre 3 y 5 ítems principales).
 
-### ESTRUCTURA CANÓNICA DE CADA BLOQUE:
-Cada elemento del arreglo 'bloques' DEBE tener obligatoriamente esta estructura exacta:
-{{"id": "b_1", "tipo": "TIPO_DE_BLOQUE", "salto_pagina_antes": false, "contenido": {{ ...propiedades del bloque... }}}}
-Ejemplo de bloque de pregunta o entregable:
-{{"id": "b_p1", "tipo": "ITEM_PREGUNTA", "salto_pagina_antes": false, "contenido": {{"numero": "1", "enunciado": "...", "puntaje": "2.0 puntos", "modalidad": "DESARROLLO", "tipo_respuesta": "LINEAS_PUNTEADAS", "cantidad_lineas": 5, "opciones_alternativas": [], "sub_incisos": []}}}}
+### ESTRUCTURA CANÓNICA DE SALIDA (JSON ESTRICTO):
+Responde obligatoriamente con esta estructura de propiedades raíz:
+{{
+  "version": 1,
+  "tipo_plantilla": "{tipo_evaluacion}",
+  "titulo_documento": "{titulo}",
+  "configuracion_global": {{
+    "tamano_hoja": "LETTER",
+    "margenes": "NORMAL",
+    "tamano_fuente_base": 11,
+    "mostrar_numeracion_pagina": true,
+    "incluir_qr_evaluacion": false,
+    "posicion_qr": "TOP_RIGHT"
+  }},
+  "bloques": [
+    {{
+      "id": "b_sec1",
+      "tipo": "SECCION_TITULO",
+      "salto_pagina_antes": false,
+      "contenido": {{
+        "numero_seccion": "I",
+        "titulo": "Preguntas de Desarrollo y Aplicación",
+        "puntaje_seccion": "",
+        "descripcion": ""
+      }}
+    }},
+    {{
+      "id": "b_p1",
+      "tipo": "ITEM_PREGUNTA",
+      "salto_pagina_antes": false,
+      "contenido": {{
+        "numero": "1",
+        "enunciado": "¿Explique con precisión...?",
+        "puntaje": "2.0 puntos",
+        "modalidad": "DESARROLLO",
+        "tipo_respuesta": "LINEAS_PUNTEADAS",
+        "cantidad_lineas": 5,
+        "opciones_alternativas": [],
+        "sub_incisos": []
+      }}
+    }}
+  ]
+}}
+
+### REGLAS DE TIPADO DE BLOQUES:
+- 'configuracion_global.margenes': "NORMAL" o "COMPACTO" (en MAYÚSCULAS).
+- 'configuracion_global.tamano_hoja': "LETTER" o "A4" (en MAYÚSCULAS).
+- 'ITEM_PREGUNTA.contenido.enunciado': Texto con la pregunta principal.
+- 'ITEM_PREGUNTA.contenido.modalidad': "DESARROLLO", "SELECCION_MULTIPLE" o "SUB_INCISOS".
+- 'ITEM_PREGUNTA.contenido.tipo_respuesta': "LINEAS_PUNTEADAS", "CUADRO_TEXTO" o "ESPACIO_LIBRE".
+- En sub_incisos: cada elemento debe tener 'letra', 'enunciado' (o texto descriptivo) y 'puntaje'.
+- En opciones_alternativas: cada elemento debe tener 'letra' y 'texto'.
 
 ### FORMATO DE SALIDA ESTRICTO:
 - Debes responder EXCLUSIVAMENTE con el objeto JSON válido.
 - NO incluyas introducciones conversacionales ni texto fuera del bloque JSON."""
-
-        if dynamic_schema:
-            schema_keys = list(dynamic_schema.get("properties", {}).keys())
-            system_prompt += f"\n\n### CONTRATO JSON PYDANTIC: Propiedades requeridas a nivel raíz: {schema_keys}"
 
         context_text = _format_chunks_for_prompt(chunks)
 
@@ -148,6 +191,7 @@ Por favor, genera el documento de evaluación completo en formato JSON siguiendo
         instrucciones: str = "",
         contexto_adicional: Optional[Dict[str, Any]] = None,
         dynamic_schema: Optional[Dict[str, Any]] = None,
+        resumen_preguntas: Optional[str] = None,
     ) -> Tuple[str, str]:
         """
         Construye (System Prompt, User Prompt) para la Ruta 2 (Instrumento In-Context sin RAG).
@@ -156,7 +200,9 @@ Por favor, genera el documento de evaluación completo en formato JSON siguiendo
         asignatura = ctx.get("asignatura") or ctx.get("curso_nombre", "Asignatura Universitaria")
         titulo_eval = prueba_json.get("titulo_documento") or ctx.get("titulo_evaluacion", "EVALUACIÓN")
 
-        resumen_preguntas = _extract_questions_summary_from_template(prueba_json)
+        if resumen_preguntas is None:
+            resumen_preguntas = _extract_questions_summary_from_template(prueba_json)
+
 
         if tipo_instrumento == "PAUTA_COTEJO":
             system_prompt = f"""Eres un Especialista en Evaluación Educativa y Diseño de Listas de Cotejo de la Universidad de Talca.

@@ -86,6 +86,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
             prompt,
             baseJson,
             baseDocName: selectedFile?.nombre,
+            baseFileId: selectedFile?.id,
             courseName,
             courseCode,
             coursePeriod,

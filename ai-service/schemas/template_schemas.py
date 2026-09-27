@@ -1,6 +1,6 @@
 import uuid
-from typing import Annotated, Dict, List, Literal, Optional, Union
-from pydantic import BaseModel, Field
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
+from pydantic import BaseModel, Field, model_validator
 
 
 def generate_block_id() -> str:
@@ -92,28 +92,78 @@ class SeccionTituloPayload(BaseModel):
 class SubIncisoPregunta(BaseModel):
     id: str = Field(default_factory=generate_block_id)
     letra: str = "a"
-    enunciado: str
+    enunciado: str = ""
     puntaje: Union[str, float, int] = "1.0"
     tipo_respuesta: TipoRespuesta = "LINEAS_PUNTEADAS"
     cantidad_lineas: int = 3
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_sub_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            if not data.get("enunciado"):
+                data["enunciado"] = str(data.get("texto") or data.get("pregunta") or data.get("descripcion") or "")
+            if "tipo_respuesta" in data:
+                resp = str(data["tipo_respuesta"]).upper().strip()
+                if "CUADRO" in resp or "BOX" in resp or "TEXTO" in resp:
+                    data["tipo_respuesta"] = "CUADRO_TEXTO"
+                elif "LIBRE" in resp or "ESPACIO" in resp:
+                    data["tipo_respuesta"] = "ESPACIO_LIBRE"
+                else:
+                    data["tipo_respuesta"] = "LINEAS_PUNTEADAS"
+        return data
 
 
 class AlternativaPregunta(BaseModel):
     id: str = Field(default_factory=generate_block_id)
     letra: str = "A"
-    texto: str
+    texto: str = ""
     es_correcta: Optional[bool] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_alt_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            if not data.get("texto"):
+                data["texto"] = str(data.get("enunciado") or data.get("opcion") or data.get("descripcion") or "")
+        return data
 
 
 class ItemPreguntaPayload(BaseModel):
     numero: str = "1"
-    enunciado: str
+    enunciado: str = ""
     puntaje: Union[str, float, int] = "1.0"
     modalidad: ModalidadPregunta = "DESARROLLO"
     tipo_respuesta: TipoRespuesta = "LINEAS_PUNTEADAS"
     cantidad_lineas: int = 4
     opciones_alternativas: List[AlternativaPregunta] = Field(default_factory=list)
     sub_incisos: List[SubIncisoPregunta] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_item_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            if not data.get("enunciado"):
+                data["enunciado"] = str(data.get("pregunta") or data.get("texto") or data.get("titulo") or "")
+            if "numero" in data and not isinstance(data["numero"], str):
+                data["numero"] = str(data["numero"])
+            if "modalidad" in data:
+                mod = str(data["modalidad"]).upper().strip()
+                if "MULTIPL" in mod or "OPCION" in mod or "ALTERNATIVA" in mod:
+                    data["modalidad"] = "SELECCION_MULTIPLE"
+                elif "INCISO" in mod or "SUB" in mod:
+                    data["modalidad"] = "SUB_INCISOS"
+                else:
+                    data["modalidad"] = "DESARROLLO"
+            if "tipo_respuesta" in data:
+                resp = str(data["tipo_respuesta"]).upper().strip()
+                if "CUADRO" in resp or "BOX" in resp or "TEXTO" in resp:
+                    data["tipo_respuesta"] = "CUADRO_TEXTO"
+                elif "LIBRE" in resp or "ESPACIO" in resp:
+                    data["tipo_respuesta"] = "ESPACIO_LIBRE"
+                else:
+                    data["tipo_respuesta"] = "LINEAS_PUNTEADAS"
+        return data
 
 
 class CodigoFuentePayload(BaseModel):
@@ -323,6 +373,52 @@ class ConfiguracionGlobal(BaseModel):
     mostrar_numeracion_pagina: bool = True
     incluir_qr_evaluacion: bool = False
     posicion_qr: QrCornerPosition = "TOP_RIGHT"
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_config(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return {
+                "tamano_hoja": "LETTER",
+                "margenes": "NORMAL",
+                "tamano_fuente_base": 11,
+                "mostrar_numeracion_pagina": True,
+                "incluir_qr_evaluacion": False,
+                "posicion_qr": "TOP_RIGHT",
+            }
+
+        # 1. Margenes (acepta 'normal', 'compacto', 'NORMAL', 'COMPACTO', etc.)
+        m = str(data.get("margenes", "NORMAL")).upper().strip()
+        data["margenes"] = "COMPACTO" if "COMPACT" in m else "NORMAL"
+
+        # 2. Tamaño de hoja (acepta 'letter', 'a4', 'LETTER', 'A4', etc.)
+        h = str(data.get("tamano_hoja", "LETTER")).upper().strip()
+        data["tamano_hoja"] = "A4" if "A4" in h else "LETTER"
+
+        # 3. Tamaño de fuente (10, 11 o 12, incluso si viene como string)
+        try:
+            f = int(data.get("tamano_fuente_base", 11))
+            data["tamano_fuente_base"] = f if f in (10, 11, 12) else 11
+        except Exception:
+            data["tamano_fuente_base"] = 11
+
+        # 4. Posición QR (soporta inglés y español)
+        qr = str(data.get("posicion_qr", "TOP_RIGHT")).upper().replace("-", "_").strip()
+        qr_map = {
+            "TOP_RIGHT": "TOP_RIGHT",
+            "TOP_LEFT": "TOP_LEFT",
+            "BOTTOM_RIGHT": "BOTTOM_RIGHT",
+            "BOTTOM_LEFT": "BOTTOM_LEFT",
+            "SUPERIOR_DERECHA": "TOP_RIGHT",
+            "SUPERIOR_IZQUIERDA": "TOP_LEFT",
+            "INFERIOR_DERECHA": "BOTTOM_RIGHT",
+            "INFERIOR_IZQUIERDA": "BOTTOM_LEFT",
+        }
+        data["posicion_qr"] = qr_map.get(qr, "TOP_RIGHT")
+
+        data.setdefault("mostrar_numeracion_pagina", True)
+        data.setdefault("incluir_qr_evaluacion", False)
+        return data
 
 
 class DocumentoPlantillaJSON(BaseModel):
