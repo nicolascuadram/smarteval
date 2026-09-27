@@ -12,7 +12,8 @@ export class FileService {
             .from('tabla_archivo')
             .select(`
                 *,
-                gestor:tabla_usuario!fk_archivo_gestor(*)
+                gestor:tabla_usuario!fk_archivo_gestor(*),
+                tabla_vector(count)
             `)
             .eq('ref_evaluacion', evalId)
             .order('created_at', { ascending: false });
@@ -21,7 +22,10 @@ export class FileService {
             throw new Error(`Error al obtener archivos: ${error.message}`);
         }
 
-        return (data || []) as Archivo[];
+        return ((data || []) as any[]).map((row) => ({
+            ...row,
+            chunks_count: Array.isArray(row.tabla_vector) && row.tabla_vector[0] ? row.tabla_vector[0].count : 0,
+        })) as Archivo[];
     }
 
     // Sube un archivo físico a Supabase Storage y registra su metadata en tabla_archivo

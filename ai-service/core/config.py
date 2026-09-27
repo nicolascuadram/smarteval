@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     CHUNK_OVERLAP: int = 200
     EMBEDDING_BATCH_SIZE: int = 25
 
+    # Parámetros de Inferencia y Timeouts (6 minutos para soportar modelos masivos y pruebas extensas)
+    OPENROUTER_TIMEOUT_SECONDS: float = 360.0
+
+    # Directorio de Almacenamiento de Trazas y Logs de Generación
+    LOGS_GENERATIONS_DIR: str = "/app/logs/generations"
+
     # Configuración de lectura de variables de entorno
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -32,3 +38,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+

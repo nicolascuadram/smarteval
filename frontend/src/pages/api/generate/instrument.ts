@@ -7,9 +7,9 @@ export const POST: APIRoute = async ({ request }) => {
     try {
         const body = await request.json();
 
-        if (!body.ref_evaluacion || !body.prueba_json) {
+        if (!body.ref_evaluacion || (!body.prueba_json && !body.ref_archivo_base)) {
             return new Response(
-                JSON.stringify({ error: 'Faltan parámetros requeridos: ref_evaluacion o prueba_json' }),
+                JSON.stringify({ error: 'Faltan parámetros requeridos: ref_evaluacion y al menos prueba_json o ref_archivo_base' }),
                 { status: 400, headers: { 'Content-Type': 'application/json' } }
             );
         }
@@ -20,9 +20,16 @@ export const POST: APIRoute = async ({ request }) => {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(body),
+            signal: AbortSignal.timeout(420_000), // 7 minutos de techo de seguridad
         });
 
-        const data = await response.json();
+        const rawText = await response.text();
+        let data;
+        try {
+            data = JSON.parse(rawText);
+        } catch {
+            data = { error: rawText || `Error HTTP ${response.status} recibido desde ai-service` };
+        }
 
         return new Response(JSON.stringify(data), {
             status: response.status,
@@ -30,9 +37,23 @@ export const POST: APIRoute = async ({ request }) => {
         });
     } catch (err: any) {
         console.error('[Generate-Instrument] Error en proxy a ai-service:', err);
+        const isTimeout = err?.name === 'TimeoutError' || err?.message?.includes('timeout') || err?.name === 'AbortError';
+        const isConnRefused = err?.cause?.code === 'ECONNREFUSED' || err?.message?.includes('ECONNREFUSED') || err?.message?.includes('fetch failed');
+
+        let errorMessage = err.message || 'Error al comunicar con motor de generación de instrumentos';
+        let statusCode = 502;
+
+        if (isConnRefused) {
+            errorMessage = 'No se pudo conectar con el microservicio de IA (ai-service). Verifica que el contenedor de Docker esté en ejecución.';
+            statusCode = 503;
+        } else if (isTimeout) {
+            errorMessage = 'La generación tardó más tiempo del esperado (más de 6 minutos). Es posible que el modelo seleccionado en OpenRouter esté saturado o en cola; sugerimos usar un modelo más rápido o acotar los requisitos.';
+            statusCode = 504;
+        }
+
         return new Response(
-            JSON.stringify({ error: err.message || 'Error al comunicar con motor de generación de instrumentos' }),
-            { status: 502, headers: { 'Content-Type': 'application/json' } }
+            JSON.stringify({ error: errorMessage }),
+            { status: statusCode, headers: { 'Content-Type': 'application/json' } }
         );
     }
 };

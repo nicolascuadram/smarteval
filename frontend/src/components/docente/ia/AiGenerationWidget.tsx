@@ -1,4 +1,5 @@
 import React from 'react';
+import { navigate } from 'astro:transitions/client';
 import { useStore } from '@nanostores/react';
 import {
     $activeAiGenerations,
@@ -26,7 +27,7 @@ export const AiGenerationWidget: React.FC = () => {
 
     const handleNavigate = (job: AiGenerationJob) => {
         if (job.urlEditor) {
-            window.location.href = job.urlEditor;
+            navigate(job.urlEditor);
             dismissAiGeneration(job.id);
         }
     };

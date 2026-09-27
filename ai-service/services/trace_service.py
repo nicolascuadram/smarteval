@@ -1,6 +1,13 @@
+import json
 import logging
+import os
 import time
+import traceback
+from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
+
+from core.config import settings
 
 logger = logging.getLogger("smarteval.trace")
 logger.setLevel(logging.INFO)
@@ -13,20 +20,30 @@ class GenerationTracer:
     """
     Servicio de trazabilidad y observabilidad paso a paso para el ciclo de vida
     de generación inteligente de evaluaciones e instrumentos.
-    Emite bitácoras visuales formateadas a consola y genera resúmenes para la API.
+    Emite bitácoras visuales formateadas a consola, genera resúmenes para la API
+    y almacena registros persistentes completos (JSON y Markdown) en disco.
     """
 
     def __init__(self, eval_id: str, tipo_generacion: str, request_id: Optional[str] = None):
-        self.eval_id = eval_id
-        self.tipo_generacion = tipo_generacion
+        self.eval_id = str(eval_id)
+        self.tipo_generacion = tipo_generacion.upper()
         self.request_id = request_id or f"req_{int(time.time() * 1000)}"
         self.start_time = time.time()
         self.events: List[Dict[str, Any]] = []
         self.trace_data: Dict[str, Any] = {
-            "request_id": self.request_id,
-            "eval_id": self.eval_id,
-            "tipo_generacion": self.tipo_generacion,
+            "metadata": {
+                "request_id": self.request_id,
+                "eval_id": self.eval_id,
+                "tipo_generacion": self.tipo_generacion,
+                "timestamp_inicio": datetime.now().isoformat(),
+                "timestamp_fin": None,
+                "tiempo_total_segundos": 0.0,
+                "estado_final": "EN_PROCESO",
+                "modelo_solicitado": None,
+                "modelo_utilizado": None,
+            },
             "steps": {},
+            "error": None,
         }
 
     def _record_event(self, step_name: str, payload: Dict[str, Any]) -> None:
@@ -49,7 +66,8 @@ class GenerationTracer:
         tipo_instrumento: Optional[str] = None,
         contexto_adicional: Optional[Dict[str, Any]] = None,
     ) -> None:
-        """Paso 1: Solicitud recibida y parámetros iniciales."""
+        """Paso 1: Solicitud recibida y parámetros iniciales completos."""
+        self.trace_data["metadata"]["modelo_solicitado"] = modelo
         payload = {
             "modelo": modelo,
             "instrucciones": instrucciones,
@@ -64,9 +82,9 @@ class GenerationTracer:
         logger.info(DIVIDER_MAIN)
         logger.info(f"[SMARTEVAL TRACE] PASO 1: SOLICITUD DE GENERACIÓN RECIBIDA ({self.tipo_generacion})")
         logger.info(f"  • ID Evaluación: {self.eval_id} | Request ID: {self.request_id}")
-        logger.info(f"  • Modelo Target: {modelo}")
+        logger.info(f"  • Modelo Solicitado: {modelo}")
         if self.tipo_generacion == "EVALUACION":
-            logger.info(f"  • Preguntas: {num_preguntas} | Modalidad: {modalidad or 'MIXTA'}")
+            logger.info(f"  • Tipo: {tipo_evaluacion or 'PRUEBA'} | Preguntas: {num_preguntas or 'Dinámicas'} | Modalidad: {modalidad or 'MIXTA'}")
         elif self.tipo_generacion == "INSTRUMENTO":
             logger.info(f"  • Tipo Instrumento: {tipo_instrumento or 'RUBRICA'}")
         if instrucciones:
@@ -82,7 +100,7 @@ class GenerationTracer:
         lambda_param: float = 0.65,
         no_context_fallback: bool = False,
     ) -> None:
-        """Paso 2: Búsqueda vectorial y selección MMR."""
+        """Paso 2: Búsqueda vectorial y selección MMR con almacenamiento íntegro."""
         payload = {
             "query": query,
             "embedding_dim": embedding_dim,
@@ -90,7 +108,7 @@ class GenerationTracer:
             "seleccionados_mmr": len(selected_chunks),
             "lambda_mmr": lambda_param,
             "no_context_fallback": no_context_fallback,
-            "chunks": selected_chunks,
+            "chunks": selected_chunks,  # Texto íntegro preservado
         }
         self._record_event("2_recuperacion_rag", payload)
 
@@ -110,19 +128,43 @@ class GenerationTracer:
                 logger.info(f"    [{idx}] Score: {score} | {doc_name} (Chunk {chunk_idx}): \"{preview}...\"")
         logger.info(DIVIDER_SUB)
 
+    def log_base_document(
+        self,
+        nombre: str,
+        fuente: str,
+        archivo_id: Optional[str] = None,
+        contenido_texto: str = "",
+        resumen_preguntas: str = "",
+    ) -> None:
+        """Paso 2 (Alternativo para Instrumentos): Resolución del documento base."""
+        payload = {
+            "nombre_documento": nombre,
+            "fuente_resolucion": fuente,
+            "archivo_id": archivo_id,
+            "longitud_texto": len(contenido_texto),
+            "contenido_completo": contenido_texto,
+            "resumen_preguntas": resumen_preguntas,
+        }
+        self._record_event("2_documento_base_resuelto", payload)
+
+        logger.info(f"[SMARTEVAL TRACE] PASO 2: DOCUMENTO BASE RESUELTO PARA INSTRUMENTO")
+        logger.info(f"  • Documento: {nombre} ({fuente})")
+        logger.info(f"  • Longitud de texto extraído: {len(contenido_texto)} caracteres")
+        logger.info(DIVIDER_SUB)
+
     def log_prompt_assembled(
         self,
         system_prompt: str,
         user_prompt: str,
         schema_name: str,
     ) -> None:
-        """Paso 3: Ensamblado del prompt y especificación de esquema."""
+        """Paso 3: Ensamblado de prompts con almacenamiento del texto 100% íntegro."""
         payload = {
             "schema_name": schema_name,
             "system_prompt_length": len(system_prompt),
             "user_prompt_length": len(user_prompt),
-            "system_prompt_preview": system_prompt[:300],
-            "user_prompt_preview": user_prompt[:300],
+            "system_prompt": system_prompt,  # Texto COMPLETO
+            "user_prompt": user_prompt,      # Texto COMPLETO
         }
         self._record_event("3_prompt_ensamblado", payload)
 
@@ -141,6 +183,7 @@ class GenerationTracer:
         total_tokens: int = 0,
     ) -> None:
         """Paso 4: Invocación a OpenRouter y métricas."""
+        self.trace_data["metadata"]["modelo_utilizado"] = modelo
         payload = {
             "modelo": modelo,
             "latencia_segundos": latency_sec,
@@ -159,15 +202,14 @@ class GenerationTracer:
         logger.info(DIVIDER_SUB)
 
     def log_raw_response(self, raw_text: str) -> None:
-        """Paso 5: Contenido en bruto retornado por el LLM."""
-        clean_preview = raw_text.replace("\n", " ")[:200]
+        """Paso 5: Contenido en bruto sin truncar devuelto por el LLM."""
         payload = {
             "length": len(raw_text),
-            "preview": clean_preview,
-            "raw_text": raw_text,
+            "raw_text": raw_text,  # Texto COMPLETO sin truncar
         }
         self._record_event("5_respuesta_raw", payload)
 
+        clean_preview = raw_text.replace("\n", " ")[:200]
         logger.info(f"[SMARTEVAL TRACE] PASO 5: RESPUESTA RAW DEL LLM (Longitud: {len(raw_text)} chars)")
         logger.info(f"  • Vista preliminar: \"{clean_preview}...\"")
         logger.info(DIVIDER_SUB)
@@ -180,8 +222,9 @@ class GenerationTracer:
         errors: Optional[List[str]] = None,
         reintentos: int = 0,
         puntaje_total: Optional[Union[str, float]] = None,
+        sanitized_summary: Optional[Dict[str, Any]] = None,
     ) -> None:
-        """Paso 6: Validación Pydantic y sanitización."""
+        """Paso 6: Validación Pydantic y sanitización con detalle de bloques."""
         payload = {
             "is_valid": is_valid,
             "num_bloques": num_blocks,
@@ -189,6 +232,7 @@ class GenerationTracer:
             "reintentos": reintentos,
             "errores": errors or [],
             "puntaje_total": str(puntaje_total) if puntaje_total is not None else None,
+            "sanitized_summary": sanitized_summary or {},
         }
         self._record_event("6_validacion_pydantic", payload)
 
@@ -203,6 +247,296 @@ class GenerationTracer:
             logger.warning(f"  • Errores detectados: {errors}")
         logger.info(DIVIDER_MAIN)
 
+    def log_error(
+        self,
+        error_type: str,
+        message: str,
+        status_code: int = 500,
+        exc: Optional[Exception] = None,
+    ) -> None:
+        """Registra un fallo en el ciclo de vida de la petición con stack trace."""
+        tb_str = traceback.format_exc() if exc else ""
+        error_payload = {
+            "error_type": error_type,
+            "message": message,
+            "status_code": status_code,
+            "traceback": tb_str,
+            "timestamp": datetime.now().isoformat(),
+        }
+        self.trace_data["error"] = error_payload
+        self._record_event("error_generacion", error_payload)
+
+        logger.error(DIVIDER_MAIN)
+        logger.error(f"[SMARTEVAL TRACE] ❌ ERROR EN GENERACIÓN ({self.tipo_generacion})")
+        logger.error(f"  • Tipo: {error_type} | Código HTTP: {status_code}")
+        logger.error(f"  • Mensaje: {message}")
+        if tb_str:
+            logger.error(f"  • Traceback:\n{tb_str}")
+        logger.error(DIVIDER_MAIN)
+
+    def save_trace_to_disk(
+        self,
+        status: str = "EXITOSO",
+        error_detail: Optional[str] = None,
+        output_dir: Optional[str] = None,
+    ) -> Dict[str, str]:
+        """
+        Guarda la traza completa e íntegra en disco en formatos JSON y Markdown.
+        Siempre se ejecuta, incluso ante excepciones.
+        """
+        now = datetime.now()
+        self.trace_data["metadata"]["timestamp_fin"] = now.isoformat()
+        total_time = round(time.time() - self.start_time, 3)
+        self.trace_data["metadata"]["tiempo_total_segundos"] = total_time
+        self.trace_data["metadata"]["estado_final"] = status
+
+        if error_detail and not self.trace_data.get("error"):
+            self.trace_data["error"] = {"message": error_detail}
+
+        # Determinar directorio de destino (agrupado por fecha: YYYY-MM-DD)
+        date_folder = now.strftime("%Y-%m-%d")
+        base_dir = Path(output_dir or settings.LOGS_GENERATIONS_DIR)
+        target_dir = base_dir / date_folder if not output_dir else base_dir
+
+        try:
+            target_dir.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            # Fallback en directorio temporal local si falla la ruta configurada
+            fallback_dir = Path(os.getcwd()) / "logs" / "generations" / date_folder
+            fallback_dir.mkdir(parents=True, exist_ok=True)
+            target_dir = fallback_dir
+            logger.warning(f"No se pudo crear {base_dir}, usando fallback: {target_dir} ({e})")
+
+        time_slug = now.strftime("%H%M%S")
+        err_suffix = "_ERROR" if (status == "ERROR" or self.trace_data.get("error")) else ""
+        prefix = f"{time_slug}_{self.tipo_generacion}_{self.request_id}{err_suffix}"
+        json_path = target_dir / f"{prefix}.json"
+        md_path = target_dir / f"{prefix}.md"
+
+        # 1. Guardar JSON completo
+        try:
+            with open(json_path, "w", encoding="utf-8") as f:
+                json.dump(self.trace_data, f, ensure_ascii=False, indent=2)
+        except Exception as e_json:
+            logger.error(f"Error al escribir traza JSON en {json_path}: {e_json}")
+
+        # 2. Generar y guardar reporte en Markdown legible para humanos
+        try:
+            md_content = self._build_markdown_report(total_time, status)
+            with open(md_path, "w", encoding="utf-8") as f:
+                f.write(md_content)
+        except Exception as e_md:
+            logger.error(f"Error al escribir traza Markdown en {md_path}: {e_md}")
+
+        logger.info(f"[SMARTEVAL TRACE] 📄 Traza guardada en: {md_path}")
+
+        return {
+            "json_path": str(json_path),
+            "md_path": str(md_path),
+        }
+
+    def _build_markdown_report(self, total_time: float, status: str) -> str:
+        """Construye un informe en Markdown estructurado, legible y completo."""
+        meta = self.trace_data.get("metadata", {})
+        steps = self.trace_data.get("steps", {})
+        err = self.trace_data.get("error")
+
+        status_emoji = "🟢 EXITOSO" if status == "EXITOSO" else "🔴 ERROR"
+
+        lines = [
+            f"# 📋 Bitácora de Generación IA: {self.tipo_generacion}",
+            "",
+            f"**Estado:** {status_emoji}  ",
+            f"**Fecha y Hora:** {meta.get('timestamp_inicio')}  ",
+            f"**Request ID:** `{self.request_id}`  ",
+            f"**ID Evaluación:** `{self.eval_id}`  ",
+            f"**Modelo Solicitado:** `{meta.get('modelo_solicitado') or 'N/A'}`  ",
+            f"**Modelo Utilizado:** `{meta.get('modelo_utilizado') or 'N/A'}`  ",
+            f"**Duración Total:** `{total_time} segundos`  ",
+            "",
+            "---",
+            "",
+        ]
+
+        # Alerta de Error si aplica
+        if err:
+            lines.extend([
+                "> [!CAUTION]",
+                f"> **Error:** {err.get('error_type', 'Excepción')} - {err.get('message', 'Error desconocido')}",
+                "",
+            ])
+            if err.get("traceback"):
+                lines.extend([
+                    "```text",
+                    err.get("traceback", "").strip(),
+                    "```",
+                    "",
+                ])
+
+        # Paso 1: Solicitud
+        p1 = steps.get("1_solicitud_recibida", {})
+        lines.extend([
+            "## 1. Solicitud y Requisitos del Docente",
+            f"- **Tipo Generación:** `{self.tipo_generacion}`",
+            f"- **Modelo Seleccionado:** `{p1.get('modelo')}`",
+        ])
+        if p1.get("tipo_evaluacion"):
+            lines.append(f"- **Tipo Específico:** `{p1.get('tipo_evaluacion')}`")
+        if p1.get("tipo_instrumento"):
+            lines.append(f"- **Tipo Instrumento:** `{p1.get('tipo_instrumento')}`")
+        if p1.get("num_preguntas"):
+            lines.append(f"- **Preguntas Solicitadas:** `{p1.get('num_preguntas')}`")
+        if p1.get("modalidad"):
+            lines.append(f"- **Modalidad Preferida:** `{p1.get('modalidad')}`")
+
+        lines.extend([
+            "",
+            "### Instrucciones Pedagógicas Recibidas (Prompt Libre)",
+            "> " + (p1.get("instrucciones") or "*(Sin instrucciones específicas)*").replace("\n", "\n> "),
+            "",
+        ])
+
+        ctx_add = p1.get("contexto_adicional", {})
+        if ctx_add:
+            lines.extend([
+                "### Metadatos del Curso / Evaluación",
+                "```json",
+                json.dumps(ctx_add, ensure_ascii=False, indent=2),
+                "```",
+                "",
+            ])
+
+        lines.append("---")
+        lines.append("")
+
+        # Paso 2: Contexto RAG o Documento Base
+        p2_rag = steps.get("2_recuperacion_rag")
+        p2_base = steps.get("2_documento_base_resuelto")
+
+        if p2_rag:
+            chunks = p2_rag.get("chunks", [])
+            lines.extend([
+                "## 2. Contexto Documental Recuperado (RAG)",
+                f"- **Consulta Vectorial (Query):** \"{p2_rag.get('query')}\"",
+                f"- **Dimensión Embedding:** `{p2_rag.get('embedding_dim')}d`",
+                f"- **Candidatos Totales (pgvector):** `{p2_rag.get('candidatos_recuperados')}`",
+                f"- **Chunks Seleccionados (MMR λ={p2_rag.get('lambda_mmr', 0.65)}):** `{len(chunks)}`",
+                "",
+            ])
+            if p2_rag.get("no_context_fallback"):
+                lines.extend([
+                    "> [!WARNING]",
+                    "> No se encontraron documentos de contexto indexados para esta evaluación. Se procedió con modo Zero-Shot.",
+                    "",
+                ])
+            else:
+                for idx, c in enumerate(chunks, 1):
+                    doc_nombre = c.get("nombre_archivo", "Archivo")
+                    score = round(c.get("similarity", 0.0), 4)
+                    chunk_idx = c.get("chunk_idx", "?")
+                    lines.extend([
+                        f"### Fuente #{idx}: {doc_nombre} (Chunk {chunk_idx}) — Similitud: {score}",
+                        "```markdown",
+                        c.get("content", "").strip(),
+                        "```",
+                        "",
+                    ])
+
+        elif p2_base:
+            lines.extend([
+                "## 2. Documento de Evaluación Base (In-Context)",
+                f"- **Documento:** `{p2_base.get('nombre_documento')}`",
+                f"- **Fuente de Resolución:** `{p2_base.get('fuente_resolucion')}`",
+                f"- **Longitud de Contenido:** `{p2_base.get('longitud_texto')} caracteres`",
+                "",
+                "### Preguntas y Contenido Extraído",
+                "```markdown",
+                (p2_base.get("resumen_preguntas") or p2_base.get("contenido_completo") or "*(Vacío)*").strip(),
+                "```",
+                "",
+            ])
+
+        lines.append("---")
+        lines.append("")
+
+        # Paso 3: Prompts Ensamblados
+        p3 = steps.get("3_prompt_ensamblado", {})
+        if p3:
+            lines.extend([
+                "## 3. Prompts Ensamblados para el Modelo",
+                f"- **Esquema Pydantic:** `{p3.get('schema_name')}`",
+                f"- **Longitud System Prompt:** `{p3.get('system_prompt_length')} caracteres`",
+                f"- **Longitud User Prompt:** `{p3.get('user_prompt_length')} caracteres`",
+                "",
+                "### System Prompt Completo",
+                "```text",
+                p3.get("system_prompt", "*(No disponible)*").strip(),
+                "```",
+                "",
+                "### User Prompt Completo",
+                "```text",
+                p3.get("user_prompt", "*(No disponible)*").strip(),
+                "```",
+                "",
+                "---",
+                "",
+            ])
+
+        # Paso 4: Invocación LLM
+        p4 = steps.get("4_invocacion_llm", {})
+        if p4:
+            lines.extend([
+                "## 4. Métricas de Ejecución LLM (OpenRouter)",
+                f"- **Modelo Ejecutado:** `{p4.get('modelo')}`",
+                f"- **Tiempo de Inferencia:** `{p4.get('latencia_segundos')} segundos`",
+                f"- **Tokens de Prompt:** `{p4.get('prompt_tokens')}`",
+                f"- **Tokens de Respuesta:** `{p4.get('completion_tokens')}`",
+                f"- **Tokens Totales:** `{p4.get('total_tokens')}`",
+                "",
+                "---",
+                "",
+            ])
+
+        # Paso 5: Respuesta Raw del LLM
+        p5 = steps.get("5_respuesta_raw", {})
+        if p5:
+            lines.extend([
+                "## 5. Respuesta Raw del Modelo (Sin Sanitizar)",
+                f"- **Longitud:** `{p5.get('length')} caracteres`",
+                "",
+                "```json",
+                p5.get("raw_text", "*(Vacía)*").strip(),
+                "```",
+                "",
+                "---",
+                "",
+            ])
+
+        # Paso 6: Validación y Autocorrección
+        p6 = steps.get("6_validacion_pydantic", {})
+        if p6:
+            v_status = "✅ Válida" if p6.get("is_valid") else "❌ No superó validación"
+            lines.extend([
+                "## 6. Validación Pydantic y Sanitización",
+                f"- **Resultado:** {v_status}",
+                f"- **Total Bloques Reconocidos:** `{p6.get('num_bloques')}`",
+                f"- **Tipos de Bloque:** `{', '.join(p6.get('tipos_bloque', []))}`",
+                f"- **Reintentos de Sanitización:** `{p6.get('reintentos', 0)}`",
+            ])
+            if p6.get("puntaje_total"):
+                lines.append(f"- **Puntaje Total Calculado:** `{p6.get('puntaje_total')}`")
+            if p6.get("errores"):
+                lines.extend([
+                    "",
+                    "### Errores Detectados Durante la Validación",
+                    "```json",
+                    json.dumps(p6.get("errores"), ensure_ascii=False, indent=2),
+                    "```",
+                ])
+            lines.extend(["", "---", ""])
+
+        return "\n".join(lines)
+
     def get_summary(self) -> Dict[str, Any]:
         """Retorna un diccionario serializable con toda la traza de la petición."""
         total_time = round(time.time() - self.start_time, 3)
@@ -213,4 +547,5 @@ class GenerationTracer:
             "tiempo_total_segundos": total_time,
             "steps": self.trace_data["steps"],
             "event_count": len(self.events),
+            "metadata": self.trace_data.get("metadata", {}),
         }

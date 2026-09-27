@@ -11,15 +11,22 @@ export interface GenerateEvaluationDTO {
     modalidad_preferida?: 'MIXTA' | 'DESARROLLO' | 'SELECCION_MULTIPLE' | 'SUB_INCISOS';
     modelo_override?: string;
     contexto_adicional?: Record<string, any>;
+    job_id?: string;
+    ref_gestor?: string;
+    nombre_docente?: string;
 }
 
 export interface GenerateInstrumentDTO {
     ref_evaluacion: string;
     tipo_instrumento: TipoInstrumentoGenerativo;
     prueba_json: Record<string, any>;
+    ref_archivo_base?: string;
     instrucciones?: string;
     modelo_override?: string;
     contexto_adicional?: Record<string, any>;
+    job_id?: string;
+    ref_gestor?: string;
+    nombre_docente?: string;
 }
 
 export interface GenerateResponseDTO {
@@ -40,6 +47,8 @@ export interface GenerateResponseDTO {
         content: string;
     }>;
     traza?: Record<string, any>;
+    archivo_id?: string;
+    nombre_archivo?: string;
 }
 
 export class AiService {

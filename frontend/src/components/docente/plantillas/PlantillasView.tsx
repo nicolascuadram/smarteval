@@ -1,4 +1,5 @@
 import React from 'react';
+import { navigate } from 'astro:transitions/client';
 import {
     FileTextIcon,
     TableIcon,
@@ -57,7 +58,7 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
     ];
 
     const handleSelectPlantilla = (tipo: string) => {
-        window.location.href = `${basePath}?tipo=${tipo}`;
+        navigate(`${basePath}?tipo=${tipo}`);
     };
 
     return (

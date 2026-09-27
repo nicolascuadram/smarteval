@@ -6,10 +6,13 @@ from pydantic import BaseModel, Field
 
 from schemas.template_schemas import DocumentoPlantillaJSON, get_dynamic_json_schema
 from services.config_service import config_service
+from services.document_resolver import document_resolver
 from services.generation_service import generation_service
 from services.prompt_service import prompt_service
 from services.retrieval_service import retrieval_service
 from services.trace_service import GenerationTracer
+from services.template_persistence_service import template_persistence_service
+from services.generation_tracker import generation_tracker
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +40,15 @@ class GenerateEvaluationRequest(BaseModel):
     contexto_adicional: Optional[Dict[str, Any]] = Field(
         default_factory=dict, description="Metadatos institucionales (asignatura, docente, código, etc.)"
     )
+    job_id: Optional[str] = Field(
+        default=None, description="Identificador único del trabajo generado por el frontend para tracking"
+    )
+    ref_gestor: Optional[UUID] = Field(
+        default=None, description="UUID del docente autenticado que solicita la generación"
+    )
+    nombre_docente: Optional[str] = Field(
+        default=None, description="Nombre completo del docente para membrete institucional"
+    )
 
 
 class GenerateInstrumentRequest(BaseModel):
@@ -47,6 +59,9 @@ class GenerateInstrumentRequest(BaseModel):
     prueba_json: Dict[str, Any] = Field(
         ..., description="Estructura JSON completa o bloques de la prueba sobre la cual se genera el instrumento"
     )
+    ref_archivo_base: Optional[UUID] = Field(
+        default=None, description="UUID del archivo de evaluación base si proviene de un archivo subido (PDF, Word)"
+    )
     instrucciones: Optional[str] = Field(
         default="", description="Instrucciones o requerimientos específicos del docente para el instrumento"
     )
@@ -55,6 +70,15 @@ class GenerateInstrumentRequest(BaseModel):
     )
     contexto_adicional: Optional[Dict[str, Any]] = Field(
         default_factory=dict, description="Metadatos complementarios"
+    )
+    job_id: Optional[str] = Field(
+        default=None, description="Identificador único del trabajo generado por el frontend para tracking"
+    )
+    ref_gestor: Optional[UUID] = Field(
+        default=None, description="UUID del docente autenticado que solicita la generación"
+    )
+    nombre_docente: Optional[str] = Field(
+        default=None, description="Nombre completo del docente para membrete institucional"
     )
 
 
@@ -66,6 +90,8 @@ class GenerateResponse(BaseModel):
     tokens: Dict[str, int]
     chunks_utilizados: List[Dict[str, Any]] = Field(default_factory=list)
     traza: Dict[str, Any] = Field(default_factory=dict, description="Registro cronológico paso a paso de la petición")
+    archivo_id: Optional[str] = Field(default=None, description="ID del archivo generado y persistido en tabla_archivo")
+    nombre_archivo: Optional[str] = Field(default=None, description="Nombre final del archivo persistido")
 
 
 # =========================================================================
@@ -85,6 +111,9 @@ class GenerateResponse(BaseModel):
 async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> GenerateResponse:
     eval_id_str = str(payload.ref_evaluacion)
     modelo = payload.modelo_override or config_service.get_default_llm_model()
+
+    if payload.job_id:
+        generation_tracker.register_job(payload.job_id, eval_id_str, "EVALUACION")
 
     tracer = GenerationTracer(eval_id=eval_id_str, tipo_generacion="EVALUACION")
 
@@ -131,6 +160,25 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
             contexto_adicional=payload.contexto_adicional,
         )
 
+        # Paso 7: Persistencia garantizada en base de datos y Storage desde el servidor
+        persisted_file = template_persistence_service.persist_generated_template(
+            eval_id=eval_id_str,
+            doc=doc,
+            tipo_documento="DOCUMENTO",
+            ref_gestor=str(payload.ref_gestor) if payload.ref_gestor else None,
+            nombre_docente=payload.nombre_docente,
+        )
+
+        # Guardar traza íntegra exitosa en disco (JSON y Markdown)
+        tracer.save_trace_to_disk(status="EXITOSO")
+
+        if payload.job_id:
+            generation_tracker.complete_job(
+                job_id=payload.job_id,
+                archivo_id=persisted_file["id"],
+                nombre_archivo=persisted_file["nombre"],
+            )
+
         return GenerateResponse(
             success=True,
             data=doc,
@@ -139,10 +187,16 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
             tokens=metrics["tokens"],
             chunks_utilizados=chunks,
             traza=tracer.get_summary(),
+            archivo_id=persisted_file["id"],
+            nombre_archivo=persisted_file["nombre"],
         )
 
     except Exception as e:
         logger.error(f"Error en generación de evaluación: {e}", exc_info=True)
+        if payload.job_id:
+            generation_tracker.fail_job(payload.job_id, str(e))
+        tracer.log_error(type(e).__name__, str(e), status_code=500, exc=e)
+        tracer.save_trace_to_disk(status="ERROR", error_detail=str(e))
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Fallo en motor generativo de evaluación: {str(e)}",
@@ -155,7 +209,7 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
     status_code=status.HTTP_200_OK,
     summary="Generar instrumento de evaluación In-Context (HU10)",
     description=(
-        "Analiza las preguntas y contenido de una prueba ya existente y genera directamente una "
+        "Analiza las preguntas y contenido de una prueba ya existente (plantilla o archivo subido) y genera directamente una "
         "Rúbrica analítica (con 5 niveles graduados y ponderación al 100%) o una Lista de Cotejo "
         "sin latencia ni costo de vectorización RAG."
     ),
@@ -163,6 +217,9 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
 async def generate_instrument_endpoint(payload: GenerateInstrumentRequest) -> GenerateResponse:
     eval_id_str = str(payload.ref_evaluacion)
     modelo = payload.modelo_override or config_service.get_default_llm_model()
+
+    if payload.job_id:
+        generation_tracker.register_job(payload.job_id, eval_id_str, "INSTRUMENTO")
 
     tracer = GenerationTracer(eval_id=eval_id_str, tipo_generacion="INSTRUMENTO")
 
@@ -175,6 +232,21 @@ async def generate_instrument_endpoint(payload: GenerateInstrumentRequest) -> Ge
     )
 
     try:
+        # Paso 2: Resolución del documento base (Plantilla estructurada o Archivo Subido)
+        ref_archivo_base_str = str(payload.ref_archivo_base) if payload.ref_archivo_base else None
+        base_doc_info = await document_resolver.resolve_base_document(
+            ref_evaluacion=eval_id_str,
+            prueba_json=payload.prueba_json,
+            ref_archivo_base=ref_archivo_base_str,
+        )
+        tracer.log_base_document(
+            nombre=base_doc_info["nombre_documento"],
+            fuente=base_doc_info["fuente"],
+            archivo_id=ref_archivo_base_str,
+            contenido_texto=base_doc_info["contenido_texto"],
+            resumen_preguntas=base_doc_info["resumen_preguntas"],
+        )
+
         # Paso 3: Generación dinámica del esquema y ensamblado del prompt In-Context
         dynamic_schema = get_dynamic_json_schema(payload.tipo_instrumento)
         system_prompt, user_prompt = prompt_service.build_instrument_prompt(
@@ -183,6 +255,7 @@ async def generate_instrument_endpoint(payload: GenerateInstrumentRequest) -> Ge
             instrucciones=payload.instrucciones or "",
             contexto_adicional=payload.contexto_adicional,
             dynamic_schema=dynamic_schema,
+            resumen_preguntas=base_doc_info["resumen_preguntas"],
         )
         schema_name = "DocumentoRubricaJSON" if payload.tipo_instrumento == "RUBRICA" else "DocumentoPautaCotejoJSON"
         tracer.log_prompt_assembled(system_prompt, user_prompt, schema_name)
@@ -197,6 +270,25 @@ async def generate_instrument_endpoint(payload: GenerateInstrumentRequest) -> Ge
             contexto_adicional=payload.contexto_adicional,
         )
 
+        # Paso 7: Persistencia garantizada en base de datos y Storage desde el servidor
+        persisted_file = template_persistence_service.persist_generated_template(
+            eval_id=eval_id_str,
+            doc=doc,
+            tipo_documento="INSTRUMENTO",
+            ref_gestor=str(payload.ref_gestor) if payload.ref_gestor else None,
+            nombre_docente=payload.nombre_docente,
+        )
+
+        # Guardar traza íntegra exitosa en disco (JSON y Markdown)
+        tracer.save_trace_to_disk(status="EXITOSO")
+
+        if payload.job_id:
+            generation_tracker.complete_job(
+                job_id=payload.job_id,
+                archivo_id=persisted_file["id"],
+                nombre_archivo=persisted_file["nombre"],
+            )
+
         return GenerateResponse(
             success=True,
             data=doc,
@@ -205,11 +297,34 @@ async def generate_instrument_endpoint(payload: GenerateInstrumentRequest) -> Ge
             tokens=metrics["tokens"],
             chunks_utilizados=[],
             traza=tracer.get_summary(),
+            archivo_id=persisted_file["id"],
+            nombre_archivo=persisted_file["nombre"],
         )
 
     except Exception as e:
         logger.error(f"Error en generación de instrumento: {e}", exc_info=True)
+        if payload.job_id:
+            generation_tracker.fail_job(payload.job_id, str(e))
+        tracer.log_error(type(e).__name__, str(e), status_code=500, exc=e)
+        tracer.save_trace_to_disk(status="ERROR", error_detail=str(e))
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Fallo en motor generativo de instrumento: {str(e)}",
         )
+
+
+@router.get(
+    "/status/{job_id}",
+    summary="Consultar estado de un trabajo de generación en segundo plano",
+    description="Permite al cliente reconectarse o chequear el estado si recargó o abandonó la página.",
+)
+async def get_generation_status(job_id: str):
+    job = generation_tracker.get_job(job_id)
+    if job:
+        return job
+
+    return {
+        "job_id": job_id,
+        "status": "NOT_FOUND",
+        "message": f"No se encontró registro del trabajo '{job_id}' en memoria activa.",
+    }

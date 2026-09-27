@@ -208,3 +208,71 @@ def test_get_dynamic_json_schema():
 
     schema_cotejo = get_dynamic_json_schema("PAUTA_COTEJO")
     assert schema_cotejo["type"] == "object"
+
+
+def test_sub_inciso_and_item_pregunta_alias_auto_healing():
+    # Caso idéntico al del log donde el LLM generó 'texto' en sub_incisos en lugar de 'enunciado'
+    data = {
+        "version": 1,
+        "tipo_plantilla": "PRUEBA",
+        "titulo_documento": "Prueba 1",
+        "configuracion_global": {},
+        "bloques": [
+            {
+                "id": "b_1",
+                "tipo": "ITEM_PREGUNTA",
+                "salto_pagina_antes": False,
+                "contenido": {
+                    "numero": 1,
+                    "pregunta": "¿Explique el funcionamiento de los árboles AVL?",
+                    "puntaje": "3.0",
+                    "sub_incisos": [
+                        {"letra": "a", "texto": "Explique el peor caso de búsqueda.", "id": "b_sub1"},
+                        {"letra": "b", "texto": "Realice un diagrama de rotación doble.", "id": "b_sub2"},
+                    ],
+                    "opciones_alternativas": [
+                        {"letra": "A", "enunciado": "Opción balanceada", "id": "b_alt1"},
+                    ],
+                },
+            }
+        ],
+    }
+
+    doc = DocumentoPruebaJSON.model_validate(data)
+    pregunta = doc.bloques[0]
+    assert pregunta.contenido.enunciado == "¿Explique el funcionamiento de los árboles AVL?"
+    assert pregunta.contenido.numero == "1"
+    assert len(pregunta.contenido.sub_incisos) == 2
+    assert pregunta.contenido.sub_incisos[0].enunciado == "Explique el peor caso de búsqueda."
+    assert pregunta.contenido.sub_incisos[1].enunciado == "Realice un diagrama de rotación doble."
+    assert pregunta.contenido.opciones_alternativas[0].texto == "Opción balanceada"
+
+
+def test_configuracion_global_case_insensitivity():
+    # Caso donde el LLM genera 'normal', 'compacto', 'letter', 'a4', 'superior_derecha' en minúsculas
+    data = {
+        "version": 1,
+        "tipo_plantilla": "PRUEBA",
+        "titulo_documento": "Prueba de Normalización",
+        "configuracion_global": {
+            "margenes": "normal",
+            "tamano_hoja": "letter",
+            "tamano_fuente_base": "12",
+            "posicion_qr": "superior_derecha",
+        },
+        "bloques": [],
+    }
+
+    doc = DocumentoPruebaJSON.model_validate(data)
+    assert doc.configuracion_global.margenes == "NORMAL"
+    assert doc.configuracion_global.tamano_hoja == "LETTER"
+    assert doc.configuracion_global.tamano_fuente_base == 12
+    assert doc.configuracion_global.posicion_qr == "TOP_RIGHT"
+
+    # Probar también compacto y a4
+    data["configuracion_global"]["margenes"] = "compacto"
+    data["configuracion_global"]["tamano_hoja"] = "a4"
+    doc2 = DocumentoPruebaJSON.model_validate(data)
+    assert doc2.configuracion_global.margenes == "COMPACTO"
+    assert doc2.configuracion_global.tamano_hoja == "A4"
+

@@ -75,22 +75,20 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                     <button
                         type="button"
                         onClick={() => onViewModeChange('EDITOR')}
-                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                            viewMode === 'EDITOR'
+                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'EDITOR'
                                 ? 'bg-white text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
-                        }`}
+                            }`}
                     >
                         Editor
                     </button>
                     <button
                         type="button"
                         onClick={() => onViewModeChange('SPLIT')}
-                        className={`hidden sm:flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                            viewMode === 'SPLIT'
+                        className={`hidden sm:flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'SPLIT'
                                 ? 'bg-white text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
-                        }`}
+                            }`}
                     >
                         <SplitIcon size={14} />
                         <span>Dividido</span>
@@ -98,11 +96,10 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                     <button
                         type="button"
                         onClick={() => onViewModeChange('PREVIEW')}
-                        className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                            viewMode === 'PREVIEW'
+                        className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'PREVIEW'
                                 ? 'bg-white text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
-                        }`}
+                            }`}
                     >
                         <EyeIcon size={14} />
                         <span>Vista Previa</span>
@@ -125,20 +122,6 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                         <CheckIcon size={14} className="text-emerald-500" />
                         Guardado
                     </span>
-                )}
-
-                {/* Botón Generar Instrumento con IA (Flujo encadenado) */}
-                {isEvaluationDoc && onGenerateInstrument && (
-                    <button
-                        type="button"
-                        onClick={onGenerateInstrument}
-                        disabled={isInitialSaving}
-                        title="Crear rúbrica analítica o pauta de cotejo con IA a partir de esta evaluación"
-                        className="btn btn-sm inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/80 px-3 py-1.5 rounded-xl font-bold text-xs transition-colors cursor-pointer shadow-2xs"
-                    >
-                        <SparklesIcon size={14} className="text-indigo-600" />
-                        <span className="hidden sm:inline">Generar Instrumento IA</span>
-                    </button>
                 )}
 
                 {/* Botón Descargar borrador */}

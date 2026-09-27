@@ -253,10 +253,25 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         }
 
         if (file.estado_indexacion === 'SUCCESS') {
+            const hasZeroChunks = typeof file.chunks_count === 'number' && file.chunks_count === 0;
+            if (hasZeroChunks) {
+                return (
+                    <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
+                        title="El documento fue procesado pero no se detectó texto indexable (posible PDF escaneado o vacío)."
+                    >
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                        Sin texto (0)
+                    </span>
+                );
+            }
             return (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                <span
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                    title={typeof file.chunks_count === 'number' ? `${file.chunks_count} fragmentos vectorizados disponibles para IA` : 'Indexado para IA'}
+                >
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    Indexado
+                    Indexado{typeof file.chunks_count === 'number' && file.chunks_count > 0 ? ` (${file.chunks_count})` : ''}
                 </span>
             );
         }
@@ -266,7 +281,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 <div className="inline-flex items-center gap-1.5">
                     <span
                         className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-error/10 text-error border border-error/20"
-                        title="Hubo un error al procesar este archivo. Puedes reintentar."
+                        title="Error en extracción o vectorización (posible PDF escaneado sin texto o conexión interrumpida). Pulsa el botón para reintentar."
                     >
                         <span className="w-1.5 h-1.5 rounded-full bg-error" />
                         Fallido

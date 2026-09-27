@@ -1,4 +1,5 @@
 import React from 'react';
+import { navigate } from 'astro:transitions/client';
 import {
     XIcon,
     PDFIcon,
@@ -28,7 +29,7 @@ export const NewFileChoiceModal: React.FC<NewFileChoiceModalProps> = ({
     const basePath = `/docente/curso/${courseId}/evaluacion/${evalId}/plantilla`;
 
     const handleSelectTemplate = (tipo: string) => {
-        window.location.href = `${basePath}?tipo=${tipo}`;
+        navigate(`${basePath}?tipo=${tipo}`);
     };
 
     return (
