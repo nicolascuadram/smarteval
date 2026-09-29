@@ -349,5 +349,23 @@ export const getLogoUrl = (url?: string) => {
     if (typeof window !== 'undefined' && window.location?.origin) {
         return `${window.location.origin}${path.startsWith('/') ? '' : '/'}${path}`;
     }
+    // Entorno Node.js (SSR en Astro): resolver como Data URI base64 para @react-pdf/renderer
+    if (typeof window === 'undefined' && typeof process !== 'undefined') {
+        try {
+            const fs = (globalThis as any).process?.getBuiltinModule ? (globalThis as any).process.getBuiltinModule('fs') : null;
+            const p = (globalThis as any).process?.getBuiltinModule ? (globalThis as any).process.getBuiltinModule('path') : null;
+            if (fs && p) {
+                const cleanRel = path.startsWith('/') ? path.slice(1) : path;
+                const fullPath = p.resolve(process.cwd(), 'public', cleanRel);
+                if (fs.existsSync(fullPath)) {
+                    const ext = p.extname(fullPath).slice(1) || 'png';
+                    const b64 = fs.readFileSync(fullPath).toString('base64');
+                    return `data:image/${ext};base64,${b64}`;
+                }
+            }
+        } catch {
+            // Fallback silencioso
+        }
+    }
     return path;
 };

@@ -99,10 +99,11 @@ export class AiGenerationManager {
                 let archivoId = res.archivo_id;
                 let nombreFinal = res.nombre_archivo || res.data.titulo_documento || `${params.tituloTipo} Generada con IA`;
 
-                // Si por alguna razón el backend no persistió el archivo, fallback a guardado en cliente
-                if (!archivoId) {
+                // Compilar el PDF real con @react-pdf/renderer y persistir en Supabase Storage
+                try {
                     const docJson = { ...res.data };
                     const savedFile = await TemplateService.saveTemplateDocument({
+                        archivoId: archivoId || undefined,
                         documentoJson: docJson,
                         ref_evaluacion: params.evalId,
                         ref_gestor: user.id,
@@ -112,6 +113,8 @@ export class AiGenerationManager {
                     });
                     archivoId = savedFile.id;
                     nombreFinal = savedFile.nombre;
+                } catch (compileErr) {
+                    console.error('[AiGenerationManager] Error al compilar PDF real en cliente:', compileErr);
                 }
 
                 updateAiGenerationProgress(jobId, 3, '¡Documento generado exitosamente!');
@@ -198,10 +201,11 @@ export class AiGenerationManager {
                 let archivoId = res.archivo_id;
                 let nombreFinal = res.nombre_archivo || res.data.titulo_documento || nombreInstrumento;
 
-                // Si por alguna razón el backend no persistió el archivo, fallback a guardado en cliente
-                if (!archivoId) {
+                // Compilar el PDF real con @react-pdf/renderer y persistir en Supabase Storage
+                try {
                     const docJson = { ...res.data };
                     const savedFile = await TemplateService.saveTemplateDocument({
+                        archivoId: archivoId || undefined,
                         documentoJson: docJson,
                         ref_evaluacion: params.evalId,
                         ref_gestor: user.id,
@@ -211,6 +215,8 @@ export class AiGenerationManager {
                     });
                     archivoId = savedFile.id;
                     nombreFinal = savedFile.nombre;
+                } catch (compileErr) {
+                    console.error('[AiGenerationManager] Error al compilar PDF real en cliente:', compileErr);
                 }
 
                 updateAiGenerationProgress(jobId, 3, '¡Instrumento generado exitosamente!');

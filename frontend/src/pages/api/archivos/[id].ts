@@ -111,9 +111,36 @@ export const GET: APIRoute = async ({ params, request }) => {
     }
 
     // 4. Si es un archivo físico en Supabase Storage, descargarlo en el servidor
-    const { data: fileBlob, error: storageError } = await supabase.storage
+    let { data: fileBlob, error: storageError } = await supabase.storage
         .from(BUCKET_NAME)
         .download(archivo.storage_path);
+
+    // Auto-recuperación y compilación on-demand:
+    // Si el archivo tiene datos_plantilla (generado por IA o plantilla) y el PDF en Storage
+    // no existe o es un placeholder vacío (< 1000 bytes):
+    if (archivo.datos_plantilla && (!fileBlob || (fileBlob && fileBlob.size < 1000))) {
+        try {
+            const { TemplateService } = await import('../../../services/TemplateService');
+            const compiledBlob = await TemplateService.compileToBlob(archivo.datos_plantilla);
+            const compiledBuffer = await compiledBlob.arrayBuffer();
+
+            // Actualizar Storage en segundo plano para que las siguientes descargas sean inmediatas
+            supabase.storage
+                .from(BUCKET_NAME)
+                .upload(archivo.storage_path, new Uint8Array(compiledBuffer), {
+                    contentType: 'application/pdf',
+                    upsert: true,
+                })
+                .catch((err: any) =>
+                    console.error('[API /api/archivos/[id]] Error al actualizar Storage con PDF compilado:', err)
+                );
+
+            fileBlob = compiledBlob;
+            storageError = null;
+        } catch (compileErr) {
+            console.error('[API /api/archivos/[id]] Error al compilar PDF on-demand:', compileErr);
+        }
+    }
 
     if (storageError || !fileBlob) {
         return new Response('Error al recuperar el archivo desde el almacenamiento seguro.', { status: 500 });
