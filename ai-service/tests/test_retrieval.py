@@ -154,3 +154,64 @@ async def test_retrieve_context_small_to_big_and_deduplication():
     assert "Redes de Computadores" in called_query
     assert "6" not in called_query
 
+
+@pytest.mark.asyncio
+async def test_retrieve_context_with_archivos_ids_filter():
+    service = RetrievalService()
+    tracer = GenerationTracer(eval_id="eval_filter", tipo_generacion="EVALUACION")
+
+    mock_supabase = MagicMock()
+    mock_supabase.rpc.return_value.execute.return_value.data = [
+        {
+            "id": "c_filtered",
+            "content": "Contenido archivo seleccionado",
+            "similarity": 0.95,
+            "metadata": {"nombre_archivo": "apunte.pdf", "chunk_idx": 0},
+        }
+    ]
+
+    selected_files = ["file-uuid-1", "file-uuid-2"]
+
+    with patch("services.retrieval_service.get_supabase_client", return_value=mock_supabase):
+        with patch("services.retrieval_service.embedding_service.generate_embeddings", new_callable=AsyncMock) as mock_emb:
+            mock_emb.return_value = [[0.1] * 1024]
+            chunks = await service.retrieve_context(
+                ref_evaluacion="eval_filter",
+                query="Algoritmos de ordenamiento",
+                top_k=3,
+                tracer=tracer,
+                archivos_ids=selected_files,
+            )
+
+    # Verifica que match_documents_hybrid fue llamado con archivos_filter
+    mock_supabase.rpc.assert_called_once()
+    rpc_name = mock_supabase.rpc.call_args[0][0]
+    rpc_params = mock_supabase.rpc.call_args[0][1]
+
+    assert rpc_name == "match_documents_hybrid"
+    assert rpc_params["archivos_filter"] == selected_files
+    assert len(chunks) == 1
+    assert chunks[0]["id"] == "c_filtered"
+
+
+@pytest.mark.asyncio
+async def test_retrieve_context_empty_archivos_ids_omits_search():
+    service = RetrievalService()
+    tracer = GenerationTracer(eval_id="eval_empty", tipo_generacion="EVALUACION")
+
+    mock_supabase = MagicMock()
+
+    # Si archivos_ids es una lista vacía, no debe llamar a Supabase ni a embeddings
+    with patch("services.retrieval_service.get_supabase_client", return_value=mock_supabase):
+        with patch("services.retrieval_service.embedding_service.generate_embeddings", new_callable=AsyncMock) as mock_emb:
+            chunks = await service.retrieve_context(
+                ref_evaluacion="eval_empty",
+                query="Algoritmos de ordenamiento",
+                archivos_ids=[],
+                tracer=tracer,
+            )
+
+    assert chunks == []
+    mock_supabase.rpc.assert_not_called()
+    mock_emb.assert_not_called()
+

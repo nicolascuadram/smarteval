@@ -103,12 +103,32 @@ class RetrievalService:
         tracer: Optional[GenerationTracer] = None,
         contexto_adicional: Optional[Dict[str, Any]] = None,
         tipo_evaluacion: str = "PRUEBA",
+        archivos_ids: Optional[List[str]] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Recupera los chunks conceptuales más relevantes, íntegros y diversos para una evaluación.
+        Recupera los chunks conceptuales más relevantes, íntegros y diversos para una evaluación,
+        opcionalmente acotados a una lista específica de archivos seleccionados (archivos_ids).
         """
-        supabase = get_supabase_client()
         raw_query = (query or "").strip()
+
+        # Si se especificó explícitamente una lista vacía de archivos, omitir búsqueda RAG
+        if archivos_ids is not None and len(archivos_ids) == 0:
+            logger.info(
+                f"RAG V2 | No se seleccionaron archivos de contexto para evaluación '{ref_evaluacion}'. Omitiendo búsqueda."
+            )
+            if tracer:
+                tracer.log_rag_retrieval(
+                    query=raw_query,
+                    transformed_query="",
+                    embedding_dim=0,
+                    raw_candidates_count=0,
+                    selected_chunks=[],
+                    no_context_fallback=True,
+                    retrieval_mode="OMITTED_NO_FILES",
+                )
+            return []
+
+        supabase = get_supabase_client()
 
         # 1. Eje 1: Transformación Inteligente de la Consulta (Query Transformation)
         transformed_query = query_transformer.transform_query(
@@ -119,7 +139,7 @@ class RetrievalService:
 
         logger.info(
             f"RAG V2 | Evaluación '{ref_evaluacion}': Query Original='{raw_query[:50]}' -> "
-            f"Query Transformada='{transformed_query[:80]}...'"
+            f"Query Transformada='{transformed_query[:80]}...' | Filtro Archivos={archivos_ids}"
         )
 
         # 2. Generar embedding vectorial de la consulta transformada
@@ -147,32 +167,34 @@ class RetrievalService:
         retrieval_mode = "HYBRID_RRF"
         sparse_query = f"{raw_query} {transformed_query}".strip()
 
+        rpc_params: Dict[str, Any] = {
+            "query_text": sparse_query,
+            "query_embedding": query_emb,
+            "match_count": fetch_k,
+            "filter": {"ref_evaluacion": ref_evaluacion},
+            "rrf_k": 60,
+        }
+        if archivos_ids:
+            rpc_params["archivos_filter"] = archivos_ids
+
         try:
-            match_res = supabase.rpc(
-                "match_documents_hybrid",
-                {
-                    "query_text": sparse_query,
-                    "query_embedding": query_emb,
-                    "match_count": fetch_k,
-                    "filter": {"ref_evaluacion": ref_evaluacion},
-                    "rrf_k": 60,
-                },
-            ).execute()
+            match_res = supabase.rpc("match_documents_hybrid", rpc_params).execute()
             candidates = match_res.data or []
         except Exception as e:
             logger.warning(
                 f"RPC match_documents_hybrid no disponible o falló ({e}). Ejecutando fallback denso match_documents..."
             )
             retrieval_mode = "DENSE_FALLBACK"
+            fallback_params: Dict[str, Any] = {
+                "query_embedding": query_emb,
+                "match_count": fetch_k,
+                "filter": {"ref_evaluacion": ref_evaluacion},
+            }
+            if archivos_ids:
+                fallback_params["archivos_filter"] = archivos_ids
+
             try:
-                match_res = supabase.rpc(
-                    "match_documents",
-                    {
-                        "query_embedding": query_emb,
-                        "match_count": fetch_k,
-                        "filter": {"ref_evaluacion": ref_evaluacion},
-                    },
-                ).execute()
+                match_res = supabase.rpc("match_documents", fallback_params).execute()
                 candidates = match_res.data or []
             except Exception as e2:
                 logger.error(f"Fallo total en RPCs de búsqueda vectorial: {e2}", exc_info=True)

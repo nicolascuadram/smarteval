@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     SparklesIcon,
     TableIcon,
     ArrowRightIcon,
 } from '../../icons/react/Icons';
 import type { Archivo } from '../../../types/database.types';
+import { FileService } from '../../../services/FileService';
 import { GenerarDocumentoModal } from './modals/GenerarDocumentoModal';
 import { GenerarInstrumentoModal } from './modals/GenerarInstrumentoModal';
 
@@ -29,6 +30,24 @@ export const GenerarIaView: React.FC<GenerarIaViewProps> = ({
 }) => {
     const [isDocModalOpen, setIsDocModalOpen] = useState(false);
     const [isInstModalOpen, setIsInstModalOpen] = useState(false);
+    const [currentFiles, setCurrentFiles] = useState<Archivo[]>(files);
+
+    useEffect(() => {
+        setCurrentFiles(files);
+    }, [files]);
+
+    useEffect(() => {
+        const handleRefresh = async () => {
+            try {
+                const refreshed = await FileService.getFilesByEvaluation(evalId);
+                setCurrentFiles(refreshed);
+            } catch (err) {
+                console.error('[GenerarIaView] Error al refrescar archivos:', err);
+            }
+        };
+        window.addEventListener('smarteval:refresh-files', handleRefresh);
+        return () => window.removeEventListener('smarteval:refresh-files', handleRefresh);
+    }, [evalId]);
 
     return (
         <div className="flex flex-col gap-6 max-w-5xl">
@@ -116,7 +135,7 @@ export const GenerarIaView: React.FC<GenerarIaViewProps> = ({
                 courseId={courseId}
                 evalId={evalId}
                 evalTitle={evalTitle}
-                files={files}
+                files={currentFiles}
                 courseName={courseName}
                 courseCode={courseCode}
                 coursePeriod={coursePeriod}
@@ -128,7 +147,7 @@ export const GenerarIaView: React.FC<GenerarIaViewProps> = ({
                 courseId={courseId}
                 evalId={evalId}
                 evalTitle={evalTitle}
-                files={files}
+                files={currentFiles}
                 courseName={courseName}
                 courseCode={courseCode}
                 coursePeriod={coursePeriod}

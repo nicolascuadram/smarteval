@@ -49,6 +49,9 @@ class GenerateEvaluationRequest(BaseModel):
     nombre_docente: Optional[str] = Field(
         default=None, description="Nombre completo del docente para membrete institucional"
     )
+    archivos_ids: Optional[List[UUID]] = Field(
+        default=None, description="Lista opcional de UUIDs de archivos seleccionados como contexto para RAG"
+    )
 
 
 class GenerateInstrumentRequest(BaseModel):
@@ -129,6 +132,9 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
 
     try:
         # Paso 2: Recuperación RAG y MMR
+        archivos_filter_str = (
+            [str(fid) for fid in payload.archivos_ids] if payload.archivos_ids is not None else None
+        )
         top_k_chunks = min(payload.num_preguntas + 2, 7) if payload.num_preguntas else 5
         chunks = await retrieval_service.retrieve_context(
             ref_evaluacion=eval_id_str,
@@ -137,6 +143,7 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
             tracer=tracer,
             contexto_adicional=payload.contexto_adicional,
             tipo_evaluacion=payload.tipo_evaluacion,
+            archivos_ids=archivos_filter_str,
         )
 
         # Paso 3: Generación dinámica del esquema y ensamblado del prompt
