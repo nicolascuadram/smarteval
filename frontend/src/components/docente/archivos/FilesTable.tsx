@@ -15,11 +15,8 @@ import {
     VideoIcon,
     FileTextIcon,
     FileSlidersIcon,
-    RotateCwIcon,
-    SparklesIcon,
 } from '../../icons/react/Icons';
 import { supabase } from '../../../utils/supabase';
-import { ContextService } from '../../../services/ContextService';
 import {
     Table,
     TableHeader,
@@ -54,7 +51,6 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     const [deletingFile, setDeletingFile] = useState<Archivo | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
-    const [togglingId, setTogglingId] = useState<string | null>(null);
 
     const loadData = async () => {
         try {
@@ -175,152 +171,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         );
     };
 
-    // Alternar activación de Contexto IA
-    const handleToggleContexto = async (file: Archivo, e: React.MouseEvent) => {
-        e.stopPropagation();
-        const newContextoState = !file.es_contexto_ia;
-        setTogglingId(file.id);
 
-        // Actualización optimista inmediata
-        setFiles((prev) =>
-            prev.map((f) =>
-                f.id === file.id
-                    ? {
-                          ...f,
-                          es_contexto_ia: newContextoState,
-                          estado_indexacion: newContextoState ? 'PROCESSING' : 'NOT_INDEXED',
-                      }
-                    : f
-            )
-        );
-
-        try {
-            if (newContextoState) {
-                await ContextService.indexFile(file.id, evalId);
-                feedback.info('Indexación solicitada', `"${file.nombre}" se procesará como contexto para la IA.`);
-            } else {
-                await ContextService.unindexFile(file.id);
-                feedback.info('Archivo desindexado', `"${file.nombre}" ya no forma parte del contexto de IA.`);
-            }
-        } catch (err: any) {
-            feedback.error('Error al actualizar contexto', err.message || 'No se pudo cambiar el estado de contexto.');
-            loadData();
-        } finally {
-            setTogglingId(null);
-        }
-    };
-
-    // Reintentar indexación de un archivo fallido
-    const handleRetryIndex = async (file: Archivo, e: React.MouseEvent) => {
-        e.stopPropagation();
-        setTogglingId(file.id);
-        setFiles((prev) =>
-            prev.map((f) =>
-                f.id === file.id
-                    ? { ...f, estado_indexacion: 'PROCESSING' }
-                    : f
-            )
-        );
-        try {
-            await ContextService.indexFile(file.id, evalId);
-            feedback.info('Reintentando indexación', `Reintentando el procesamiento de "${file.nombre}".`);
-        } catch (err: any) {
-            feedback.error('Error al reintentar indexación', err.message || 'Fallo al reintentar.');
-            loadData();
-        } finally {
-            setTogglingId(null);
-        }
-    };
-
-    // Renderizado del badge visual de estado de indexación
-    const renderIndexBadge = (file: Archivo) => {
-        if (!file.es_contexto_ia || file.estado_indexacion === 'NOT_INDEXED') {
-            return (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-neutral/10 text-placeholder border border-border/50">
-                    <span className="w-1.5 h-1.5 rounded-full bg-placeholder/60" />
-                    No indexado
-                </span>
-            );
-        }
-
-        if (file.estado_indexacion === 'PROCESSING') {
-            return (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 animate-pulse">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-                    Indexando...
-                </span>
-            );
-        }
-
-        if (file.estado_indexacion === 'SUCCESS') {
-            const hasZeroChunks = typeof file.chunks_count === 'number' && file.chunks_count === 0;
-            if (hasZeroChunks) {
-                return (
-                    <span
-                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
-                        title="El documento fue procesado pero no se detectó texto indexable (posible PDF escaneado o vacío)."
-                    >
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                        Sin texto (0)
-                    </span>
-                );
-            }
-            return (
-                <span
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
-                    title={typeof file.chunks_count === 'number' ? `${file.chunks_count} fragmentos vectorizados disponibles para IA` : 'Indexado para IA'}
-                >
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    Indexado{typeof file.chunks_count === 'number' && file.chunks_count > 0 ? ` (${file.chunks_count})` : ''}
-                </span>
-            );
-        }
-
-        if (file.estado_indexacion === 'FAILED') {
-            return (
-                <div className="inline-flex items-center gap-1.5">
-                    <span
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-error/10 text-error border border-error/20"
-                        title="Error en extracción o vectorización (posible PDF escaneado sin texto o conexión interrumpida). Pulsa el botón para reintentar."
-                    >
-                        <span className="w-1.5 h-1.5 rounded-full bg-error" />
-                        Fallido
-                    </span>
-                    <button
-                        onClick={(e) => handleRetryIndex(file, e)}
-                        className="p-1 rounded-md text-error hover:bg-error/10 transition-colors cursor-pointer"
-                        title="Reintentar indexación"
-                        disabled={togglingId === file.id}
-                    >
-                        <RotateCwIcon size={12} className={togglingId === file.id ? 'animate-spin' : ''} />
-                    </button>
-                </div>
-            );
-        }
-
-        return null;
-    };
-
-    // Renderizado del switch tipo toggle interactivo
-    const renderContextToggle = (file: Archivo) => {
-        const isBusy = togglingId === file.id;
-        return (
-            <label
-                className="relative inline-flex items-center cursor-pointer select-none"
-                onClick={(e) => e.stopPropagation()}
-                title={file.es_contexto_ia ? 'Desactivar como contexto IA' : 'Activar como contexto IA'}
-            >
-                <input
-                    type="checkbox"
-                    checked={file.es_contexto_ia}
-                    onChange={(e) => handleToggleContexto(file, e as any)}
-                    disabled={isBusy}
-                    className="sr-only peer"
-                />
-                <div className="w-8 h-4.5 bg-neutral/20 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-border/60 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-primary disabled:opacity-50"></div>
-            </label>
-        );
-    };
 
     // Apertura segura para previsualización en nueva pestaña mediante el API proxy
     const handleOpenFile = (file: Archivo) => {
@@ -471,13 +322,11 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                     <TableHead>Origen</TableHead>
                     <TableHead>Disponibilidad</TableHead>
                     <TableHead>Estado</TableHead>
-                    <TableHead>Contexto IA</TableHead>
-                    <TableHead>Indexación</TableHead>
                     <TableHead align="right">Acciones</TableHead>
                 </TableHeader>
                 <TableBody>
                     {loading ? (
-                        <TableLoadingRow colSpan={9} text="Cargando material académico..." />
+                        <TableLoadingRow colSpan={7} text="Cargando material académico..." />
                     ) : filteredFiles.length > 0 ? (
                         filteredFiles.map((file) => {
                             const creatorName = file.gestor?.nombre_completo || 'Jhon Doe';
@@ -504,15 +353,6 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                                         title="Este documento contiene un código QR inyectado"
                                                     >
                                                         QR
-                                                    </span>
-                                                )}
-                                                {file.es_contexto_ia && (
-                                                    <span
-                                                        className="px-1.5 py-0.5 text-[10px] font-extrabold uppercase bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 rounded-md shrink-0 flex items-center gap-1"
-                                                        title="Documento marcado como contexto para IA"
-                                                    >
-                                                        <SparklesIcon size={10} />
-                                                        IA
                                                     </span>
                                                 )}
                                             </div>
@@ -547,20 +387,6 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                         >
                                             {estado}
                                         </span>
-                                    </TableCell>
-
-                                    {/* Contexto IA Switch */}
-                                    <TableCell onClick={(e) => e.stopPropagation()}>
-                                        <div className="flex items-center">
-                                            {renderContextToggle(file)}
-                                        </div>
-                                    </TableCell>
-
-                                    {/* Estado Indexación Badge */}
-                                    <TableCell onClick={(e) => e.stopPropagation()}>
-                                        <div className="flex items-center">
-                                            {renderIndexBadge(file)}
-                                        </div>
                                     </TableCell>
 
                                     {/* Acciones */}

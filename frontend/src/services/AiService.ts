@@ -14,6 +14,7 @@ export interface GenerateEvaluationDTO {
     job_id?: string;
     ref_gestor?: string;
     nombre_docente?: string;
+    archivos_ids?: string[];
 }
 
 export interface GenerateInstrumentDTO {

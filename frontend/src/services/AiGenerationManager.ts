@@ -1,5 +1,6 @@
 import { AiService, type TipoEvaluacionGenerativa, type TipoInstrumentoGenerativo } from './AiService';
 import { TemplateService } from './TemplateService';
+import { ContextService } from './ContextService';
 import { loadUserProfile } from '../stores/authStore';
 import { feedback } from '../utils/feedback';
 import {
@@ -20,6 +21,7 @@ export interface LaunchEvaluationParams {
     courseName?: string;
     courseCode?: string;
     coursePeriod?: string;
+    selectedFiles?: Archivo[];
     hasContextFiles?: boolean;
     onSuccess?: (archivo: Archivo) => void;
 }
@@ -46,12 +48,27 @@ export class AiGenerationManager {
      * No bloquea la UI y persiste entre cambios de página.
      */
     static launchEvaluation(params: LaunchEvaluationParams): string {
+        const selectedFiles = params.selectedFiles || [];
+        const filesToProcess = selectedFiles.filter(
+            (f) => f.estado_indexacion !== 'SUCCESS'
+        );
+        const requiresIndexing = filesToProcess.length > 0;
+        const totalSteps = requiresIndexing ? 4 : 3;
+
+        const initialStepDesc = requiresIndexing
+            ? `Indexando documentos seleccionados (1 de ${filesToProcess.length})...`
+            : (selectedFiles.length > 0
+                ? 'Consultando material bibliográfico con RAG y pgvector...'
+                : 'Recuperando contexto curricular y pedagógico...');
+
         const jobId = startAiGeneration({
             tipoRecurso: 'DOCUMENTO',
             tipoEspecifico: params.tipo,
             tituloDocumento: `${params.tituloTipo} - ${params.evalTitle}`,
             courseId: params.courseId,
             evalId: params.evalId,
+            totalPasos: totalSteps,
+            descripcionPaso: initialStepDesc,
         });
 
         feedback.info(
@@ -67,10 +84,47 @@ export class AiGenerationManager {
                     throw new Error('Debes iniciar sesión para generar documentos.');
                 }
 
+                // Paso 1 (si requiere indexación previa de archivos no indexados):
+                if (requiresIndexing) {
+                    for (let i = 0; i < filesToProcess.length; i++) {
+                        const file = filesToProcess[i];
+                        updateAiGenerationProgress(
+                            jobId,
+                            1,
+                            `Indexando documentos seleccionados (${i + 1} de ${filesToProcess.length}: "${file.nombre}")...`
+                        );
+
+                        try {
+                            await ContextService.indexFile(file.id, params.evalId);
+
+                            // Sondeo reactivo hasta que estado_indexacion sea 'SUCCESS' (o max 60s)
+                            const startTime = Date.now();
+                            while (Date.now() - startTime < 60000) {
+                                await new Promise((r) => setTimeout(r, 1500));
+                                try {
+                                    const status = await ContextService.getStatus(file.id);
+                                    if (status.estado_indexacion === 'SUCCESS') {
+                                        break;
+                                    } else if (status.estado_indexacion === 'FAILED') {
+                                        console.warn(`[AiGenerationManager] Indexación falló para "${file.nombre}".`);
+                                        break;
+                                    }
+                                } catch {
+                                    // Ignorar error transitorio de sondeo
+                                }
+                            }
+                        } catch (idxErr: any) {
+                            console.warn(`[AiGenerationManager] Error al iniciar indexación de "${file.nombre}":`, idxErr);
+                        }
+                    }
+                }
+
+                // Paso de Recuperación RAG (Paso 2 si hubo indexación, o Paso 1):
+                const ragStepNum = requiresIndexing ? 2 : 1;
                 updateAiGenerationProgress(
                     jobId,
-                    1,
-                    params.hasContextFiles
+                    ragStepNum,
+                    selectedFiles.length > 0
                         ? 'Consultando material bibliográfico con RAG y pgvector...'
                         : 'Recuperando contexto curricular y pedagógico...'
                 );
@@ -82,6 +136,7 @@ export class AiGenerationManager {
                     job_id: jobId,
                     ref_gestor: user.id,
                     nombre_docente: user.nombre_completo,
+                    archivos_ids: selectedFiles.map((f) => f.id),
                     contexto_adicional: {
                         titulo_evaluacion: params.evalTitle,
                         nombre_curso: params.courseName,
@@ -94,7 +149,9 @@ export class AiGenerationManager {
                     throw new Error(res.error || 'El modelo no devolvió una estructura de documento válida.');
                 }
 
-                updateAiGenerationProgress(jobId, 2, 'Ensamblando bloques institucionales y compilando PDF...');
+                // Paso de Ensamblado y Compilación PDF:
+                const compileStepNum = requiresIndexing ? 3 : 2;
+                updateAiGenerationProgress(jobId, compileStepNum, 'Ensamblando bloques institucionales y compilando PDF...');
 
                 let archivoId = res.archivo_id;
                 let nombreFinal = res.nombre_archivo || res.data.titulo_documento || `${params.tituloTipo} Generada con IA`;
@@ -117,7 +174,8 @@ export class AiGenerationManager {
                     console.error('[AiGenerationManager] Error al compilar PDF real en cliente:', compileErr);
                 }
 
-                updateAiGenerationProgress(jobId, 3, '¡Documento generado exitosamente!');
+                const finalStepNum = requiresIndexing ? 4 : 3;
+                updateAiGenerationProgress(jobId, finalStepNum, '¡Documento generado exitosamente!');
 
                 const editUrl = `/docente/curso/${params.courseId}/evaluacion/${params.evalId}/plantilla?tipo=PRUEBA&archivoId=${archivoId}`;
                 completeAiGeneration(jobId, archivoId, editUrl, nombreFinal);

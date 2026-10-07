@@ -126,7 +126,11 @@ const ensurePollingRunning = () => {
 };
 
 export const startAiGeneration = (
-    params: Omit<AiGenerationJob, 'id' | 'estado' | 'pasoActual' | 'totalPasos' | 'descripcionPaso' | 'segundos' | 'startTime'> & { customId?: string }
+    params: Omit<AiGenerationJob, 'id' | 'estado' | 'pasoActual' | 'totalPasos' | 'descripcionPaso' | 'segundos' | 'startTime'> & {
+        customId?: string;
+        totalPasos?: number;
+        descripcionPaso?: string;
+    }
 ): string => {
     const id = params.customId || 'gen_' + Math.random().toString(36).substring(2, 9);
     const newJob: AiGenerationJob = {
@@ -134,10 +138,10 @@ export const startAiGeneration = (
         id,
         estado: 'GENERANDO',
         pasoActual: 1,
-        totalPasos: 3,
-        descripcionPaso: params.tipoRecurso === 'DOCUMENTO'
+        totalPasos: params.totalPasos || 3,
+        descripcionPaso: params.descripcionPaso || (params.tipoRecurso === 'DOCUMENTO'
             ? 'Analizando contexto académico y material RAG...'
-            : 'Analizando preguntas de la evaluación base...',
+            : 'Analizando preguntas de la evaluación base...'),
         segundos: 0,
         startTime: Date.now(),
     };
@@ -176,7 +180,7 @@ export const completeAiGeneration = (
                 ? {
                       ...job,
                       estado: 'COMPLETADO',
-                      pasoActual: 3,
+                      pasoActual: job.totalPasos,
                       descripcionPaso: '¡Documento generado y persistido con éxito!',
                       archivoId,
                       urlEditor,

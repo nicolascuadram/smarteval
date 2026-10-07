@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { FileService } from '../../../services/FileService';
 import { AuthService } from '../../../services/AuthService';
-import { ContextService } from '../../../services/ContextService';
 import { feedback } from '../../../utils/feedback';
 import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../../../types/database.types';
 import { PDFIcon, VideoIcon } from '../../icons/react/Icons';
@@ -33,7 +32,6 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
     const [scheduledDate, setScheduledDate] = useState('');
     const [injectQr, setInjectQr] = useState(false);
     const [qrPosition, setQrPosition] = useState<QrCornerPosition>('TOP_RIGHT');
-    const [isContextoIa, setIsContextoIa] = useState(true);
 
     // Estado para Enlace externo
     const [linkName, setLinkName] = useState('');
@@ -77,19 +75,12 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 qr_inyectado: injectQr,
                 qr_position: qrPosition,
                 evalUrl,
-                es_contexto_ia: isContextoIa,
             });
 
             if (injectQr) {
                 feedback.success('¡Archivo subido con éxito!', `"${newFile.nombre}" subido con código QR inyectado.`);
             } else {
                 feedback.success('¡Archivo subido con éxito!', `"${newFile.nombre}" ya está disponible en la evaluación.`);
-            }
-
-            if (isContextoIa) {
-                ContextService.indexFile(newFile.id, evalId).catch((err) => {
-                    console.warn('[ContextService] Notificación de indexación:', err.message);
-                });
             }
 
             onUploaded(newFile);
@@ -134,14 +125,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 url: linkUrl,
                 tipo_documento: 'APOYO',
                 fecha_disponibilidad: fechaDisponibilidad,
-                es_contexto_ia: isContextoIa,
             });
-
-            if (isContextoIa) {
-                ContextService.indexFile(newFile.id, evalId).catch((err) => {
-                    console.warn('[ContextService] Notificación de indexación:', err.message);
-                });
-            }
 
             feedback.success('Enlace registrado', `El recurso multimedia "${newFile.nombre}" se agregó correctamente.`);
             onUploaded(newFile);
@@ -256,8 +240,6 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                             onInjectQrChange={setInjectQr}
                             qrPosition={qrPosition}
                             onQrPositionChange={setQrPosition}
-                            isContextoIa={isContextoIa}
-                            onIsContextoIaChange={setIsContextoIa}
                             disabled={loading}
                         />
 
@@ -347,28 +329,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                         </div>
 
                         {/* Contexto IA para enlace */}
-                        <div className="flex flex-col gap-2 pt-4 border-t border-border/60">
-                            <label className="flex items-start gap-2.5 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={isContextoIa}
-                                    onChange={(e) => setIsContextoIa(e.target.checked)}
-                                    className="rounded border-border text-primary focus:ring-primary w-4 h-4 mt-0.5 cursor-pointer"
-                                    disabled={loading}
-                                />
-                                <div className="flex flex-col">
-                                    <span className="text-xs font-semibold text-heading flex items-center gap-1.5">
-                                        Indexar como Contexto para IA
-                                        <span className="text-[10px] px-1.5 py-0.2 rounded-full font-bold bg-primary/10 text-primary uppercase">
-                                            RAG
-                                        </span>
-                                    </span>
-                                    <span className="text-[11px] text-placeholder mt-0.5 leading-tight">
-                                        Si es un video de YouTube con subtítulos, serán procesados por el asistente de IA.
-                                    </span>
-                                </div>
-                            </label>
-                        </div>
+
 
                         {/* Botones */}
                         <div className="flex justify-end items-center gap-3 pt-4 border-t border-border/60">
