@@ -52,6 +52,9 @@ class GenerateEvaluationRequest(BaseModel):
     archivos_ids: Optional[List[UUID]] = Field(
         default=None, description="Lista opcional de UUIDs de archivos seleccionados como contexto para RAG"
     )
+    titulo_documento: Optional[str] = Field(
+        default=None, description="Título del documento generado asignado por el frontend con numeración incremental"
+    )
 
 
 class GenerateInstrumentRequest(BaseModel):
@@ -82,6 +85,9 @@ class GenerateInstrumentRequest(BaseModel):
     )
     nombre_docente: Optional[str] = Field(
         default=None, description="Nombre completo del docente para membrete institucional"
+    )
+    titulo_documento: Optional[str] = Field(
+        default=None, description="Título del instrumento generado asignado por el frontend con numeración incremental"
     )
 
 
@@ -166,8 +172,12 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
             user_prompt=user_prompt,
             modelo_override=payload.modelo_override,
             tracer=tracer,
-            contexto_adicional=payload.contexto_adicional,
+            contexto_adicional={
+                **(payload.contexto_adicional or {}),
+                "tipo_evaluacion": payload.tipo_evaluacion,
+            },
             nombre_docente=payload.nombre_docente,
+            titulo_documento=payload.titulo_documento,
         )
 
         # Paso 7: Persistencia garantizada en base de datos y Storage desde el servidor
@@ -279,6 +289,7 @@ async def generate_instrument_endpoint(payload: GenerateInstrumentRequest) -> Ge
             tracer=tracer,
             contexto_adicional=payload.contexto_adicional,
             nombre_docente=payload.nombre_docente,
+            titulo_documento=payload.titulo_documento,
         )
 
         # Paso 7: Persistencia garantizada en base de datos y Storage desde el servidor

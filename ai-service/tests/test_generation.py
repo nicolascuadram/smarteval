@@ -598,7 +598,8 @@ async def test_generate_evaluation_with_pure_blocks_response_and_metadata():
     doc = res_data["data"]
     assert doc["version"] == 1
     assert doc["tipo_plantilla"] == "PRUEBA"
-    assert doc["titulo_documento"] == "CONTROL 1: CONSENSO"
+    # El título del documento adopta el nombre estándar por defecto y no el título de la evaluación
+    assert doc["titulo_documento"] == "Nueva Prueba"
     assert doc["configuracion_global"]["tamano_hoja"] == "LETTER"
     assert doc["configuracion_global"]["margenes"] == "NORMAL"
 
@@ -610,6 +611,7 @@ async def test_generate_evaluation_with_pure_blocks_response_and_metadata():
     assert enc_content["docente"] == "Dr. Nicolás Cuadra"
     assert enc_content["periodo"] == "2026-1"
     assert "2026-1" in enc_content["codigo_asignatura"]
+    assert enc_content["titulo_evaluacion"] == "CONTROL 1: CONSENSO"
     assert enc_content["facultad"] == ""
     assert enc_content["carrera"] == ""
 
@@ -619,6 +621,64 @@ async def test_generate_evaluation_with_pure_blocks_response_and_metadata():
     assert "ITEM_PREGUNTA" in tipos
     pregunta = next(b for b in doc["bloques"] if b["tipo"] == "ITEM_PREGUNTA")
     assert "Raft" in pregunta["contenido"]["enunciado"]
+
+
+@pytest.mark.asyncio
+async def test_generate_evaluation_with_custom_titulo_documento():
+    """Verifica que si el cliente envía un titulo_documento coordinado (ej: 'Nueva Prueba (2)'), se respeta fielmente."""
+    eval_id = "631a92d6-1a6b-43e3-87ec-f1e480e0be70"
+
+    mock_llm_pure_blocks = {
+        "bloques": [
+            {
+                "id": "b_preg_1",
+                "tipo": "ITEM_PREGUNTA",
+                "contenido": {
+                    "numero": "1",
+                    "enunciado": "Defina tolerancia a fallos bizantinos.",
+                    "puntaje": 5.0,
+                    "modalidad": "DESARROLLO",
+                },
+            },
+        ]
+    }
+
+    mock_chat_completion = MagicMock()
+    mock_chat_completion.choices = [MagicMock()]
+    mock_chat_completion.choices[0].message.content = json.dumps(mock_llm_pure_blocks)
+    mock_chat_completion.usage.prompt_tokens = 300
+    mock_chat_completion.usage.completion_tokens = 150
+    mock_chat_completion.usage.total_tokens = 450
+
+    with patch("services.retrieval_service.retrieval_service.retrieve_context", new_callable=AsyncMock) as mock_ret:
+        mock_ret.return_value = []
+        with patch("services.generation_service.config_service.get_active_api_key", return_value="sk-or-dummy-key"):
+            with patch("services.generation_service.AsyncOpenAI") as mock_openai_cls:
+                mock_client_instance = AsyncMock()
+                mock_client_instance.chat.completions.create.return_value = mock_chat_completion
+                mock_openai_cls.return_value = mock_client_instance
+
+                res = client.post(
+                    "/api/v1/generate/evaluation",
+                    json={
+                        "ref_evaluacion": eval_id,
+                        "tipo_evaluacion": "PRUEBA",
+                        "instrucciones": "Tolerancia a fallos",
+                        "titulo_documento": "Nueva Prueba (2)",
+                        "contexto_adicional": {
+                            "titulo_evaluacion": "Prueba 1",
+                        },
+                    },
+                )
+
+    assert res.status_code == 200
+    res_data = res.json()
+    assert res_data["success"] is True
+    doc = res_data["data"]
+    assert doc["titulo_documento"] == "Nueva Prueba (2)"
+    encabezado = doc["bloques"][0]
+    assert encabezado["contenido"]["titulo_evaluacion"] == "PRUEBA 1"
+
 
 
 

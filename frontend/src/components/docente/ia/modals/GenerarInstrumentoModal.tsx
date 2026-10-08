@@ -90,6 +90,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
             courseName,
             courseCode,
             coursePeriod,
+            existingFiles: files,
             onSuccess,
         });
 

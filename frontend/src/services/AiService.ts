@@ -15,6 +15,7 @@ export interface GenerateEvaluationDTO {
     ref_gestor?: string;
     nombre_docente?: string;
     archivos_ids?: string[];
+    titulo_documento?: string;
 }
 
 export interface GenerateInstrumentDTO {
@@ -28,6 +29,7 @@ export interface GenerateInstrumentDTO {
     job_id?: string;
     ref_gestor?: string;
     nombre_docente?: string;
+    titulo_documento?: string;
 }
 
 export interface GenerateResponseDTO {

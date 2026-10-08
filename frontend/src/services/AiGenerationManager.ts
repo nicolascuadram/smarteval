@@ -1,8 +1,10 @@
 import { AiService, type TipoEvaluacionGenerativa, type TipoInstrumentoGenerativo } from './AiService';
 import { TemplateService } from './TemplateService';
 import { ContextService } from './ContextService';
+import { FileService } from './FileService';
 import { loadUserProfile } from '../stores/authStore';
 import { feedback } from '../utils/feedback';
+import { generarNombrePorDefecto } from '../utils/templateNaming';
 import {
     startAiGeneration,
     updateAiGenerationProgress,
@@ -23,6 +25,7 @@ export interface LaunchEvaluationParams {
     coursePeriod?: string;
     selectedFiles?: Archivo[];
     hasContextFiles?: boolean;
+    existingFiles?: Archivo[];
     onSuccess?: (archivo: Archivo) => void;
 }
 
@@ -39,6 +42,7 @@ export interface LaunchInstrumentParams {
     courseName?: string;
     courseCode?: string;
     coursePeriod?: string;
+    existingFiles?: Archivo[];
     onSuccess?: (archivo: Archivo) => void;
 }
 
@@ -61,10 +65,13 @@ export class AiGenerationManager {
                 ? 'Consultando material bibliográfico con RAG y pgvector...'
                 : 'Recuperando contexto curricular y pedagógico...');
 
+        const existingFiles = params.existingFiles || [];
+        let nombreDocumento = generarNombrePorDefecto(params.tipo, existingFiles);
+
         const jobId = startAiGeneration({
             tipoRecurso: 'DOCUMENTO',
             tipoEspecifico: params.tipo,
-            tituloDocumento: `${params.tituloTipo} - ${params.evalTitle}`,
+            tituloDocumento: nombreDocumento,
             courseId: params.courseId,
             evalId: params.evalId,
             totalPasos: totalSteps,
@@ -82,6 +89,15 @@ export class AiGenerationManager {
                 const user = await loadUserProfile();
                 if (!user) {
                     throw new Error('Debes iniciar sesión para generar documentos.');
+                }
+
+                if (!params.existingFiles) {
+                    try {
+                        const freshFiles = await FileService.getFilesByEvaluation(params.evalId);
+                        nombreDocumento = generarNombrePorDefecto(params.tipo, freshFiles);
+                    } catch {
+                        // Conservar nombre ya calculado
+                    }
                 }
 
                 // Paso 1 (si requiere indexación previa de archivos no indexados):
@@ -137,6 +153,7 @@ export class AiGenerationManager {
                     ref_gestor: user.id,
                     nombre_docente: user.nombre_completo,
                     archivos_ids: selectedFiles.map((f) => f.id),
+                    titulo_documento: nombreDocumento,
                     contexto_adicional: {
                         titulo_evaluacion: params.evalTitle,
                         nombre_curso: params.courseName,
@@ -154,11 +171,14 @@ export class AiGenerationManager {
                 updateAiGenerationProgress(jobId, compileStepNum, 'Ensamblando bloques institucionales y compilando PDF...');
 
                 let archivoId = res.archivo_id;
-                let nombreFinal = res.nombre_archivo || res.data.titulo_documento || `${params.tituloTipo} Generada con IA`;
+                let nombreFinal = nombreDocumento;
 
                 // Compilar el PDF real con @react-pdf/renderer y persistir en Supabase Storage
                 try {
-                    const docJson = { ...res.data };
+                    const docJson = {
+                        ...res.data,
+                        titulo_documento: nombreDocumento,
+                    };
                     const savedFile = await TemplateService.saveTemplateDocument({
                         archivoId: archivoId || undefined,
                         documentoJson: docJson,
@@ -205,10 +225,13 @@ export class AiGenerationManager {
      * No bloquea la UI y persiste entre cambios de página.
      */
     static launchInstrument(params: LaunchInstrumentParams): string {
+        const existingFiles = params.existingFiles || [];
+        let nombreInstrumento = generarNombrePorDefecto(params.tipo, existingFiles);
+
         const jobId = startAiGeneration({
             tipoRecurso: 'INSTRUMENTO',
             tipoEspecifico: params.tipo,
-            tituloDocumento: `${params.tituloInstrumento} - ${params.baseDocName || params.evalTitle}`,
+            tituloDocumento: nombreInstrumento,
             courseId: params.courseId,
             evalId: params.evalId,
         });
@@ -226,6 +249,15 @@ export class AiGenerationManager {
                     throw new Error('Debes iniciar sesión para generar instrumentos.');
                 }
 
+                if (!params.existingFiles) {
+                    try {
+                        const freshFiles = await FileService.getFilesByEvaluation(params.evalId);
+                        nombreInstrumento = generarNombrePorDefecto(params.tipo, freshFiles);
+                    } catch {
+                        // Conservar nombre ya calculado
+                    }
+                }
+
                 updateAiGenerationProgress(jobId, 1, 'Analizando preguntas y reactivos del documento base...');
 
                 const res = await AiService.generateInstrument({
@@ -237,6 +269,7 @@ export class AiGenerationManager {
                     job_id: jobId,
                     ref_gestor: user.id,
                     nombre_docente: user.nombre_completo,
+                    titulo_documento: nombreInstrumento,
                     contexto_adicional: {
                         titulo_evaluacion: params.evalTitle,
                         nombre_documento_base: params.baseDocName,
@@ -252,16 +285,15 @@ export class AiGenerationManager {
 
                 updateAiGenerationProgress(jobId, 2, 'Estructurando matriz de evaluación y compilando PDF...');
 
-                const nombreInstrumento = params.tipo === 'RUBRICA'
-                    ? `Rúbrica - ${params.baseDocName || params.evalTitle}`
-                    : `Pauta de Cotejo - ${params.baseDocName || params.evalTitle}`;
-
                 let archivoId = res.archivo_id;
-                let nombreFinal = res.nombre_archivo || res.data.titulo_documento || nombreInstrumento;
+                let nombreFinal = nombreInstrumento;
 
                 // Compilar el PDF real con @react-pdf/renderer y persistir en Supabase Storage
                 try {
-                    const docJson = { ...res.data };
+                    const docJson = {
+                        ...res.data,
+                        titulo_documento: nombreInstrumento,
+                    };
                     const savedFile = await TemplateService.saveTemplateDocument({
                         archivoId: archivoId || undefined,
                         documentoJson: docJson,
