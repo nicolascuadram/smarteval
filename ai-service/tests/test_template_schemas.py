@@ -15,6 +15,10 @@ from schemas.template_schemas import (
     DocumentoPruebaJSON,
     DocumentoRubricaJSON,
     DocumentoPautaCotejoJSON,
+    RespuestaBloquesPruebaJSON,
+    RespuestaBloquesRubricaJSON,
+    RespuestaBloquesPautaCotejoJSON,
+    RespuestaBloquesGenericaJSON,
     get_dynamic_json_schema,
 )
 
@@ -275,4 +279,46 @@ def test_configuracion_global_case_insensitivity():
     doc2 = DocumentoPruebaJSON.model_validate(data)
     assert doc2.configuracion_global.margenes == "COMPACTO"
     assert doc2.configuracion_global.tamano_hoja == "A4"
+
+
+def test_respuesta_bloques_models():
+    # El LLM responde únicamente con el objeto {'bloques': [...]}
+    data_llm = {
+        "bloques": [
+            {
+                "id": "b_sec",
+                "tipo": "SECCION_TITULO",
+                "contenido": {"numero_seccion": "1", "titulo": "Desarrollo"},
+            },
+            {
+                "id": "b_pregunta",
+                "tipo": "ITEM_PREGUNTA",
+                "contenido": {
+                    "numero": "1",
+                    "enunciado": "¿Qué es la heurística A*?",
+                    "puntaje": "2.5",
+                    "modalidad": "DESARROLLO",
+                },
+            },
+        ]
+    }
+
+    resp_prueba = RespuestaBloquesPruebaJSON.model_validate(data_llm)
+    assert len(resp_prueba.bloques) == 2
+    assert resp_prueba.bloques[0].tipo == "SECCION_TITULO"
+    assert resp_prueba.bloques[1].tipo == "ITEM_PREGUNTA"
+
+    resp_generica = RespuestaBloquesGenericaJSON.model_validate(data_llm)
+    assert len(resp_generica.bloques) == 2
+
+
+def test_dynamic_json_schema_only_contains_bloques():
+    schema = get_dynamic_json_schema("PRUEBA")
+    assert "properties" in schema
+    assert "bloques" in schema["properties"]
+    # Comprobar que no sobrecarga al LLM con metadatos de configuración visual
+    assert "configuracion_global" not in schema["properties"]
+    assert "version" not in schema["properties"]
+    assert "tipo_plantilla" not in schema["properties"]
+
 

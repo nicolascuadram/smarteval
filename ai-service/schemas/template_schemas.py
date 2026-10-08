@@ -459,19 +459,64 @@ class DocumentoPautaCotejoJSON(BaseModel):
 
 
 # =========================================================================
+# MODELOS DE RESPUESTA ACOTADOS PARA GENERACIÓN LLM (SOLO BLOQUES PEDAGÓGICOS)
+# =========================================================================
+class RespuestaBloquesPruebaJSON(BaseModel):
+    """
+    Estructura simplificada requerida al LLM para evaluaciones (Prueba, Laboratorio, Tarea, Proyecto).
+    Exige exclusivamente los bloques pedagógicos de contenido.
+    """
+    bloques: List[BloquePrueba] = Field(
+        default_factory=list,
+        description="Lista de bloques pedagógicos generados para la evaluación",
+    )
+
+
+class RespuestaBloquesRubricaJSON(BaseModel):
+    """
+    Estructura simplificada requerida al LLM para Rúbricas Analíticas.
+    """
+    bloques: List[BloqueRubrica] = Field(
+        default_factory=list,
+        description="Lista de bloques que conforman la rúbrica (incluyendo MATRIZ_RUBRICA)",
+    )
+
+
+class RespuestaBloquesPautaCotejoJSON(BaseModel):
+    """
+    Estructura simplificada requerida al LLM para Listas o Pautas de Cotejo.
+    """
+    bloques: List[BloquePautaCotejo] = Field(
+        default_factory=list,
+        description="Lista de bloques que conforman la pauta de cotejo (incluyendo TABLA_LISTA_COTEJO)",
+    )
+
+
+class RespuestaBloquesGenericaJSON(BaseModel):
+    """
+    Contenedor genérico y flexible de bloques devueltos por el LLM.
+    """
+    bloques: List[BloqueDocumento] = Field(
+        default_factory=list,
+        description="Lista de bloques de contenido pedagógico",
+    )
+
+
+# =========================================================================
 # GENERADOR DINÁMICO DE ESQUEMAS JSON (EXTENSIBILIDAD TOTAL)
 # =========================================================================
 def get_dynamic_json_schema(tipo: TipoPlantilla = "PRUEBA") -> dict:
     """
-    Genera dinámicamente el JSON Schema a partir del modelo Pydantic especializado.
-    Si se modifica o añade cualquier bloque en template_schemas.py, el esquema enviado
-    al LLM se actualiza de forma 100% automática sin necesidad de editar strings de prompts.
+    Genera dinámicamente el JSON Schema a partir del modelo Pydantic de respuesta simplificado.
+    El LLM únicamente recibe la especificación del contenedor {"bloques": [...]}, reduciendo
+    el consumo innecesario de tokens y previniendo fallos de validación en configuraciones globales.
     """
     if tipo == "PRUEBA":
-        return DocumentoPruebaJSON.model_json_schema()
+        return RespuestaBloquesPruebaJSON.model_json_schema()
     elif tipo == "RUBRICA":
-        return DocumentoRubricaJSON.model_json_schema()
+        return RespuestaBloquesRubricaJSON.model_json_schema()
     elif tipo == "PAUTA_COTEJO":
-        return DocumentoPautaCotejoJSON.model_json_schema()
+        return RespuestaBloquesPautaCotejoJSON.model_json_schema()
     else:
-        return DocumentoPlantillaJSON.model_json_schema()
+        return RespuestaBloquesGenericaJSON.model_json_schema()
+
