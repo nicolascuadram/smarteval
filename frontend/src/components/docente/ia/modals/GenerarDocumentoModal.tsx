@@ -179,6 +179,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
             coursePeriod,
             selectedFiles,
             hasContextFiles: selectedFiles.length > 0,
+            existingFiles: files,
             onSuccess,
         });
 

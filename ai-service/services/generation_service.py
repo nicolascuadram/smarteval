@@ -42,6 +42,16 @@ from schemas.template_schemas import (
 
 logger = logging.getLogger(__name__)
 
+NOMBRES_BASE_PLANTILLA: Dict[str, str] = {
+    "PRUEBA": "Nueva Prueba",
+    "RUBRICA": "Nueva Rúbrica",
+    "PAUTA_COTEJO": "Nueva Pauta",
+    "CONTROL": "Nuevo Control",
+    "LABORATORIO": "Nuevo Laboratorio",
+    "PROYECTO": "Nuevo Proyecto",
+    "TAREA": "Nueva Tarea",
+}
+
 
 def _sanitize_raw_json(raw_text: str) -> str:
     """Elimina delimitadores markdown (```json ... ```) si el LLM los incluyó."""
@@ -811,11 +821,20 @@ Por favor, corrige y devuelve el JSON íntegro y completamente válido respetand
         pedagogical_blocks = doc_instance.bloques
 
         ctx = contexto_adicional or {}
+        tipo_base = str(ctx.get("tipo_evaluacion") or tipo_plantilla).upper()
+        nombre_base_defecto = NOMBRES_BASE_PLANTILLA.get(
+            tipo_base, NOMBRES_BASE_PLANTILLA.get(tipo_plantilla, "Nuevo Documento")
+        )
+
         titulo_doc = (
-            titulo_documento
-            or (repaired_data.get("titulo_documento") if repaired_data.get("titulo_documento") != f"DOCUMENTO_{tipo_plantilla}" else None)
-            or ctx.get("titulo_evaluacion")
-            or f"DOCUMENTO_{tipo_plantilla}"
+            (titulo_documento.strip() if titulo_documento and titulo_documento.strip() else None)
+            or (
+                repaired_data.get("titulo_documento").strip()
+                if repaired_data.get("titulo_documento")
+                and repaired_data.get("titulo_documento").strip() not in (f"DOCUMENTO_{tipo_plantilla}", "")
+                else None
+            )
+            or nombre_base_defecto
         )
 
         final_doc = DocumentoPlantillaJSON(

@@ -10,6 +10,7 @@ export const NOMBRES_BASE_PLANTILLA: Record<string, string> = {
     CONTROL: 'Nuevo Control',
     LABORATORIO: 'Nuevo Laboratorio',
     PROYECTO: 'Nuevo Proyecto',
+    TAREA: 'Nueva Tarea',
 };
 
 /**
