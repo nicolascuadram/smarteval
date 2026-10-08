@@ -522,4 +522,104 @@ async def test_generate_pauta_cotejo_endpoint():
     assert cotejo["contenido"]["items"][0]["indicador"] == "Configura correctamente la IP estática y máscara."
 
 
+@pytest.mark.asyncio
+async def test_generate_evaluation_with_pure_blocks_response_and_metadata():
+    """
+    Verifica que cuando el LLM responde ÚNICAMENTE con el contenedor {'bloques': [...]},
+    el sistema ensambla deterministamente el DocumentoPlantillaJSON completo inyectando:
+    1. configuracion_global estándar oficial.
+    2. Encabezado institucional con nombre real de curso, docente real, periodo y facultades limpias.
+    3. Bloques pedagógicos del LLM.
+    """
+    eval_id = "631a92d6-1a6b-43e3-87ec-f1e480e0be70"
+
+    mock_llm_pure_blocks = {
+        "bloques": [
+            {
+                "id": "b_sec_dist",
+                "tipo": "SECCION_TITULO",
+                "contenido": {
+                    "numero_seccion": "1",
+                    "titulo": "Consenso Distribuido y Algoritmos Paxos / Raft",
+                    "puntaje_seccion": "10.0 puntos",
+                },
+            },
+            {
+                "id": "b_preg_raft",
+                "tipo": "ITEM_PREGUNTA",
+                "contenido": {
+                    "numero": "1",
+                    "enunciado": "Explique el mecanismo de elección de líder en el protocolo Raft ante un timeout de heartbeat.",
+                    "puntaje": 10.0,
+                    "modalidad": "DESARROLLO",
+                    "tipo_respuesta": "CUADRO_TEXTO",
+                    "cantidad_lineas": 8,
+                },
+            },
+        ]
+    }
+
+    mock_chat_completion = MagicMock()
+    mock_chat_completion.choices = [MagicMock()]
+    mock_chat_completion.choices[0].message.content = json.dumps(mock_llm_pure_blocks)
+    mock_chat_completion.usage.prompt_tokens = 400
+    mock_chat_completion.usage.completion_tokens = 250
+    mock_chat_completion.usage.total_tokens = 650
+
+    with patch("services.retrieval_service.retrieval_service.retrieve_context", new_callable=AsyncMock) as mock_ret:
+        mock_ret.return_value = []
+        with patch("services.generation_service.config_service.get_active_api_key", return_value="sk-or-dummy-key"):
+            with patch("services.generation_service.AsyncOpenAI") as mock_openai_cls:
+                mock_client_instance = AsyncMock()
+                mock_client_instance.chat.completions.create.return_value = mock_chat_completion
+                mock_openai_cls.return_value = mock_client_instance
+
+                res = client.post(
+                    "/api/v1/generate/evaluation",
+                    json={
+                        "ref_evaluacion": eval_id,
+                        "tipo_evaluacion": "PRUEBA",
+                        "instrucciones": "Pregunta de consenso distribuido",
+                        "nombre_docente": "Dr. Nicolás Cuadra",
+                        "contexto_adicional": {
+                            "nombre_curso": "Sistemas Distribuidos",
+                            "codigo_curso": "ICC-501",
+                            "periodo": "2026-1",
+                            "titulo_evaluacion": "CONTROL 1: CONSENSO",
+                        },
+                    },
+                )
+
+    assert res.status_code == 200
+    res_data = res.json()
+    assert res_data["success"] is True
+
+    # 1. Configuración global ensamblada automáticamente por el sistema
+    doc = res_data["data"]
+    assert doc["version"] == 1
+    assert doc["tipo_plantilla"] == "PRUEBA"
+    assert doc["titulo_documento"] == "CONTROL 1: CONSENSO"
+    assert doc["configuracion_global"]["tamano_hoja"] == "LETTER"
+    assert doc["configuracion_global"]["margenes"] == "NORMAL"
+
+    # 2. Encabezado institucional determinista con metadata real
+    encabezado = doc["bloques"][0]
+    assert encabezado["tipo"] == "ENCABEZADO_INSTITUCIONAL"
+    enc_content = encabezado["contenido"]
+    assert enc_content["asignatura"] == "Sistemas Distribuidos"
+    assert enc_content["docente"] == "Dr. Nicolás Cuadra"
+    assert enc_content["periodo"] == "2026-1"
+    assert "2026-1" in enc_content["codigo_asignatura"]
+    assert enc_content["facultad"] == ""
+    assert enc_content["carrera"] == ""
+
+    # 3. Bloques pedagógicos del LLM incorporados íntegramente
+    tipos = [b["tipo"] for b in doc["bloques"]]
+    assert "SECCION_TITULO" in tipos
+    assert "ITEM_PREGUNTA" in tipos
+    pregunta = next(b for b in doc["bloques"] if b["tipo"] == "ITEM_PREGUNTA")
+    assert "Raft" in pregunta["contenido"]["enunciado"]
+
+
+
 

@@ -112,19 +112,8 @@ Basa rigurosamente los problemas, casos y preguntas en el CONTEXTO ACADÉMICO pr
 - Si el docente no especifica cantidades, genera una estructura equilibrada y completa (entre 3 y 5 ítems principales).
 
 ### ESTRUCTURA CANÓNICA DE SALIDA (JSON ESTRICTO):
-Responde obligatoriamente con esta estructura de propiedades raíz:
+Responde obligatoriamente con un único objeto JSON que contenga exclusivamente la propiedad 'bloques':
 {{
-  "version": 1,
-  "tipo_plantilla": "{tipo_evaluacion}",
-  "titulo_documento": "{titulo}",
-  "configuracion_global": {{
-    "tamano_hoja": "LETTER",
-    "margenes": "NORMAL",
-    "tamano_fuente_base": 11,
-    "mostrar_numeracion_pagina": true,
-    "incluir_qr_evaluacion": false,
-    "posicion_qr": "TOP_RIGHT"
-  }},
   "bloques": [
     {{
       "id": "b_sec1",
@@ -156,8 +145,6 @@ Responde obligatoriamente con esta estructura de propiedades raíz:
 }}
 
 ### REGLAS DE TIPADO DE BLOQUES:
-- 'configuracion_global.margenes': "NORMAL" o "COMPACTO" (en MAYÚSCULAS).
-- 'configuracion_global.tamano_hoja': "LETTER" o "A4" (en MAYÚSCULAS).
 - 'ITEM_PREGUNTA.contenido.enunciado': Texto con la pregunta principal.
 - 'ITEM_PREGUNTA.contenido.modalidad': "DESARROLLO", "SELECCION_MULTIPLE" o "SUB_INCISOS".
 - 'ITEM_PREGUNTA.contenido.tipo_respuesta': "LINEAS_PUNTEADAS", "CUADRO_TEXTO" o "ESPACIO_LIBRE".
@@ -165,7 +152,8 @@ Responde obligatoriamente con esta estructura de propiedades raíz:
 - En opciones_alternativas: cada elemento debe tener 'letra' y 'texto'.
 
 ### FORMATO DE SALIDA ESTRICTO:
-- Debes responder EXCLUSIVAMENTE con el objeto JSON válido.
+- Debes responder EXCLUSIVAMENTE con el objeto JSON conteniendo 'bloques'.
+- NO incluyas propiedades de configuración global, versiones ni metadatos de maquetación; el sistema los generará de manera determinista.
 - NO incluyas introducciones conversacionales ni texto fuera del bloque JSON."""
 
         context_text = _format_chunks_for_prompt(chunks)
@@ -210,22 +198,11 @@ Tu labor es diseñar una Lista de Cotejo rigurosa ('TABLA_LISTA_COTEJO') directa
 
 ### DIRECTRICES:
 1. Responde EXCLUSIVAMENTE con un objeto JSON válido que contenga la propiedad 'bloques' con el bloque 'TABLA_LISTA_COTEJO'.
-2. La plataforma SmartEval inyectará automáticamente el encabezado institucional y los datos del estudiante con la información oficial.
+2. La plataforma SmartEval inyectará automáticamente el encabezado institucional y los datos del estudiante con la información oficial; NO incluyas configuraciones globales ni encabezados.
 3. Define entre 4 y 8 indicadores observables directos en 'items' dentro de 'contenido', cada uno con su puntaje máximo y redacción afirmativa y verificable.
 
-ESTRUCTURA RAÍZ OBLIGATORIA:
+ESTRUCTURA DE SALIDA REQUERIDA (JSON ESTRICTO):
 {{
-  "version": 1,
-  "tipo_plantilla": "PAUTA_COTEJO",
-  "titulo_documento": "PAUTA DE COTEJO - {titulo_eval}",
-  "configuracion_global": {{
-    "tamano_hoja": "LETTER",
-    "margenes": "NORMAL",
-    "tamano_fuente_base": 11,
-    "mostrar_numeracion_pagina": true,
-    "incluir_qr_evaluacion": false,
-    "posicion_qr": "TOP_RIGHT"
-  }},
   "bloques": [
     {{
       "id": "b_cot",
@@ -265,21 +242,11 @@ La matriz debe contener exactamente estos 5 niveles en 'niveles' con sus respect
 1. CORRELACIÓN TOTAL: Define de 3 a 6 criterios en 'criterios'. Cada criterio debe evaluar directamente una pregunta o dimensión de la prueba analizada.
 2. PONDERACIÓN 100%: La propiedad 'peso_porcentaje' de cada criterio debe ser un número entero o decimal. La SUMA DE TODOS LOS CRITERIOS DEBE SER EXACTAMENTE 100%.
 3. DESCRIPTORES GRADUADOS: Para cada criterio, 'descriptores_por_nivel' debe tener una clave para cada nivel ("lvl_pesimo", "lvl_insatisfactorio", etc.) con descriptores cualitativos precisos, observables y sin ambigüedades.
+4. ANDAMIAJE AUTOMÁTICO: SmartEval ensambla automáticamente los encabezados y configuraciones institucionales. Concéntrate exclusivamente en el bloque 'MATRIZ_RUBRICA'.
 
-### ESTRUCTURA RAÍZ REQUERIDA (JSON OBLIGATORIO):
-Responde EXCLUSIVAMENTE con el objeto JSON válido con la siguiente estructura de 'bloques':
+### ESTRUCTURA DE SALIDA REQUERIDA (JSON ESTRICTO):
+Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bloques':
 {{
-  "version": 1,
-  "tipo_plantilla": "RUBRICA",
-  "titulo_documento": "RÚBRICA DE EVALUACIÓN - {titulo_eval}",
-  "configuracion_global": {{
-    "tamano_hoja": "LETTER",
-    "margenes": "NORMAL",
-    "tamano_fuente_base": 11,
-    "mostrar_numeracion_pagina": true,
-    "incluir_qr_evaluacion": false,
-    "posicion_qr": "TOP_RIGHT"
-  }},
   "bloques": [
     {{
       "id": "b_rub",

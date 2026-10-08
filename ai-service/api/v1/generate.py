@@ -167,6 +167,7 @@ async def generate_evaluation_endpoint(payload: GenerateEvaluationRequest) -> Ge
             modelo_override=payload.modelo_override,
             tracer=tracer,
             contexto_adicional=payload.contexto_adicional,
+            nombre_docente=payload.nombre_docente,
         )
 
         # Paso 7: Persistencia garantizada en base de datos y Storage desde el servidor
@@ -277,6 +278,7 @@ async def generate_instrument_endpoint(payload: GenerateInstrumentRequest) -> Ge
             modelo_override=payload.modelo_override,
             tracer=tracer,
             contexto_adicional=payload.contexto_adicional,
+            nombre_docente=payload.nombre_docente,
         )
 
         # Paso 7: Persistencia garantizada en base de datos y Storage desde el servidor

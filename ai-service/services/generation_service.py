@@ -17,6 +17,11 @@ from schemas.template_schemas import (
     DocumentoPruebaJSON,
     DocumentoRubricaJSON,
     DocumentoPautaCotejoJSON,
+    ConfiguracionGlobal,
+    RespuestaBloquesPruebaJSON,
+    RespuestaBloquesRubricaJSON,
+    RespuestaBloquesPautaCotejoJSON,
+    RespuestaBloquesGenericaJSON,
     BloqueEncabezado,
     EncabezadoInstitucionalPayload,
     BloqueDatosEstudiante,
@@ -90,18 +95,19 @@ def _normalize_block_type(raw_tipo: str) -> str:
     return clean
 
 
-def _auto_fix_common_block_anomalies(data: Dict[str, Any], tipo_plantilla: TipoPlantilla) -> Dict[str, Any]:
+def _auto_fix_common_block_anomalies(data: Any, tipo_plantilla: TipoPlantilla) -> Dict[str, Any]:
     """
     Normaliza y repara anomalías menores comunes en la estructura de bloques emitida por el LLM:
-    - Asegura la versión 1.
-    - Asegura el tipo de plantilla correcto.
+    - Tolera listas directas de bloques o diccionarios con 'bloques'.
+    - Asegura la versión 1 y tipo de plantilla si existen.
     - Asigna identificadores 'id' faltantes a cada bloque.
     - Normaliza nombres de bloques.
     - Empaqueta propiedades aplanadas bajo 'contenido'.
-    - Asegura configuracion_global con defaults válidos.
     """
-    if not isinstance(data, dict):
-        return {}
+    if isinstance(data, list):
+        data = {"bloques": data}
+    elif not isinstance(data, dict):
+        return {"bloques": []}
 
     data["version"] = 1
     data["tipo_plantilla"] = tipo_plantilla
@@ -343,17 +349,50 @@ def _assemble_document_with_scaffold(
     doc: DocumentoPlantillaJSON,
     tipo_plantilla: str,
     contexto_adicional: Optional[Dict[str, Any]] = None,
+    nombre_docente: Optional[str] = None,
 ) -> DocumentoPlantillaJSON:
     """
     Ensambla de forma determinista el encabezado institucional oficial, datos de estudiante
     y directrices generales a partir de la metadata académica del curso y evaluación.
     """
     ctx = contexto_adicional or {}
-    asignatura = ctx.get("curso_nombre") or ctx.get("asignatura") or "Asignatura Universitaria"
-    codigo_asignatura = ctx.get("curso_codigo") or ctx.get("codigo_asignatura") or ""
-    periodo = ctx.get("curso_periodo") or "2026"
-    unidad_academica = ctx.get("unidad_academica") or "Facultad de Ingeniería"
-    carrera = ctx.get("carrera") or "Escuela de Ingeniería Civil en Computación"
+
+    # Asignatura: Priorizar nombre_curso enviado desde frontend
+    asignatura = (
+        ctx.get("nombre_curso")
+        or ctx.get("curso_nombre")
+        or ctx.get("asignatura")
+        or "Asignatura"
+    )
+
+    # Periodo académico del curso:
+    periodo = str(ctx.get("periodo") or ctx.get("curso_periodo") or "").strip()
+
+    # Código del curso:
+    raw_codigo = str(ctx.get("codigo_curso") or ctx.get("curso_codigo") or ctx.get("codigo_asignatura") or "").strip()
+
+    # En el encabezado UTalca se muestra: Asignatura (Código / Periodo)
+    if raw_codigo and periodo and periodo not in raw_codigo:
+        codigo_asignatura = f"{raw_codigo} • {periodo}"
+    elif raw_codigo:
+        codigo_asignatura = raw_codigo
+    elif periodo:
+        codigo_asignatura = periodo
+    else:
+        codigo_asignatura = ""
+
+    # Docente real del curso
+    docente_val = (
+        nombre_docente
+        or ctx.get("nombre_docente")
+        or ctx.get("docente")
+        or "Profesor Responsable"
+    )
+
+    # Facultad y Carrera: No se almacenan en la BD de cursos; dejarlas como cadena vacía o lo provisto en ctx
+    unidad_academica = ctx.get("facultad") or ctx.get("unidad_academica") or ""
+    carrera = ctx.get("carrera") or ""
+
     titulo_eval = (ctx.get("titulo_evaluacion") or doc.titulo_documento or f"{tipo_plantilla}").upper()
 
     # 1. Separar bloques pedagógicos (preguntas, secciones, rúbricas o cotejos)
@@ -498,7 +537,7 @@ def _assemble_document_with_scaffold(
             carrera=carrera,
             asignatura=asignatura,
             codigo_asignatura=codigo_asignatura,
-            docente="Profesor Titular",
+            docente=docente_val,
             periodo=periodo,
             titulo_evaluacion=titulo_eval,
             fecha=datetime.now().strftime("%d/%m/%Y"),
@@ -597,6 +636,8 @@ class GenerationService:
         modelo_override: Optional[str] = None,
         tracer: Optional[GenerationTracer] = None,
         contexto_adicional: Optional[Dict[str, Any]] = None,
+        nombre_docente: Optional[str] = None,
+        titulo_documento: Optional[str] = None,
     ) -> Tuple[DocumentoPlantillaJSON, Dict[str, Any]]:
         """
         Ejecuta la llamada al LLM, valida el resultado con Pydantic y ejecuta reintentos
@@ -701,18 +742,18 @@ class GenerationService:
         # 6. Normalización previa de anomalías comunes
         repaired_data = _auto_fix_common_block_anomalies(parsed_data, tipo_plantilla)
 
-        # 7. Validación con Pydantic v2
+        # 7. Validación con Pydantic v2 enfocada en bloques pedagógicos
         doc_instance = None
         validation_errors = []
         reintentos = 0
 
-        target_model_cls = DocumentoPlantillaJSON
+        target_model_cls = RespuestaBloquesGenericaJSON
         if tipo_plantilla == "PRUEBA":
-            target_model_cls = DocumentoPruebaJSON
+            target_model_cls = RespuestaBloquesPruebaJSON
         elif tipo_plantilla == "RUBRICA":
-            target_model_cls = DocumentoRubricaJSON
+            target_model_cls = RespuestaBloquesRubricaJSON
         elif tipo_plantilla == "PAUTA_COTEJO":
-            target_model_cls = DocumentoPautaCotejoJSON
+            target_model_cls = RespuestaBloquesPautaCotejoJSON
 
         try:
             doc_instance = target_model_cls.model_validate(repaired_data)
@@ -723,14 +764,14 @@ class GenerationService:
             # 8. Reintento puntual de autocorrección enviando los errores exactos de validación
             reintentos += 1
             try:
-                repair_prompt = f"""El siguiente JSON generado contiene errores de validación con respecto al esquema requerido:
+                repair_prompt = f"""El siguiente JSON de bloques generado contiene errores de validación con respecto al esquema requerido:
 ERRORES:
 {json.dumps(validation_errors, ensure_ascii=False, indent=2)}
 
 JSON DEFECTUOSO:
 {json.dumps(repaired_data, ensure_ascii=False, indent=2)}
 
-Por favor, corrige y devuelve el JSON íntegro y completamente válido respetando todas las propiedades requeridas. Responde ÚNICAMENTE con el JSON."""
+Por favor, corrige y devuelve el JSON íntegro y completamente válido respetando todas las propiedades requeridas dentro de 'bloques'. Responde ÚNICAMENTE con el objeto JSON: {{"bloques": [...]}}."""
 
                 repair_res = await client.chat.completions.create(
                     model=modelo,
@@ -751,7 +792,7 @@ Por favor, corrige y devuelve el JSON íntegro y completamente válido respetand
                 logger.error(f"Fallo en el reintento de autocorrección: {e_repair}")
                 # Si falló la validación estricta especializada, intentamos como modelo general flexible
                 try:
-                    doc_instance = DocumentoPlantillaJSON.model_validate(repaired_data)
+                    doc_instance = RespuestaBloquesGenericaJSON.model_validate(repaired_data)
                     validation_errors = []
                 except Exception:
                     err_msg = f"No se pudo validar el documento contra el esquema requerido: {val_err}"
@@ -766,21 +807,32 @@ Por favor, corrige y devuelve el JSON íntegro y completamente válido respetand
                         tracer.log_error("ValidationError", err_msg, status_code=422, exc=val_err)
                     raise ValueError(err_msg)
 
-        # 9. Extraer resumen de bloques y métricas finales
-        bloques = doc_instance.bloques
-        block_types = [b.tipo for b in bloques]
+        # 9. Extraer bloques pedagógicos validados y ensamblar DocumentoPlantillaJSON canónico completo
+        pedagogical_blocks = doc_instance.bloques
 
-        # Convertir a DocumentoPlantillaJSON universal si fue validado con submodelo
+        ctx = contexto_adicional or {}
+        titulo_doc = (
+            titulo_documento
+            or (repaired_data.get("titulo_documento") if repaired_data.get("titulo_documento") != f"DOCUMENTO_{tipo_plantilla}" else None)
+            or ctx.get("titulo_evaluacion")
+            or f"DOCUMENTO_{tipo_plantilla}"
+        )
+
         final_doc = DocumentoPlantillaJSON(
             version=1,
-            tipo_plantilla=doc_instance.tipo_plantilla,
-            titulo_documento=doc_instance.titulo_documento,
-            configuracion_global=doc_instance.configuracion_global,
-            bloques=doc_instance.bloques,
+            tipo_plantilla=tipo_plantilla,
+            titulo_documento=titulo_doc,
+            configuracion_global=ConfiguracionGlobal(),
+            bloques=pedagogical_blocks,
         )
 
         # Enriquecer con Scaffold Institucional Oficial Determinista
-        final_doc = _assemble_document_with_scaffold(final_doc, tipo_plantilla, contexto_adicional)
+        final_doc = _assemble_document_with_scaffold(
+            final_doc,
+            tipo_plantilla,
+            contexto_adicional,
+            nombre_docente=nombre_docente,
+        )
         bloques = final_doc.bloques
         block_types = [b.tipo for b in bloques]
 
