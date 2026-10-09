@@ -175,26 +175,61 @@ export class FileService {
         return data as Archivo;
     }
 
-    // Retorna la URL de previsualización protegida por el proxy de la aplicación
+    // Retorna la URL pública de previsualización (sujeta a disponibilidad)
     static getPreviewUrl(fileId: string): string {
         if (!fileId) return '#';
         return `/api/archivos/${fileId}`;
     }
 
-    // Retorna la URL de descarga protegida por el proxy de la aplicación
+    // Retorna la URL pública de descarga (sujeta a disponibilidad)
     static getDownloadUrl(fileId: string): string {
         if (!fileId) return '#';
         return `/api/archivos/${fileId}?download=1`;
     }
 
-    // Descarga el Blob a través del API proxy seguro
-    static async downloadBlob(fileId: string): Promise<Blob> {
+    // Retorna la URL de previsualización exclusiva para gestores (docente titular, co-docentes y ayudantes)
+    static async getDocentePreviewUrl(fileId: string): Promise<string> {
+        if (!fileId) return '#';
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+        return token
+            ? `/api/docente/archivos/${fileId}?token=${encodeURIComponent(token)}`
+            : `/api/docente/archivos/${fileId}`;
+    }
+
+    // Retorna la URL de descarga exclusiva para gestores
+    static async getDocenteDownloadUrl(fileId: string): Promise<string> {
+        if (!fileId) return '#';
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+        return token
+            ? `/api/docente/archivos/${fileId}?download=1&token=${encodeURIComponent(token)}`
+            : `/api/docente/archivos/${fileId}?download=1`;
+    }
+
+    // Descarga el Blob a través del API proxy seguro (por defecto usa el canal de gestor si isDocente=true)
+    static async downloadBlob(fileId: string, isDocente: boolean = true): Promise<Blob> {
         if (!fileId) throw new Error('ID de archivo no válido.');
 
-        const response = await fetch(this.getDownloadUrl(fileId));
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+
+        const url = isDocente
+            ? `/api/docente/archivos/${fileId}?download=1${token ? `&token=${encodeURIComponent(token)}` : ''}`
+            : this.getDownloadUrl(fileId);
+
+        const headers: HeadersInit = {};
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const response = await fetch(url, { headers });
         if (!response.ok) {
+            if (response.status === 401) {
+                throw new Error('Debes iniciar sesión con una cuenta autorizada para descargar este archivo.');
+            }
             if (response.status === 403) {
-                throw new Error('Este documento aún no se encuentra disponible.');
+                throw new Error('No tienes permisos de gestión para descargar este archivo o aún no está disponible.');
             }
             if (response.status === 404) {
                 throw new Error('El archivo solicitado no existe.');

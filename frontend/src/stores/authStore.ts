@@ -15,6 +15,19 @@ let isIntentionalSignOut = false;
 let hasInitializedListener = false;
 
 /**
+ * Sincroniza la cookie de sesión sb-access-token en el navegador para que
+ * peticiones nativas (como window.open o etiquetas <a>) viajen autenticadas al backend.
+ */
+export const syncAuthCookie = (token: string | null, expiresIn: number = 604800) => {
+    if (typeof document === 'undefined') return;
+    if (token) {
+        document.cookie = `sb-access-token=${encodeURIComponent(token)}; path=/; max-age=${expiresIn}; SameSite=Lax`;
+    } else {
+        document.cookie = `sb-access-token=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    }
+};
+
+/**
  * Inicializa la suscripción a eventos de Supabase Auth en el navegador.
  */
 export const initAuthListener = () => {
@@ -23,6 +36,7 @@ export const initAuthListener = () => {
 
     AuthService.onAuthStateChange(async (event, session) => {
         if (event === 'SIGNED_OUT') {
+            syncAuthCookie(null);
             const wasAuthenticated = $authStatus.get() === 'AUTHENTICATED';
             $userProfile.set(null);
             $authStatus.set('UNAUTHENTICATED');
@@ -35,6 +49,9 @@ export const initAuthListener = () => {
             }
             isIntentionalSignOut = false;
         } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+            if (session?.access_token) {
+                syncAuthCookie(session.access_token, session.expires_in);
+            }
             if (session?.user) {
                 await loadUserProfile(true);
             }
@@ -72,17 +89,27 @@ export const loadUserProfile = async (force: boolean = false): Promise<Usuario |
 
     inFlightPromise = (async () => {
         try {
-            const profile = await AuthService.getUserProfile();
+            const [profile, session] = await Promise.all([
+                AuthService.getUserProfile(),
+                AuthService.getSession(),
+            ]);
+
+            if (session?.access_token) {
+                syncAuthCookie(session.access_token, session.expires_in);
+            }
+
             if (profile) {
                 $userProfile.set(profile);
                 $authStatus.set('AUTHENTICATED');
             } else {
+                syncAuthCookie(null);
                 $userProfile.set(null);
                 $authStatus.set('UNAUTHENTICATED');
             }
             return profile;
         } catch (error) {
             console.error('[authStore] Error al cargar perfil de usuario:', error);
+            syncAuthCookie(null);
             $userProfile.set(null);
             $authStatus.set('UNAUTHENTICATED');
             return null;
@@ -114,6 +141,7 @@ export const refreshUserProfile = async (): Promise<Usuario | null> => {
  */
 export const signOutAction = async (): Promise<void> => {
     isIntentionalSignOut = true;
+    syncAuthCookie(null);
     try {
         await AuthService.signOut();
     } catch (error) {
