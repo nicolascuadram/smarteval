@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { supabase } from '../../../utils/supabase';
+import { supabase, getAdminClient } from '../../../utils/supabase';
 
 const BUCKET_NAME = 'material-evaluaciones';
 
@@ -10,8 +10,10 @@ export const GET: APIRoute = async ({ params, request }) => {
         return new Response('Identificador de archivo no especificado.', { status: 400 });
     }
 
+    const adminClient = getAdminClient();
+
     // 1. Consultar metadatos del archivo en la base de datos
-    const { data: archivo, error: dbError } = await supabase
+    const { data: archivo, error: dbError } = await adminClient
         .from('tabla_archivo')
         .select(`
             *,
@@ -111,7 +113,7 @@ export const GET: APIRoute = async ({ params, request }) => {
     }
 
     // 4. Si es un archivo físico en Supabase Storage, descargarlo en el servidor
-    let { data: fileBlob, error: storageError } = await supabase.storage
+    let { data: fileBlob, error: storageError } = await adminClient.storage
         .from(BUCKET_NAME)
         .download(archivo.storage_path);
 
@@ -125,7 +127,7 @@ export const GET: APIRoute = async ({ params, request }) => {
             const compiledBuffer = await compiledBlob.arrayBuffer();
 
             // Actualizar Storage en segundo plano para que las siguientes descargas sean inmediatas
-            supabase.storage
+            adminClient.storage
                 .from(BUCKET_NAME)
                 .upload(archivo.storage_path, new Uint8Array(compiledBuffer), {
                     contentType: 'application/pdf',

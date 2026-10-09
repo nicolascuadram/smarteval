@@ -173,10 +173,14 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
 
 
-    // Apertura segura para previsualización en nueva pestaña mediante el API proxy
-    const handleOpenFile = (file: Archivo) => {
-        const url = FileService.getPreviewUrl(file.id);
-        window.open(url, '_blank');
+    // Apertura segura para previsualización en nueva pestaña mediante el API proxy exclusivo de gestores
+    const handleOpenFile = async (file: Archivo) => {
+        try {
+            const url = await FileService.getDocentePreviewUrl(file.id);
+            window.open(url, '_blank');
+        } catch (err: any) {
+            feedback.error('Error al abrir archivo', err.message || 'No se pudo generar el enlace de visualización.');
+        }
     };
 
     // Descarga directa del archivo al disco mediante Blob desde el API proxy
@@ -381,12 +385,18 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
                                     {/* Estado */}
                                     <TableCell>
-                                        <span
-                                            className={`font-semibold text-xs ${estado === 'Visible' ? 'text-neutral' : 'text-placeholder'
-                                                }`}
-                                        >
-                                            {estado}
-                                        </span>
+                                        {estado === 'Visible' ? (
+                                            <span className="font-semibold text-xs text-neutral">
+                                                Visible
+                                            </span>
+                                        ) : (
+                                            <span
+                                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs"
+                                                title="Oculto para estudiantes hasta la fecha fijada. Como gestor tienes acceso total a su previsualización y descarga."
+                                            >
+                                                Oculto
+                                            </span>
+                                        )}
                                     </TableCell>
 
                                     {/* Acciones */}

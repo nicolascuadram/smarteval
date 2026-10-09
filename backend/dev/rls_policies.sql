@@ -40,12 +40,71 @@ CREATE POLICY "Permitir actualizar evaluaciones" ON public.tabla_evaluacion FOR 
 CREATE POLICY "Permitir eliminar evaluaciones" ON public.tabla_evaluacion FOR DELETE USING (true);
 
 -- 5. Tabla Archivo
+-- Función de autorización de gestor sobre una evaluación
+CREATE OR REPLACE FUNCTION public.fn_puede_gestionar_evaluacion(p_eval_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF p_user_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    -- A. Verificar si es Administrador del sistema
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_usuario 
+        WHERE id = p_user_id AND rol = 'ADMIN'
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    -- B. Verificar si es el creador de la evaluación
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_evaluacion 
+        WHERE id = p_eval_id AND ref_gestor = p_user_id
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    -- C. Verificar si es el docente titular del curso o co-docente/ayudante registrado
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_evaluacion e
+        JOIN public.tabla_curso c ON e.ref_curso = c.id
+        LEFT JOIN public.tabla_gestor_curso gc ON gc.ref_curso = c.id AND gc.ref_usuario = p_user_id
+        WHERE e.id = p_eval_id
+          AND (c.ref_docente = p_user_id OR gc.id IS NOT NULL)
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    RETURN FALSE;
+END;
+$$;
+
 DROP POLICY IF EXISTS "Permitir lectura de archivos" ON public.tabla_archivo;
+DROP POLICY IF EXISTS "Permitir lectura de archivos disponibles o gestionados" ON public.tabla_archivo;
 DROP POLICY IF EXISTS "Permitir insertar archivos" ON public.tabla_archivo;
 DROP POLICY IF EXISTS "Permitir actualizar archivos" ON public.tabla_archivo;
 DROP POLICY IF EXISTS "Permitir eliminar archivos" ON public.tabla_archivo;
 
-CREATE POLICY "Permitir lectura de archivos" ON public.tabla_archivo FOR SELECT USING (true);
+CREATE POLICY "Permitir lectura de archivos disponibles o gestionados" 
+ON public.tabla_archivo 
+FOR SELECT 
+USING (
+    (fecha_disponibilidad IS NULL OR fecha_disponibilidad <= NOW())
+    OR
+    (
+        auth.uid() IS NOT NULL AND (
+            ref_gestor = auth.uid()
+            OR public.fn_puede_gestionar_evaluacion(ref_evaluacion, auth.uid())
+        )
+    )
+);
 CREATE POLICY "Permitir insertar archivos" ON public.tabla_archivo FOR INSERT WITH CHECK (true);
 CREATE POLICY "Permitir actualizar archivos" ON public.tabla_archivo FOR UPDATE USING (true);
 CREATE POLICY "Permitir eliminar archivos" ON public.tabla_archivo FOR DELETE USING (true);

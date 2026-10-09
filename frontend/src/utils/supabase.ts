@@ -50,4 +50,29 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     autoRefreshToken: !isServer,
     detectSessionInUrl: !isServer,
   },
-});
+});
+
+const serviceRoleKey =
+  (isServer
+    ? process.env.SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_SERVICE_KEY ||
+      import.meta.env.SERVICE_ROLE_KEY ||
+      import.meta.env.SUPABASE_SERVICE_ROLE_KEY
+    : "") || "";
+
+/**
+ * Retorna un cliente de Supabase con permisos de administración (service_role)
+ * exclusivo para ejecución segura en endpoints de servidor (SSR / Node.js).
+ */
+export const getAdminClient = () => {
+  if (!isServer) {
+    throw new Error("getAdminClient solo puede ejecutarse en el entorno del servidor.");
+  }
+  return createClient(supabaseUrl, serviceRoleKey || supabaseKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+};
