@@ -11,7 +11,7 @@ import type { Usuario } from '../../types/database.types';
 import { navigate } from 'astro:transitions/client';
 
 import { useStore } from '@nanostores/react';
-import { $sidebarCollapsed, setSidebarCollapsed } from '../../stores/uiStore';
+import { $sidebarCollapsed, setSidebarCollapsed, initSidebarState } from '../../stores/uiStore';
 
 export interface SidebarNavItem {
     id: string;
@@ -52,6 +52,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const [isHeaderHovered, setIsHeaderHovered] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
     const userMenuRef = useRef<HTMLDivElement>(null);
+
+    // Sincronizar estado colapsado guardado tras la hidratación inicial
+    useEffect(() => {
+        initSidebarState();
+    }, []);
 
     // Cerrar el menú de usuario al hacer clic fuera
     useEffect(() => {

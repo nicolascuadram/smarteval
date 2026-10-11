@@ -25,8 +25,92 @@ CREATE POLICY "Permitir actualizar cursos" ON public.tabla_curso FOR UPDATE USIN
 CREATE POLICY "Permitir eliminar cursos" ON public.tabla_curso FOR DELETE USING (true);
 
 -- 3. Tabla Gestor Curso
+-- Funciones auxiliares con SECURITY DEFINER para evitar recursión RLS
+CREATE OR REPLACE FUNCTION public.fn_puede_ver_gestores_curso(p_curso_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL AND (
+            -- 1. Es el docente titular del curso
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_curso 
+                WHERE id = p_curso_id AND ref_docente = p_user_id
+            )
+            OR
+            -- 2. Es un co-docente o ayudante asignado al curso (bypass RLS por SECURITY DEFINER)
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_gestor_curso 
+                WHERE ref_curso = p_curso_id AND ref_usuario = p_user_id
+            )
+            OR
+            -- 3. Es Administrador
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_usuario 
+                WHERE id = p_user_id AND rol = 'ADMIN'
+            )
+        )
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_es_titular_o_admin_curso(p_curso_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL AND (
+            -- Docente titular del curso
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_curso 
+                WHERE id = p_curso_id AND ref_docente = p_user_id
+            )
+            OR
+            -- Administrador del sistema
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_usuario 
+                WHERE id = p_user_id AND rol = 'ADMIN'
+            )
+        )
+    );
+$$;
+
 DROP POLICY IF EXISTS "Permitir todo en tabla_gestor_curso" ON public.tabla_gestor_curso;
-CREATE POLICY "Permitir todo en tabla_gestor_curso" ON public.tabla_gestor_curso FOR ALL USING (true);
+DROP POLICY IF EXISTS "Lectura de gestores de curso" ON public.tabla_gestor_curso;
+DROP POLICY IF EXISTS "Solo titular o admin puede agregar gestores" ON public.tabla_gestor_curso;
+DROP POLICY IF EXISTS "Solo titular o admin puede remover gestores" ON public.tabla_gestor_curso;
+
+CREATE POLICY "Lectura de gestores de curso"
+ON public.tabla_gestor_curso
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR public.fn_puede_ver_gestores_curso(ref_curso, (SELECT auth.uid()))
+    )
+);
+
+CREATE POLICY "Solo titular o admin puede agregar gestores"
+ON public.tabla_gestor_curso
+FOR INSERT
+WITH CHECK (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+CREATE POLICY "Solo titular o admin puede remover gestores"
+ON public.tabla_gestor_curso
+FOR DELETE
+USING (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
 
 -- 4. Tabla Evaluación
 DROP POLICY IF EXISTS "Permitir lectura de evaluaciones a todos" ON public.tabla_evaluacion;

@@ -77,7 +77,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                 {
                     id: 'gestores',
                     label: 'Gestores',
-                    href: `#`,
+                    href: `/docente/curso/${courseId}/gestores`,
                     icon: UsersIcon,
                 },
             ];
@@ -106,14 +106,21 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
         ];
     };
 
+    const isAyudante = initialUser?.rol === 'ESTUDIANTE';
+    const roleBadgeText = isAyudante ? 'AYUDANTE' : 'DOCENTE';
+    const roleBadgeColor = isAyudante
+        ? 'text-indigo-700 bg-indigo-50 border border-indigo-200'
+        : 'text-primary bg-primary/10';
+    const brandHref = isAyudante ? '/estudiante' : '/docente/cursos';
+
     return (
         <Sidebar
-            brandHref="/docente/cursos"
+            brandHref={brandHref}
             navItems={getNavItems()}
             activeTab={activeTab}
             initialUser={initialUser}
-            roleBadgeText="DOCENTE"
-            roleBadgeColor="text-primary bg-primary/10"
+            roleBadgeText={roleBadgeText}
+            roleBadgeColor={roleBadgeColor}
             userDisplayNamePrefix=""
             defaultUserName="Docente"
             defaultUserEmail="docente@utalca.cl"
