@@ -5,6 +5,8 @@ import { CalendarIcon, UserRoundIcon } from '../../icons/react/Icons';
 interface CourseCardProps {
     course: Curso;
     index?: number;
+    currentUserId?: string;
+    currentUserRole?: string;
     onEdit?: (course: Curso) => void;
 }
 
@@ -17,9 +19,17 @@ const GRADIENTS = [
     'from-[#8B5CF6] to-[#EC4899]', // Purple to pink
 ];
 
-export const CourseCard: React.FC<CourseCardProps> = ({ course, index = 0, onEdit }) => {
+export const CourseCard: React.FC<CourseCardProps> = ({
+    course,
+    index = 0,
+    currentUserId,
+    currentUserRole,
+    onEdit,
+}) => {
     const gradient = GRADIENTS[index % GRADIENTS.length];
     const docenteName = course.docente?.nombre_completo || 'Profesor Titular';
+    const isTitular = !currentUserId || course.ref_docente === currentUserId || currentUserRole === 'ADMIN';
+    const isCollaborator = currentUserId && course.ref_docente !== currentUserId && currentUserRole !== 'ADMIN';
 
     return (
         <a href={`/docente/curso/${course.id}/evaluaciones`}
@@ -27,11 +37,18 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, index = 0, onEdi
             <div>
                 {/* Banner superior con degradado */}
                 <div className={`h-28 w-full bg-gradient-to-r ${gradient} p-4 flex items-start justify-between relative`}>
-                    <span className="bg-white/90 backdrop-blur-sm text-heading text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-xs">
-                        {course.codigo}
-                    </span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                        <span className="bg-white/90 backdrop-blur-sm text-heading text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-xs">
+                            {course.codigo}
+                        </span>
+                        {isCollaborator && (
+                            <span className="bg-blue-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
+                                Co-Docente
+                            </span>
+                        )}
+                    </div>
 
-                    {onEdit && (
+                    {isTitular && onEdit && (
                         <button
                             onClick={(e) => {
                                 e.preventDefault();

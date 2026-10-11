@@ -1,0 +1,35 @@
+---
+import DocenteLayout from "../../../../../layouts/DocenteLayout.astro";
+import { GestoresManager } from "../../../../../components/docente/gestores/GestoresManager";
+import { CourseService } from "../../../../../services/CourseService";
+
+const { id_curso } = Astro.params;
+
+if (!id_curso) {
+    return Astro.redirect("/docente/cursos");
+}
+
+let courseTitle = "Curso";
+try {
+    const course = await CourseService.getCourseById(id_curso);
+    if (course) {
+        courseTitle = `${course.nombre} ${course.periodo}`;
+    }
+} catch (e) {
+    console.error("Error al cargar información del curso:", e);
+}
+---
+
+<DocenteLayout
+    title={`Gestores - ${courseTitle}`}
+    context="curso"
+    activeTab="gestores"
+    courseId={id_curso}
+    breadcrumbs={[
+        { label: "Cursos", href: "/docente/cursos" },
+        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: "Gestores" },
+    ]}
+>
+    <GestoresManager client:load courseId={id_curso} />
+</DocenteLayout>

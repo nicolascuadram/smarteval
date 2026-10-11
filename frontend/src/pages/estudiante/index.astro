@@ -1,6 +1,7 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import { AuthGuard } from "../../components/auth/AuthGuard";
+import { MisAyudantiasSection } from "../../components/estudiante/MisAyudantiasSection";
 import ScanQrCodeIcon from "../../components/icons/ScanQrCodeIcon.astro";
 import ArrowRightIcon from "../../components/icons/ArrowRightIcon.astro";
 import SearchIcon from "../../components/icons/SearchIcon.astro";
@@ -12,7 +13,7 @@ import SearchIcon from "../../components/icons/SearchIcon.astro";
             class="flex-1 w-full max-w-5xl mx-auto px-6 py-10 md:py-16 flex flex-col gap-10"
         >
             {/* Header */}
-            <div class="flex flex-col gap-2">
+            <div className="flex flex-col gap-2">
                 <h1
                     class="text-3xl md:text-4xl font-bold tracking-tight text-heading"
                 >
@@ -24,6 +25,9 @@ import SearchIcon from "../../components/icons/SearchIcon.astro";
                     ingresando el identificador directo.
                 </p>
             </div>
+
+            {/* Sección de Cursos donde es Ayudante (se oculta automáticamente si no tiene asignaciones) */}
+            <MisAyudantiasSection client:load />
 
             {/* Acceso Rápido */}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
