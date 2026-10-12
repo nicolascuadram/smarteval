@@ -1,0 +1,13 @@
+---
+import EstudianteLayout from "../../../layouts/EstudianteLayout.astro";
+import { StudentNotificationsView } from "../../../components/estudiante/notificaciones/StudentNotificationsView";
+---
+
+<EstudianteLayout
+    title="Avisos y Novedades"
+    headerTitle="Avisos"
+    showBack={true}
+    backUrl="/estudiante"
+>
+    <StudentNotificationsView client:load />
+</EstudianteLayout>

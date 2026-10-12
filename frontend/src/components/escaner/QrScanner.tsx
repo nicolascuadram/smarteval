@@ -151,19 +151,17 @@ export const QrScanner: React.FC = () => {
         try {
             const parsedUrl = new URL(trimmed);
             if (parsedUrl.pathname.startsWith('/e/')) {
-                targetUrl = parsedUrl.pathname;
+                parsedUrl.searchParams.set('src', 'qr');
+                targetUrl = `${parsedUrl.pathname}?${parsedUrl.searchParams.toString()}`;
             } else {
                 targetUrl = trimmed;
             }
         } catch (_) {
             // 2. Si es una ruta relativa o slug directo
-            if (trimmed.startsWith('/e/')) {
-                targetUrl = trimmed;
-            } else if (trimmed.startsWith('e/')) {
-                targetUrl = `/${trimmed}`;
-            } else {
-                targetUrl = `/e/${encodeURIComponent(trimmed)}`;
-            }
+            const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+            const basePath = cleanPath.startsWith('/e/') ? cleanPath : `/e/${cleanPath.replace(/^\//, '')}`;
+            const sep = basePath.includes('?') ? '&' : '?';
+            targetUrl = `${basePath}${sep}src=qr`;
         }
 
         setTimeout(() => {

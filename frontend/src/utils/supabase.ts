@@ -16,6 +16,9 @@ const getSupabaseUrl = () => {
   // En cliente navegador:
   // Si estamos en un túnel de Cloudflare o dominio externo, usar el mismo origen
   if (typeof window !== "undefined") {
+    if (window.location.port === "4321") {
+      return `http://${window.location.hostname}:8000`;
+    }
     if (!window.location.hostname.includes("localhost") && !window.location.hostname.includes("127.0.0.1")) {
       return window.location.origin;
     }
@@ -24,7 +27,7 @@ const getSupabaseUrl = () => {
   if (publicUrl && !publicUrl.includes("kong:8000")) {
     return publicUrl;
   }
-  return typeof window !== "undefined" ? window.location.origin : "http://localhost:8000";
+  return typeof window !== "undefined" ? (window.location.port === "4321" ? `http://${window.location.hostname}:8000` : window.location.origin) : "http://localhost:8000";
 };
 
 const supabaseUrl = getSupabaseUrl();

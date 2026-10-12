@@ -1,0 +1,19 @@
+---
+import EstudianteLayout from "../../../layouts/EstudianteLayout.astro";
+import { StudentCourseDetailView } from "../../../components/estudiante/cursos/StudentCourseDetailView";
+
+const { id } = Astro.params;
+
+if (!id) {
+    return Astro.redirect("/estudiante/cursos");
+}
+---
+
+<EstudianteLayout
+    title="Detalle del Curso"
+    headerTitle="Asignatura"
+    showBack={true}
+    backUrl="/estudiante/cursos"
+>
+    <StudentCourseDetailView client:load courseId={id} />
+</EstudianteLayout>

@@ -85,7 +85,7 @@ const formatTipoDoc = (tipo: string) => {
 			) : (
 				<>
 					{/* Cabecera del Repositorio de la Evaluación */}
-					<div class="bg-white rounded-3xl border border-border p-6 sm:p-8 shadow-xs flex flex-col gap-6">
+					<div class="bg-white rounded-3xl border border-border p-6 sm:p-8 shadow-xs flex flex-col gap-6" data-eval-id={evaluacion.id}>
 						<div class="flex flex-wrap items-center justify-between gap-3">
 							<div class="flex items-center gap-2">
 								<span class="px-3 py-1 text-xs font-bold uppercase rounded-full bg-primary/10 text-primary border border-primary/20">
@@ -227,3 +227,30 @@ const formatTipoDoc = (tipo: string) => {
 		</div>
 	</main>
 </Layout>
+
+<script>
+	import { AuthService } from "../../services/AuthService";
+	import { StudentService } from "../../services/StudentService";
+
+	document.addEventListener("astro:page-load", async () => {
+		const evalElement = document.querySelector("[data-eval-id]");
+		if (!evalElement) return;
+		const evalId = evalElement.getAttribute("data-eval-id");
+		if (!evalId) return;
+
+		const urlParams = new URLSearchParams(window.location.search);
+		const accessType = urlParams.get("src") === "qr" ? "QR_SCAN" : "DIRECT_LINK";
+
+		try {
+			const user = await AuthService.getCurrentUser();
+			await StudentService.recordAccess({
+				evalId,
+				userId: user ? user.id : null,
+				accessType,
+			});
+		} catch (e) {
+			console.warn("No se pudo registrar el acceso:", e);
+		}
+	});
+</script>
+
