@@ -1,0 +1,246 @@
+import React, { useEffect, useState } from 'react';
+import { StudentService } from '../../../services/StudentService';
+import { useAuth } from '../../../hooks/useAuth';
+import type { StudentCourseItem } from '../../../types/database.types';
+import {
+    BookOpenIcon,
+    SearchIcon,
+    XIcon,
+    CalendarIcon,
+    UserRoundIcon,
+    ArrowRightIcon,
+    ScanQrCodeIcon,
+    ShieldCheckIcon,
+    FolderIcon,
+} from '../../icons/react/Icons';
+
+export const StudentCoursesView: React.FC = () => {
+    const { user, loading: authLoading } = useAuth();
+    const [courses, setCourses] = useState<StudentCourseItem[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    useEffect(() => {
+        if (authLoading) return;
+        if (!user?.id) {
+            setLoading(false);
+            return;
+        }
+
+        let isMounted = true;
+        StudentService.getDiscoveredCourses(user.id)
+            .then((data) => {
+                if (isMounted) setCourses(data);
+            })
+            .catch((err) => {
+                console.error('[StudentCoursesView] Error cargando cursos:', err);
+            })
+            .finally(() => {
+                if (isMounted) setLoading(false);
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, [authLoading, user?.id]);
+
+    const filteredCourses = courses.filter((c) => {
+        if (!searchQuery.trim()) return true;
+        const query = searchQuery.toLowerCase();
+        return (
+            c.nombre.toLowerCase().includes(query) ||
+            c.codigo.toLowerCase().includes(query) ||
+            c.docente?.nombre_completo?.toLowerCase().includes(query)
+        );
+    });
+
+    if (loading) {
+        return (
+            <div className="flex flex-col gap-4">
+                <div className="h-10 w-full bg-gray-200 rounded-xl animate-pulse" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[1, 2, 3, 4].map((i) => (
+                        <div
+                            key={i}
+                            className="bg-white border border-border rounded-2xl p-5 shadow-2xs flex flex-col gap-3 animate-pulse"
+                        >
+                            <div className="flex justify-between items-center">
+                                <div className="h-5 w-20 bg-gray-200 rounded" />
+                                <div className="h-4 w-16 bg-gray-100 rounded" />
+                            </div>
+                            <div className="h-6 w-3/4 bg-gray-200 rounded" />
+                            <div className="h-4 w-1/2 bg-gray-100 rounded" />
+                            <div className="h-9 w-full bg-gray-200 rounded-xl mt-2" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-col gap-5">
+            {/* Cabecera y Buscador */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-col">
+                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-heading">
+                        Mis Cursos
+                    </h1>
+                    <p className="text-xs sm:text-sm text-neutral">
+                        Asignaturas donde has abierto evaluaciones o participas como ayudante.
+                    </p>
+                </div>
+
+                {courses.length > 0 && (
+                    <div className="relative w-full sm:w-64">
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Buscar asignatura..."
+                            className="w-full bg-white border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs"
+                        />
+                        <SearchIcon
+                            size={16}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading"
+                                aria-label="Limpiar búsqueda"
+                            >
+                                <XIcon size={14} />
+                            </button>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Listado o Estado Vacío */}
+            {courses.length === 0 ? (
+                <div className="bg-white border border-dashed border-border rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-4 shadow-2xs my-4">
+                    <div className="w-16 h-16 rounded-2xl bg-secondary/60 text-primary flex items-center justify-center">
+                        <BookOpenIcon size={32} />
+                    </div>
+                    <div className="max-w-sm flex flex-col gap-1.5">
+                        <h2 className="text-lg font-bold text-heading">
+                            Aún no tienes asignaturas registradas
+                        </h2>
+                        <p className="text-xs sm:text-sm text-neutral leading-relaxed">
+                            Los cursos se añaden automáticamente cuando escaneas el código QR de una evaluación o cuando un docente te asigna como ayudante.
+                        </p>
+                    </div>
+                    <a
+                        href="/escaner"
+                        className="btn btn-primary flex items-center gap-2 py-2.5 px-5 rounded-xl text-sm font-semibold shadow-xs"
+                    >
+                        <ScanQrCodeIcon size={18} />
+                        <span>Escanear Código QR</span>
+                    </a>
+                </div>
+            ) : filteredCourses.length === 0 ? (
+                <div className="bg-white border border-border rounded-2xl p-6 text-center text-xs text-neutral">
+                    No se encontraron asignaturas que coincidan con "{searchQuery}".
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {filteredCourses.map((course) => {
+                        const docenteName =
+                            course.docente?.nombre_completo || 'Profesor Titular';
+                        const isAyudante = !!course.is_ayudante;
+
+                        return (
+                            <article
+                                key={course.id}
+                                className={`bg-white rounded-2xl p-5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-4 group ${
+                                    isAyudante
+                                        ? 'border-2 border-indigo-200/90 hover:border-indigo-400 bg-linear-to-b from-indigo-50/20 to-white'
+                                        : 'border border-border hover:border-primary/40'
+                                }`}
+                            >
+                                <div className="flex flex-col gap-2.5">
+                                    {/* Fila Superior: Código, Semestre e Insignia de Ayudante */}
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <span
+                                                className={`text-xs font-bold px-2.5 py-0.5 rounded-lg uppercase tracking-wider ${
+                                                    isAyudante
+                                                        ? 'bg-indigo-100 text-indigo-700 border border-indigo-200'
+                                                        : 'bg-secondary/60 text-primary'
+                                                }`}
+                                            >
+                                                {course.codigo}
+                                            </span>
+                                            {isAyudante && (
+                                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                                                    <ShieldCheckIcon size={12} />
+                                                    Ayudante
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <span className="text-[11px] font-medium text-neutral flex items-center gap-1 shrink-0">
+                                            <CalendarIcon
+                                                size={13}
+                                                className="text-placeholder"
+                                            />
+                                            <span>Sem. {course.periodo}</span>
+                                        </span>
+                                    </div>
+
+                                    {/* Nombre de la Asignatura */}
+                                    <h2 className="text-base font-bold text-heading line-clamp-1 leading-snug">
+                                        <a
+                                            href={`/estudiante/curso/${course.id}`}
+                                            className="hover:text-primary transition-colors focus:outline-none"
+                                        >
+                                            {course.nombre}
+                                        </a>
+                                    </h2>
+
+                                    {/* Información del Docente */}
+                                    <div className="flex items-center gap-1.5 text-xs text-neutral">
+                                        <UserRoundIcon
+                                            size={14}
+                                            className="text-placeholder shrink-0"
+                                        />
+                                        <span className="truncate">
+                                            Docente:{' '}
+                                            <strong className="text-body font-medium">
+                                                {docenteName}
+                                            </strong>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Acciones Inferiores */}
+                                <div className="flex items-center gap-2 pt-2 border-t border-border/50">
+                                    <a
+                                        href={`/estudiante/curso/${course.id}`}
+                                        className="btn btn-secondary btn-sm flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold no-underline transition-colors"
+                                    >
+                                        <span>Ver Evaluaciones</span>
+                                        <ArrowRightIcon size={14} />
+                                    </a>
+
+                                    {isAyudante && (
+                                        <a
+                                            href={`/docente/curso/${course.id}/evaluaciones`}
+                                            className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold no-underline shrink-0 shadow-2xs"
+                                            title="Ir al panel de gestión docente"
+                                        >
+                                            <FolderIcon size={14} />
+                                            <span>Gestionar</span>
+                                        </a>
+                                    )}
+                                </div>
+                            </article>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+};

@@ -109,6 +109,43 @@ export interface Archivo {
     gestor?: Usuario;
 }
 
+export interface Acceso {
+    id: string;
+    ref_evaluacion: string;
+    ref_usuario?: string | null;
+    tipo_acceso: TipoAcceso;
+    created_at: string;
+    // Relaciones
+    evaluacion?: Evaluacion;
+    usuario?: Usuario;
+}
+
+export interface Notificacion {
+    id: string;
+    ref_usuario: string;
+    ref_evaluacion: string;
+    titulo: string;
+    mensaje: string;
+    leido: boolean;
+    created_at: string;
+    updated_at: string;
+    // Relaciones
+    evaluacion?: Evaluacion;
+}
+
+export interface RecentEvaluationItem {
+    evaluacion: Evaluacion;
+    ultimo_acceso: string;
+    tipo_acceso: TipoAcceso;
+    total_accesos?: number;
+}
+
+export interface StudentCourseItem extends Curso {
+    is_ayudante?: boolean;
+    ultima_interaccion?: string;
+    evaluaciones?: Evaluacion[];
+}
+
 export interface CreateCourseDTO {
     nombre: string;
     descripcion: string;

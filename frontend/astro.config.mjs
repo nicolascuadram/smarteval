@@ -15,7 +15,10 @@ export default defineConfig({
   adapter: node({ mode: 'standalone' }),
   vite: {
     envDir: path.resolve(__dirname, '..'),
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    optimizeDeps: {
+      include: ['html5-qrcode']
+    }
   },
   integrations: [
     react(),

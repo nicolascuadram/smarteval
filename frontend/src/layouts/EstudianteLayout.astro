@@ -1,0 +1,48 @@
+---
+import Layout from "./Layout.astro";
+import { AuthGuard } from "../components/auth/AuthGuard";
+import { StudentTopBar } from "../components/estudiante/layout/StudentTopBar";
+import { StudentBottomNav } from "../components/estudiante/layout/StudentBottomNav";
+
+interface Props {
+    title: string;
+    headerTitle?: string;
+    showBack?: boolean;
+    backUrl?: string;
+}
+
+const {
+    title,
+    headerTitle,
+    showBack = false,
+    backUrl = "/estudiante",
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+---
+
+<Layout title={`${title} | SmartEval`}>
+    <AuthGuard client:load allowedRoles={["ESTUDIANTE"]}>
+        <div class="min-h-screen flex flex-col bg-background text-body font-sans antialiased selection:bg-secondary selection:text-primary">
+            {/* Barra superior con navegación y perfil */}
+            <StudentTopBar
+                client:load
+                title={headerTitle || title}
+                showBack={showBack}
+                backUrl={backUrl}
+                currentPath={currentPath}
+            />
+
+            {/* Contenedor principal de vistas del estudiante */}
+            <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 pb-28 md:pb-12">
+                <slot />
+            </main>
+
+            {/* Barra inferior ergonómica fija en dispositivos móviles */}
+            <StudentBottomNav
+                client:load
+                currentPath={currentPath}
+            />
+        </div>
+    </AuthGuard>
+</Layout>

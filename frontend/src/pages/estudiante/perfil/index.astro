@@ -1,0 +1,13 @@
+---
+import EstudianteLayout from "../../../layouts/EstudianteLayout.astro";
+import { StudentProfileView } from "../../../components/estudiante/perfil/StudentProfileView";
+---
+
+<EstudianteLayout
+    title="Mi Cuenta"
+    headerTitle="Perfil"
+    showBack={true}
+    backUrl="/estudiante"
+>
+    <StudentProfileView client:load />
+</EstudianteLayout>

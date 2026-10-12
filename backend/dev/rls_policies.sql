@@ -200,3 +200,113 @@ ON CONFLICT (id) DO NOTHING;
 
 DROP POLICY IF EXISTS "Acceso a material-evaluaciones" ON storage.objects;
 CREATE POLICY "Acceso a material-evaluaciones" ON storage.objects FOR ALL USING (bucket_id = 'material-evaluaciones');
+
+-- 7. Tabla Acceso
+DROP POLICY IF EXISTS "Insercion de accesos" ON public.tabla_acceso;
+DROP POLICY IF EXISTS "Lectura de accesos propios o del curso" ON public.tabla_acceso;
+
+CREATE POLICY "Insercion de accesos"
+ON public.tabla_acceso
+FOR INSERT
+WITH CHECK (
+    ref_usuario IS NULL OR ref_usuario = (SELECT auth.uid())
+);
+
+CREATE POLICY "Lectura de accesos propios o del curso"
+ON public.tabla_acceso
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_evaluacion e
+            WHERE e.id = tabla_acceso.ref_evaluacion 
+              AND (
+                  e.ref_gestor = (SELECT auth.uid()) 
+                  OR public.fn_puede_ver_gestores_curso(e.ref_curso, (SELECT auth.uid()))
+              )
+        )
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+-- 8. Tabla Notificación
+DROP POLICY IF EXISTS "Lectura de notificaciones propias" ON public.tabla_notificacion;
+DROP POLICY IF EXISTS "Actualizacion de notificaciones propias" ON public.tabla_notificacion;
+DROP POLICY IF EXISTS "Eliminacion de notificaciones propias" ON public.tabla_notificacion;
+DROP POLICY IF EXISTS "Insercion de notificaciones" ON public.tabla_notificacion;
+
+CREATE POLICY "Lectura de notificaciones propias"
+ON public.tabla_notificacion
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_evaluacion e
+            WHERE e.id = tabla_notificacion.ref_evaluacion 
+              AND (
+                  e.ref_gestor = (SELECT auth.uid()) 
+                  OR public.fn_es_titular_o_admin_curso(e.ref_curso, (SELECT auth.uid()))
+              )
+        )
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+CREATE POLICY "Actualizacion de notificaciones propias"
+ON public.tabla_notificacion
+FOR UPDATE
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid())
+)
+WITH CHECK (
+    (SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid())
+);
+
+CREATE POLICY "Insercion de notificaciones"
+ON public.tabla_notificacion
+FOR INSERT
+WITH CHECK (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        EXISTS (
+            SELECT 1 
+            FROM public.tabla_evaluacion e
+            WHERE e.id = tabla_notificacion.ref_evaluacion 
+              AND (
+                  e.ref_gestor = (SELECT auth.uid()) 
+                  OR public.fn_es_titular_o_admin_curso(e.ref_curso, (SELECT auth.uid()))
+              )
+        )
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+CREATE POLICY "Eliminacion de notificaciones propias"
+ON public.tabla_notificacion
+FOR DELETE
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+

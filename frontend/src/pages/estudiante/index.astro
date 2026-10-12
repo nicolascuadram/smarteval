@@ -1,126 +1,51 @@
 ---
-import Layout from "../../layouts/Layout.astro";
-import { AuthGuard } from "../../components/auth/AuthGuard";
+import EstudianteLayout from "../../layouts/EstudianteLayout.astro";
+import { RecentEvaluationsList } from "../../components/estudiante/RecentEvaluationsList";
 import { MisAyudantiasSection } from "../../components/estudiante/MisAyudantiasSection";
-import ScanQrCodeIcon from "../../components/icons/ScanQrCodeIcon.astro";
 import ArrowRightIcon from "../../components/icons/ArrowRightIcon.astro";
-import SearchIcon from "../../components/icons/SearchIcon.astro";
+import BookIcon from "../../components/icons/BookIcon.astro";
 ---
 
-<Layout title="Portal Estudiante | SmartEval">
-    <AuthGuard client:load allowedRoles={["ESTUDIANTE"]}>
-        <div
-            class="flex-1 w-full max-w-5xl mx-auto px-6 py-10 md:py-16 flex flex-col gap-10"
-        >
-            {/* Header */}
-            <div className="flex flex-col gap-2">
-                <h1
-                    class="text-3xl md:text-4xl font-bold tracking-tight text-heading"
-                >
-                    Portal del Estudiante
-                </h1>
-                <p class="text-sm md:text-base text-neutral max-w-2xl">
-                    Accede a los instrumentos de evaluación y material académico
-                    escaneando el código QR proporcionado por tu docente o
-                    ingresando el identificador directo.
-                </p>
-            </div>
+<EstudianteLayout title="Portal Estudiante" headerTitle="SmartEval">
+    <div class="w-full flex flex-col gap-6">
+        {/* Evaluaciones Recientes (Acceso Rápido del Estudiante como Primera Opción) */}
+        <RecentEvaluationsList client:load />
 
-            {/* Sección de Cursos donde es Ayudante (se oculta automáticamente si no tiene asignaciones) */}
-            <MisAyudantiasSection client:load />
+        {/* Banner de Ayudantías (Solo si el estudiante tiene asignaciones como ayudante) */}
+        <MisAyudantiasSection client:load />
 
-            {/* Acceso Rápido */}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Opción 1: Escanear QR */}
-                <div
-                    class="bg-white border border-border rounded-2xl p-6 md:p-8 flex flex-col justify-between shadow-xs hover:border-primary/40 transition-all"
-                >
-                    <div class="flex flex-col gap-4">
-                        <div
-                            class="w-12 h-12 rounded-xl bg-secondary/50 text-primary flex items-center justify-center"
-                        >
-                            <ScanQrCodeIcon size={28} />
-                        </div>
-                        <div>
-                            <h2 class="text-lg font-bold text-heading">
-                                Escanear Código QR
-                            </h2>
-                            <p
-                                class="text-xs text-neutral mt-1 leading-relaxed"
-                            >
-                                Utiliza la cámara de tu dispositivo para
-                                escanear el código QR impreso en tu evaluación o
-                                proyectado en la sala.
-                            </p>
-                        </div>
-                    </div>
-                    <a
-                        href="/escaner"
-                        class="btn btn-primary w-full mt-6 flex items-center justify-center gap-2 no-underline"
-                    >
-                        <ScanQrCodeIcon size={18} />
-                        <span>Abrir Cámara</span>
-                    </a>
+        {/* Acceso Rápido a Cursos y Asignaturas */}
+        <section class="bg-white border border-border hover:border-primary/40 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-secondary/60 text-primary flex items-center justify-center shrink-0">
+                    <BookIcon size={20} />
                 </div>
-
-                {/* Opción 2: Código directo */}
-                <div
-                    class="bg-white border border-border rounded-2xl p-6 md:p-8 flex flex-col justify-between shadow-xs hover:border-primary/40 transition-all"
-                >
-                    <div class="flex flex-col gap-4">
-                        <div
-                            class="w-12 h-12 rounded-xl bg-secondary/50 text-primary flex items-center justify-center"
-                        >
-                            <SearchIcon size={24} />
-                        </div>
-                        <div>
-                            <h2 class="text-lg font-bold text-heading">
-                                Código de Evaluación
-                            </h2>
-                            <p
-                                class="text-xs text-neutral mt-1 leading-relaxed"
-                            >
-                                Ingresa el código o slug alfanumérico
-                                proporcionado para acceder directamente al
-                                material.
-                            </p>
-                        </div>
-                    </div>
-                    <form
-                        class="flex gap-2 mt-6"
-                        onsubmit="event.preventDefault(); const code = document.getElementById('eval-code').value.trim(); if(code) window.location.href = '/e/' + code;"
-                    >
-                        <input
-                            type="text"
-                            id="eval-code"
-                            placeholder="Ej: bio101-p1"
-                            class="flex-1 bg-white border border-border rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary lowercase"
-                            required
-                        />
-                        <button
-                            type="submit"
-                            class="btn btn-primary px-4 py-2 flex items-center gap-1.5 shrink-0"
-                        >
-                            <span>Ingresar</span>
-                            <ArrowRightIcon size={16} />
-                        </button>
-                    </form>
+                <div class="flex flex-col">
+                    <h3 class="text-sm font-bold text-heading">
+                        Mis Cursos y Asignaturas
+                    </h3>
+                    <p class="text-xs text-neutral">
+                        Explora todas las evaluaciones y cursos a los que has accedido.
+                    </p>
                 </div>
             </div>
 
-            {/* Aviso informativo */}
-            <div
-                class="bg-tertiary/60 border border-border/60 rounded-2xl p-6 flex items-start gap-4"
+            <a
+                href="/estudiante/cursos"
+                class="btn btn-secondary btn-sm flex items-center gap-1.5 shrink-0 py-2 px-3.5 rounded-xl font-semibold text-xs no-underline"
             >
-                <div class="text-xs text-neutral leading-relaxed">
-                    <strong class="text-heading block mb-1"
-                        >ℹ️ Acceso Seguro y Restringido</strong
-                    >
-                    Recuerda que solo podrás visualizar los documentos e instrumentos
-                    en los horarios y fechas programadas por el cuerpo docente. Si
-                    tienes inconvenientes, acércate al profesor titular de tu asignatura.
-                </div>
+                <span>Ver Todos</span>
+                <ArrowRightIcon size={14} />
+            </a>
+        </section>
+
+        {/* Nota de Disponibilidad del Material */}
+        <footer class="bg-tertiary/60 border border-border/70 rounded-2xl p-4 flex items-start gap-3 text-xs text-neutral leading-relaxed">
+            <span class="text-base select-none shrink-0">🛡️</span>
+            <div>
+                <strong class="text-heading block mb-0.5">Disponibilidad del Material</strong>
+                Los instrumentos y documentos protegidos se habilitan automáticamente según los horarios configurados por tu docente.
             </div>
-        </div>
-    </AuthGuard>
-</Layout>
+        </footer>
+    </div>
+</EstudianteLayout>
