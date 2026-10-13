@@ -4,6 +4,7 @@ import {
     ChartColumnIcon,
     FolderIcon,
     UsersIcon,
+    GraduationCapIcon,
     FileSlidersIcon,
     FileTextIcon,
     SparklesIcon,
@@ -73,6 +74,12 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                     label: 'Evaluaciones',
                     href: `/docente/curso/${courseId}/evaluaciones`,
                     icon: FolderIcon,
+                },
+                {
+                    id: 'estudiantes',
+                    label: 'Estudiantes',
+                    href: `/docente/curso/${courseId}/estudiantes`,
+                    icon: GraduationCapIcon,
                 },
                 {
                     id: 'gestores',

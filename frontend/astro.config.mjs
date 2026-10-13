@@ -17,7 +17,7 @@ export default defineConfig({
     envDir: path.resolve(__dirname, '..'),
     plugins: [tailwindcss()],
     optimizeDeps: {
-      include: ['html5-qrcode']
+      include: ['html5-qrcode', 'pdf-lib', 'qrcode']
     }
   },
   integrations: [

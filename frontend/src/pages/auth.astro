@@ -1,10 +1,16 @@
 ---
-import Layout from "../layouts/Layout.astro";
+import EstudianteLayout from "../layouts/EstudianteLayout.astro";
 import AuthSection from "../components/auth/AuthSection.astro";
 ---
 
-<Layout>
-    <main class="flex flex-col w-full">
+<EstudianteLayout
+    title="Iniciar Sesión"
+    headerTitle="Iniciar Sesión"
+    showBack={true}
+    backUrl="/"
+    requireAuth={false}
+>
+    <div class="w-full flex flex-col items-center justify-center">
         <AuthSection />
-    </main>
-</Layout>
+    </div>
+</EstudianteLayout>

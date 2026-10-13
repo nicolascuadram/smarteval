@@ -1,4 +1,5 @@
 import { supabase } from '../utils/supabase';
+import { StudentAccessService } from './StudentAccessService';
 import type {
     Curso,
     Evaluacion,
@@ -109,13 +110,30 @@ export class StudentService {
     }
 
     /**
-     * Obtiene las asignaturas que el estudiante ha descubierto (por acceso previo a evaluaciones)
-     * más los cursos donde está asignado como ayudante.
+     * Obtiene las asignaturas a las que el estudiante tiene acceso:
+     * 1. Cursos donde es Ayudante (en tabla_gestor_curso).
+     * 2. Cursos restringidos donde su correo figura en la lista blanca (tabla_control_acceso).
+     * 3. Cursos públicos descubiertos previamente por acceso a evaluaciones (tabla_acceso).
      */
-    static async getDiscoveredCourses(userId: string): Promise<StudentCourseItem[]> {
+    static async getDiscoveredCourses(userId: string, userEmail?: string): Promise<StudentCourseItem[]> {
         if (!userId) return [];
 
         try {
+            // Resolver correo del estudiante si no se suministró explícitamente
+            let studentEmail = userEmail ? userEmail.trim().toLowerCase() : '';
+            if (!studentEmail) {
+                const { data: uData } = await supabase
+                    .from('tabla_usuario')
+                    .select('correo')
+                    .eq('id', userId)
+                    .maybeSingle();
+                if (uData?.correo) {
+                    studentEmail = uData.correo.trim().toLowerCase();
+                }
+            }
+
+            const courseMap = new Map<string, StudentCourseItem>();
+
             // 1. Cursos donde es Ayudante (en tabla_gestor_curso)
             const { data: ayudantiasData } = await supabase
                 .from('tabla_gestor_curso')
@@ -129,7 +147,57 @@ export class StudentService {
                 `)
                 .eq('ref_usuario', userId);
 
-            // 2. Evaluaciones accedidas por el alumno para extraer cursos descubiertos
+            if (ayudantiasData) {
+                for (const item of ayudantiasData) {
+                    const c = item.curso as any;
+                    if (c && c.id) {
+                        const count = c.evaluaciones?.[0]?.count ?? 0;
+                        const { evaluaciones, ...cleanCourse } = c;
+                        courseMap.set(c.id, {
+                            ...cleanCourse,
+                            evaluaciones_count: count,
+                            is_ayudante: true,
+                            es_restringido: false,
+                        });
+                    }
+                }
+            }
+
+            // 2. Cursos donde su correo institucional figura en tabla_control_acceso (pre-autorizados)
+            if (studentEmail) {
+                const { data: accessListData } = await supabase
+                    .from('tabla_control_acceso')
+                    .select(`
+                        ref_curso,
+                        created_at,
+                        curso:tabla_curso!fk_control_acceso_curso(
+                            *,
+                            docente:tabla_usuario!fk_curso_docente(*),
+                            evaluaciones:tabla_evaluacion!fk_evaluacion_curso(count)
+                        )
+                    `)
+                    .ilike('correo_autorizado', studentEmail);
+
+                if (accessListData) {
+                    for (const item of accessListData) {
+                        const c = item.curso as any;
+                        if (c && c.id && !courseMap.has(c.id)) {
+                            const count = c.evaluaciones?.[0]?.count ?? 0;
+                            const { evaluaciones, ...cleanCourse } = c;
+                            courseMap.set(c.id, {
+                                ...cleanCourse,
+                                evaluaciones_count: count,
+                                is_ayudante: false,
+                                es_restringido: true,
+                                autorizado_por_lista: true,
+                                ultima_interaccion: item.created_at,
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 3. Evaluaciones accedidas por el alumno para extraer cursos descubiertos
             const { data: accesosData } = await supabase
                 .from('tabla_acceso')
                 .select(`
@@ -146,42 +214,41 @@ export class StudentService {
                 .eq('ref_usuario', userId)
                 .order('created_at', { ascending: false });
 
-            const courseMap = new Map<string, StudentCourseItem>();
-
-            // Procesar ayudantías primero
-            if (ayudantiasData) {
-                for (const item of ayudantiasData) {
-                    const c = item.curso as any;
-                    if (c && c.id) {
-                        const count = c.evaluaciones?.[0]?.count ?? 0;
-                        const { evaluaciones, ...cleanCourse } = c;
-                        courseMap.set(c.id, {
-                            ...cleanCourse,
-                            evaluaciones_count: count,
-                            is_ayudante: true,
-                        });
-                    }
-                }
-            }
-
-            // Procesar cursos accedidos
-            if (accesosData) {
+            if (accesosData && accesosData.length > 0) {
+                // Identificar qué cursos descubiertos por acceso no están aún en el mapa
+                const candidateCourses = new Map<string, { course: any; lastAccess: string }>();
                 for (const item of accesosData) {
                     const evalObj = item.evaluacion as any;
                     const c = evalObj?.curso;
-                    if (c && c.id) {
-                        const existing = courseMap.get(c.id);
-                        if (!existing) {
+                    if (c && c.id && !courseMap.has(c.id) && !candidateCourses.has(c.id)) {
+                        candidateCourses.set(c.id, { course: c, lastAccess: item.created_at });
+                    }
+                }
+
+                if (candidateCourses.size > 0) {
+                    const candidateIds = Array.from(candidateCourses.keys());
+                    // Consultar cuáles de estos cursos tienen lista blanca (son restringidos)
+                    const { data: restrictedRows } = await supabase
+                        .from('tabla_control_acceso')
+                        .select('ref_curso')
+                        .in('ref_curso', candidateIds);
+
+                    const restrictedSet = new Set((restrictedRows || []).map((r) => r.ref_curso));
+
+                    for (const [cId, { course: c, lastAccess }] of candidateCourses.entries()) {
+                        const isRestricted = restrictedSet.has(cId);
+                        // Solo incluimos el curso descubierto si es PÚBLICO
+                        // (Si es restringido y el alumno no estaba en la lista, no se incluye)
+                        if (!isRestricted) {
                             const count = c.evaluaciones?.[0]?.count ?? 0;
                             const { evaluaciones, ...cleanCourse } = c;
-                            courseMap.set(c.id, {
+                            courseMap.set(cId, {
                                 ...cleanCourse,
                                 evaluaciones_count: count,
                                 is_ayudante: false,
-                                ultima_interaccion: item.created_at,
+                                es_restringido: false,
+                                ultima_interaccion: lastAccess,
                             });
-                        } else if (!existing.ultima_interaccion) {
-                            existing.ultima_interaccion = item.created_at;
                         }
                     }
                 }
@@ -204,13 +271,48 @@ export class StudentService {
 
     /**
      * Obtiene el detalle de un curso para el portal estudiante con sus evaluaciones
-     * y comprobación de rol de ayudante.
+     * y comprobación de autorización (ayudantía, curso público o lista blanca).
      */
-    static async getCourseDetail(courseId: string, userId: string): Promise<StudentCourseDetail | null> {
+    static async getCourseDetail(courseId: string, userId: string, userEmail?: string): Promise<StudentCourseDetail | null> {
         if (!courseId) return null;
 
         try {
-            // 1. Obtener datos del curso
+            // Resolver correo si no viene provisto
+            let studentEmail = userEmail ? userEmail.trim().toLowerCase() : '';
+            if (!studentEmail && userId) {
+                const { data: uData } = await supabase
+                    .from('tabla_usuario')
+                    .select('correo')
+                    .eq('id', userId)
+                    .maybeSingle();
+                if (uData?.correo) {
+                    studentEmail = uData.correo.trim().toLowerCase();
+                }
+            }
+
+            // 1. Verificar si el usuario es ayudante
+            let isAyudante = false;
+            if (userId) {
+                const { data: gestorData } = await supabase
+                    .from('tabla_gestor_curso')
+                    .select('id')
+                    .eq('ref_curso', courseId)
+                    .eq('ref_usuario', userId)
+                    .maybeSingle();
+
+                isAyudante = !!gestorData;
+            }
+
+            // 2. Si no es ayudante, verificar si tiene autorización para acceder al curso
+            if (!isAyudante) {
+                const hasAccess = await StudentAccessService.checkAccess(courseId, studentEmail);
+                if (!hasAccess) {
+                    console.warn(`[StudentService] Acceso denegado al curso '${courseId}' para correo: '${studentEmail}'`);
+                    return null;
+                }
+            }
+
+            // 3. Obtener datos del curso
             const { data: cursoData, error: cursoError } = await supabase
                 .from('tabla_curso')
                 .select(`
@@ -225,20 +327,7 @@ export class StudentService {
                 return null;
             }
 
-            // 2. Verificar si el usuario es ayudante
-            let isAyudante = false;
-            if (userId) {
-                const { data: gestorData } = await supabase
-                    .from('tabla_gestor_curso')
-                    .select('id')
-                    .eq('ref_curso', courseId)
-                    .eq('ref_usuario', userId)
-                    .maybeSingle();
-
-                isAyudante = !!gestorData;
-            }
-
-            // 3. Obtener evaluaciones del curso
+            // 4. Obtener evaluaciones del curso
             const { data: evalsData } = await supabase
                 .from('tabla_evaluacion')
                 .select(`

@@ -127,27 +127,27 @@ COMMENT ON TABLE public.tabla_evaluacion IS 'Almacena los repositorios de evalua
 -- =========================================================================
 -- TABLA CONTROL DE ACCESO
 -- =========================================================================
--- Sostiene la lógica de restringir el acceso a material sensible por evaluación
+-- Sostiene la lista blanca de estudiantes autorizados para acceder a un curso
 CREATE TABLE public.tabla_control_acceso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    ref_evaluacion UUID NOT NULL,
-    correo_autorizado VARCHAR(255) NOT NULL, -- Correo del alumno que puede entrar
+    ref_curso UUID NOT NULL,
+    correo_autorizado VARCHAR(255) NOT NULL, -- Correo del alumno que puede entrar (registrado o pendiente)
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
-    CONSTRAINT fk_permiso_evaluacion
-        FOREIGN KEY (ref_evaluacion) 
-        REFERENCES public.tabla_evaluacion(id) 
+    CONSTRAINT fk_control_acceso_curso
+        FOREIGN KEY (ref_curso) 
+        REFERENCES public.tabla_curso(id) 
         ON DELETE CASCADE,
 
     -- Restricción de seguridad para forzar correos institucionales a nivel de base de datos
     CONSTRAINT chk_correo_autorizado CHECK (correo_autorizado LIKE '%@%'),
 
-    -- Evita duplicar el mismo correo en la lista blanca de una misma evaluación
-    CONSTRAINT uq_evaluacion_correo UNIQUE (ref_evaluacion, correo_autorizado)
+    -- Evita duplicar el mismo correo en la lista blanca de un mismo curso
+    CONSTRAINT uq_curso_correo UNIQUE (ref_curso, correo_autorizado)
 );
 
-COMMENT ON TABLE public.tabla_control_acceso IS 'Lista blanca de correos institucionales autorizados para visualizar un repositorio de evaluación restringido.';
+COMMENT ON TABLE public.tabla_control_acceso IS 'Lista blanca de correos institucionales autorizados para visualizar un curso restringido y sus evaluaciones.';
 
 -- =========================================================================
 -- TABLA ARCHIVO
@@ -344,6 +344,10 @@ CREATE INDEX idx_cursos_ref_docente ON public.tabla_curso(ref_docente);
 -- Acelera la verificación de permisos en las tablas pivote durante las consultas relacionales
 CREATE INDEX idx_gestores_ref_curso ON public.tabla_gestor_curso(ref_curso);
 CREATE INDEX idx_gestores_ref_usuario ON public.tabla_gestor_curso(ref_usuario);
+
+-- Acelera la búsqueda de listas blancas de acceso a cursos
+CREATE INDEX idx_control_acceso_curso ON public.tabla_control_acceso(ref_curso);
+CREATE INDEX idx_control_acceso_correo ON public.tabla_control_acceso(correo_autorizado);
 
 -- Acelera los filtros de seguridad y tiempo ejecutados por el FileAccessService
 CREATE INDEX idx_archivos_evaluacion_fecha ON public.tabla_archivo(ref_evaluacion, fecha_disponibilidad);
@@ -605,6 +609,73 @@ BEGIN
     UPDATE public.tabla_archivo
     SET estado_indexacion = 'NOT_INDEXED'
     WHERE id IS NOT NULL;
+END;
+$$;
+
+-- =========================================================================
+-- FUNCIONES AUXILIARES: CONTROL DE ACCESO A CURSOS
+-- =========================================================================
+-- Verifica si un curso no posee restricciones (es público)
+CREATE OR REPLACE FUNCTION public.fn_es_curso_publico(p_curso_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT NOT EXISTS (
+        SELECT 1 
+        FROM public.tabla_control_acceso 
+        WHERE ref_curso = p_curso_id
+    );
+$$;
+
+-- Determina si un estudiante específico puede acceder a un curso
+CREATE OR REPLACE FUNCTION public.fn_puede_estudiante_acceder_curso(p_curso_id UUID, p_correo TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    -- Si el curso es público (no tiene lista blanca), se permite el acceso
+    IF NOT EXISTS (SELECT 1 FROM public.tabla_control_acceso WHERE ref_curso = p_curso_id) THEN
+        RETURN TRUE;
+    END IF;
+
+    -- Si el curso es restringido, se requiere un correo válido
+    IF p_correo IS NULL OR TRIM(p_correo) = '' THEN
+        RETURN FALSE;
+    END IF;
+
+    -- Verificar coincidencia insensible a mayúsculas/minúsculas
+    RETURN EXISTS (
+        SELECT 1 
+        FROM public.tabla_control_acceso 
+        WHERE ref_curso = p_curso_id 
+          AND LOWER(TRIM(correo_autorizado)) = LOWER(TRIM(p_correo))
+    );
+END;
+$$;
+
+-- Determina si un estudiante específico puede acceder a una evaluación dada
+CREATE OR REPLACE FUNCTION public.fn_puede_estudiante_acceder_evaluacion(p_eval_id UUID, p_correo TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_curso_id UUID;
+BEGIN
+    SELECT ref_curso INTO v_curso_id
+    FROM public.tabla_evaluacion
+    WHERE id = p_eval_id;
+
+    IF v_curso_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    RETURN public.fn_puede_estudiante_acceder_curso(v_curso_id, p_correo);
 END;
 $$;
 

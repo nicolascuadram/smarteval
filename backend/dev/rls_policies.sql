@@ -180,7 +180,13 @@ CREATE POLICY "Permitir lectura de archivos disponibles o gestionados"
 ON public.tabla_archivo 
 FOR SELECT 
 USING (
-    (fecha_disponibilidad IS NULL OR fecha_disponibilidad <= NOW())
+    (
+        (fecha_disponibilidad IS NULL OR fecha_disponibilidad <= NOW())
+        AND public.fn_puede_estudiante_acceder_evaluacion(
+            ref_evaluacion, 
+            (SELECT correo FROM public.tabla_usuario WHERE id = (SELECT auth.uid()))
+        )
+    )
     OR
     (
         auth.uid() IS NOT NULL AND (
@@ -309,4 +315,60 @@ USING (
         )
     )
 );
+
+-- =========================================================================
+-- 9. TABLA CONTROL DE ACCESO (A NIVEL DE CURSO)
+-- =========================================================================
+ALTER TABLE public.tabla_control_acceso ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Lectura de control de acceso de curso" ON public.tabla_control_acceso;
+DROP POLICY IF EXISTS "Solo titular o admin puede agregar estudiantes a control de acceso" ON public.tabla_control_acceso;
+DROP POLICY IF EXISTS "Solo titular o admin puede remover estudiantes de control de acceso" ON public.tabla_control_acceso;
+DROP POLICY IF EXISTS "Solo titular o admin puede actualizar control de acceso" ON public.tabla_control_acceso;
+
+CREATE POLICY "Lectura de control de acceso de curso"
+ON public.tabla_control_acceso
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        -- El docente titular, co-docentes o ayudantes del curso pueden ver la lista
+        public.fn_puede_ver_gestores_curso(ref_curso, (SELECT auth.uid()))
+        -- El estudiante puede verificar si su propio correo figura en la lista
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario u
+            WHERE u.id = (SELECT auth.uid()) 
+              AND LOWER(TRIM(u.correo)) = LOWER(TRIM(tabla_control_acceso.correo_autorizado))
+        )
+        -- Administrador
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+CREATE POLICY "Solo titular o admin puede agregar estudiantes a control de acceso"
+ON public.tabla_control_acceso
+FOR INSERT
+WITH CHECK (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+CREATE POLICY "Solo titular o admin puede remover estudiantes de control de acceso"
+ON public.tabla_control_acceso
+FOR DELETE
+USING (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+CREATE POLICY "Solo titular o admin puede actualizar control de acceso"
+ON public.tabla_control_acceso
+FOR UPDATE
+USING (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+)
+WITH CHECK (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
 

@@ -140,8 +140,20 @@ export interface RecentEvaluationItem {
     total_accesos?: number;
 }
 
+export interface ControlAccesoCurso {
+    id: string;
+    ref_curso: string;
+    correo_autorizado: string;
+    created_at: string;
+    updated_at: string;
+    // Usuario registrado en el sistema si ya existe en tabla_usuario
+    usuario?: Usuario | null;
+}
+
 export interface StudentCourseItem extends Curso {
     is_ayudante?: boolean;
+    es_restringido?: boolean;
+    autorizado_por_lista?: boolean;
     ultima_interaccion?: string;
     evaluaciones?: Evaluacion[];
 }

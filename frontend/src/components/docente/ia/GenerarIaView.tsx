@@ -37,16 +37,33 @@ export const GenerarIaView: React.FC<GenerarIaViewProps> = ({
     }, [files]);
 
     useEffect(() => {
+        if (!evalId) return;
+
+        let isMounted = true;
+        FileService.getFilesByEvaluation(evalId)
+            .then((fetched) => {
+                if (isMounted && fetched) {
+                    setCurrentFiles(fetched);
+                }
+            })
+            .catch((err) => {
+                console.error('[GenerarIaView] Error al cargar archivos en cliente:', err);
+            });
+
         const handleRefresh = async () => {
             try {
                 const refreshed = await FileService.getFilesByEvaluation(evalId);
-                setCurrentFiles(refreshed);
+                if (isMounted) setCurrentFiles(refreshed);
             } catch (err) {
                 console.error('[GenerarIaView] Error al refrescar archivos:', err);
             }
         };
+
         window.addEventListener('smarteval:refresh-files', handleRefresh);
-        return () => window.removeEventListener('smarteval:refresh-files', handleRefresh);
+        return () => {
+            isMounted = false;
+            window.removeEventListener('smarteval:refresh-files', handleRefresh);
+        };
     }, [evalId]);
 
     return (

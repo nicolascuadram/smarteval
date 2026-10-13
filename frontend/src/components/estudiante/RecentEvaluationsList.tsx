@@ -71,15 +71,15 @@ export const RecentEvaluationsList: React.FC = () => {
     // Estado de Carga (Skeletons)
     if (loading) {
         return (
-            <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between mb-1">
-                    <div className="h-5 w-40 bg-gray-200 rounded-md animate-pulse" />
-                    <div className="h-4 w-20 bg-gray-100 rounded-md animate-pulse" />
+            <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5 mb-1">
+                    <div className="h-7 w-44 bg-gray-200 rounded-md animate-pulse" />
+                    <div className="h-4 w-72 bg-gray-100 rounded-md animate-pulse" />
                 </div>
                 {[1, 2, 3].map((i) => (
                     <div
                         key={i}
-                        className="bg-white border border-border rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 animate-pulse"
+                        className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col gap-2.5 animate-pulse w-full"
                     >
                         <div className="flex items-center justify-between">
                             <div className="h-4 w-24 bg-gray-200 rounded" />
@@ -99,7 +99,7 @@ export const RecentEvaluationsList: React.FC = () => {
     // Estado Vacío (Sin historial previo)
     if (recentItems.length === 0) {
         return (
-            <div className="bg-white border border-dashed border-border rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-4 shadow-2xs">
+            <div className="bg-white border border-dashed border-border rounded-2xl p-6 sm:p-8 text-center flex flex-col items-center justify-center gap-4 shadow-2xs">
                 <div className="w-14 h-14 rounded-2xl bg-secondary/50 text-primary flex items-center justify-center">
                     <ScanQrCodeIcon size={28} />
                 </div>
@@ -123,23 +123,30 @@ export const RecentEvaluationsList: React.FC = () => {
     }
 
     return (
-        <section className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-primary" />
-                    <h2 className="text-base font-bold text-heading tracking-tight">
-                        Acceso Rápido
-                    </h2>
-                    <span className="text-xs text-neutral">
-                        ({recentItems.length})
-                    </span>
+        <section className="flex flex-col gap-5">
+            {/* Cabecera estilizada al igual que en Cursos y Avisos */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-col">
+                    <div className="flex items-center gap-2.5">
+                        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-heading">
+                            Acceso Rápido
+                        </h1>
+                        <span className="bg-primary/10 text-primary border border-primary/20 text-xs font-bold px-2 py-0.5 rounded-full">
+                            {recentItems.length}
+                        </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-neutral mt-0.5">
+                        Evaluaciones e instrumentos a los que has accedido recientemente.
+                    </p>
                 </div>
-                <span className="text-[11px] font-medium text-neutral">
+
+                <span className="text-xs text-neutral font-medium self-start sm:self-auto">
                     Últimas visitadas
                 </span>
             </div>
 
-            <div className="flex flex-col gap-2.5">
+            {/* Listado de evaluaciones a todo el ancho */}
+            <div className="flex flex-col gap-3 w-full">
                 {recentItems.map((item) => {
                     const evalObj = item.evaluacion;
                     const curso = (evalObj as any)?.curso;
@@ -153,7 +160,7 @@ export const RecentEvaluationsList: React.FC = () => {
                     return (
                         <article
                             key={evalObj.id}
-                            className="bg-white border border-border hover:border-primary/40 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex flex-col gap-2.5 group"
+                            className="bg-white border border-border hover:border-primary/40 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-xs transition-all flex flex-col gap-3 group w-full"
                         >
                             {/* Fila Superior: Código de Asignatura y Estado */}
                             <div className="flex items-center justify-between gap-2">

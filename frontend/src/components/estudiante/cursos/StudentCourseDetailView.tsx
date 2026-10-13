@@ -30,7 +30,7 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
         }
 
         let isMounted = true;
-        StudentService.getCourseDetail(courseId, user?.id || '')
+        StudentService.getCourseDetail(courseId, user?.id || '', user?.correo)
             .then((data) => {
                 if (isMounted) setDetail(data);
             })
