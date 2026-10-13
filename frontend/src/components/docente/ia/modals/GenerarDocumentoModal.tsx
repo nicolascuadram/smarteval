@@ -144,7 +144,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
         if (isOpen) {
             setSelectedFileIds(evaluableFiles.map((f) => f.id));
         }
-    }, [isOpen]);
+    }, [isOpen, files]);
 
     const configActual = TIPOS_EVALUACION.find((t) => t.tipo === tipoSeleccionado) || TIPOS_EVALUACION[0];
 

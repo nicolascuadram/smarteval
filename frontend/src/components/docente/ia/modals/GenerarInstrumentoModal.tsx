@@ -40,8 +40,10 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
     preselectedDocJson,
     onSuccess,
 }) => {
-    // Filtrar estrictamente archivos cuyo tipo sea DOCUMENTO
-    const docFiles = files.filter((f) => f.tipo_documento === 'DOCUMENTO');
+    // Documentos evaluables que pueden servir como base para formular rúbricas o pautas (excluyendo otros instrumentos y videos)
+    const docFiles = files.filter(
+        (f) => f.tipo_documento !== 'INSTRUMENTO' && !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
+    );
 
     const [tipoInstrumento, setTipoInstrumento] = useState<TipoInstrumentoGenerativo>('RUBRICA');
     const [selectedFileId, setSelectedFileId] = useState<string>(() => {
@@ -55,7 +57,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
     useEffect(() => {
         if (preselectedDocId) {
             setSelectedFileId(preselectedDocId);
-        } else if (!selectedFileId && docFiles.length > 0) {
+        } else if ((!selectedFileId || !docFiles.some((f) => f.id === selectedFileId)) && docFiles.length > 0) {
             setSelectedFileId(docFiles[0].id);
         }
     }, [preselectedDocId, docFiles, selectedFileId]);

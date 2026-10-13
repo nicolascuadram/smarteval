@@ -1,51 +1,11 @@
 ---
 import EstudianteLayout from "../../layouts/EstudianteLayout.astro";
 import { RecentEvaluationsList } from "../../components/estudiante/RecentEvaluationsList";
-import { MisAyudantiasSection } from "../../components/estudiante/MisAyudantiasSection";
-import ArrowRightIcon from "../../components/icons/ArrowRightIcon.astro";
-import BookIcon from "../../components/icons/BookIcon.astro";
 ---
 
 <EstudianteLayout title="Portal Estudiante" headerTitle="SmartEval">
     <div class="w-full flex flex-col gap-6">
-        {/* Evaluaciones Recientes (Acceso Rápido del Estudiante como Primera Opción) */}
         <RecentEvaluationsList client:load />
-
-        {/* Banner de Ayudantías (Solo si el estudiante tiene asignaciones como ayudante) */}
-        <MisAyudantiasSection client:load />
-
-        {/* Acceso Rápido a Cursos y Asignaturas */}
-        <section class="bg-white border border-border hover:border-primary/40 rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-xs transition-all flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-secondary/60 text-primary flex items-center justify-center shrink-0">
-                    <BookIcon size={20} />
-                </div>
-                <div class="flex flex-col">
-                    <h3 class="text-sm font-bold text-heading">
-                        Mis Cursos y Asignaturas
-                    </h3>
-                    <p class="text-xs text-neutral">
-                        Explora todas las evaluaciones y cursos a los que has accedido.
-                    </p>
-                </div>
-            </div>
-
-            <a
-                href="/estudiante/cursos"
-                class="btn btn-secondary btn-sm flex items-center gap-1.5 shrink-0 py-2 px-3.5 rounded-xl font-semibold text-xs no-underline"
-            >
-                <span>Ver Todos</span>
-                <ArrowRightIcon size={14} />
-            </a>
-        </section>
-
-        {/* Nota de Disponibilidad del Material */}
-        <footer class="bg-tertiary/60 border border-border/70 rounded-2xl p-4 flex items-start gap-3 text-xs text-neutral leading-relaxed">
-            <span class="text-base select-none shrink-0">🛡️</span>
-            <div>
-                <strong class="text-heading block mb-0.5">Disponibilidad del Material</strong>
-                Los instrumentos y documentos protegidos se habilitan automáticamente según los horarios configurados por tu docente.
-            </div>
-        </footer>
     </div>
 </EstudianteLayout>
+

@@ -6,7 +6,7 @@ import {
     ScanQrCodeIcon,
     BellIcon,
     ArrowLeftIcon,
-    CircleUserRoundIcon,
+    LogInIcon,
 } from '../../icons/react/Icons';
 
 interface StudentTopBarProps {
@@ -29,7 +29,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
-            setCurrentPath(window.location.pathname);
+            setCurrentPath(window.location.pathname + window.location.search);
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone;
             setIsPwa(!!isStandalone);
         }
@@ -70,28 +70,35 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
               .toUpperCase()
         : 'ES';
 
-    const isInicio = currentPath === '/estudiante' || currentPath === '/estudiante/';
-    const isCursos = currentPath.startsWith('/estudiante/curso');
-    const isAvisos = currentPath.startsWith('/estudiante/notificaciones');
-    const isPerfil = currentPath.startsWith('/estudiante/perfil');
+    const pathname = currentPath.split('?')[0];
+    const isInicio = pathname === '/estudiante' || pathname === '/estudiante/';
+    const isPublicHome = pathname === '/' || pathname === '';
+    const isCursos = pathname.startsWith('/estudiante/curso');
+    const isAvisos = pathname.startsWith('/estudiante/notificaciones');
+    const isEscaner = pathname.startsWith('/escaner');
+    const isAuth = pathname.startsWith('/auth');
+
+    const redirectTarget = currentPath || propPath || '/';
+    const loginUrl = `/auth?redirect=${encodeURIComponent(redirectTarget)}`;
+    const effectiveBackUrl = (!user && (backUrl === '/estudiante' || backUrl === '/estudiante/')) ? '/' : backUrl;
 
     return (
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-border">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div className="w-full px-4 sm:px-6 lg:px-12 h-16 flex items-center justify-between">
                 {/* Lado Izquierdo: Marca o Navegación de Regreso */}
                 <div className="flex items-center gap-3">
                     {showBack ? (
                         <a
-                            href={backUrl}
-                            className="w-9 h-9 rounded-xl border border-border bg-white flex items-center justify-center text-body hover:text-heading hover:bg-tertiary transition-colors shadow-2xs"
-                            aria-label="Regresar"
+                            href={effectiveBackUrl}
+                            className="w-11 h-11 sm:w-9 sm:h-9 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 rounded-xl border border-border bg-white flex items-center justify-center text-body hover:text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-2xs"
+                            aria-label="Regresar a la página anterior"
                         >
                             <ArrowLeftIcon size={18} />
                         </a>
                     ) : (
                         <a
-                            href="/estudiante"
-                            className="flex items-center gap-2.5 text-heading no-underline group"
+                            href={user ? '/estudiante' : '/'}
+                            className="flex items-center gap-2.5 text-heading no-underline group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xl"
                         >
                             <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all">
                                 <GraduationCapIcon size={22} />
@@ -117,47 +124,77 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                     )}
                 </div>
 
-                {/* Navegación Desktop (Oculta en Mobile) */}
-                <nav className="hidden md:flex items-center gap-1">
-                    <a
-                        href="/estudiante"
-                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                            isInicio ? 'bg-primary/10 text-primary font-semibold' : 'text-body hover:text-heading hover:bg-tertiary'
-                        }`}
-                    >
-                        Inicio
-                    </a>
-                    <a
-                        href="/estudiante/cursos"
-                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                            isCursos ? 'bg-primary/10 text-primary font-semibold' : 'text-body hover:text-heading hover:bg-tertiary'
-                        }`}
-                    >
-                        Mis Cursos
-                    </a>
-                    <a
-                        href="/estudiante/notificaciones"
-                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors relative flex items-center gap-1.5 ${
-                            isAvisos ? 'bg-primary/10 text-primary font-semibold' : 'text-body hover:text-heading hover:bg-tertiary'
-                        }`}
-                    >
-                        <span>Avisos</span>
-                        {unreadCount > 0 && (
-                            <span className="bg-error text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                {unreadCount}
-                            </span>
+                {/* Navegación Desktop (Oculta en Mobile y en vistas focalizadas como Escáner y Auth) */}
+                {!isEscaner && !isAuth && (
+                    <nav className="hidden md:flex items-center gap-1" aria-label="Navegación principal">
+                        {user ? (
+                            <>
+                                <a
+                                    href="/estudiante"
+                                    aria-current={isInicio ? 'page' : undefined}
+                                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                        isInicio ? 'bg-primary/10 text-primary font-semibold' : 'text-body hover:text-heading hover:bg-tertiary'
+                                    }`}
+                                >
+                                    Inicio
+                                </a>
+                                <a
+                                    href="/estudiante/cursos"
+                                    aria-current={isCursos ? 'page' : undefined}
+                                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                        isCursos ? 'bg-primary/10 text-primary font-semibold' : 'text-body hover:text-heading hover:bg-tertiary'
+                                    }`}
+                                >
+                                    Mis Cursos
+                                </a>
+                                <a
+                                    href="/estudiante/notificaciones"
+                                    aria-current={isAvisos ? 'page' : undefined}
+                                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors relative flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                        isAvisos ? 'bg-primary/10 text-primary font-semibold' : 'text-body hover:text-heading hover:bg-tertiary'
+                                    }`}
+                                >
+                                    <span>Avisos</span>
+                                    {unreadCount > 0 && (
+                                        <span className="bg-error text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                                            {unreadCount}
+                                        </span>
+                                    )}
+                                </a>
+                                <a
+                                    href="/escaner"
+                                    aria-current={isEscaner ? 'page' : undefined}
+                                    className="ml-2 btn btn-primary btn-sm flex items-center gap-1.5 py-1.5 px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                >
+                                    <ScanQrCodeIcon size={15} />
+                                    <span>Escanear QR</span>
+                                </a>
+                            </>
+                        ) : (
+                            <>
+                                <a
+                                    href="/"
+                                    aria-current={isPublicHome ? 'page' : undefined}
+                                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                        isPublicHome ? 'bg-primary/10 text-primary font-semibold' : 'text-body hover:text-heading hover:bg-tertiary'
+                                    }`}
+                                >
+                                    Inicio
+                                </a>
+                                <a
+                                    href="/escaner"
+                                    aria-current={isEscaner ? 'page' : undefined}
+                                    className="ml-2 btn btn-primary btn-sm flex items-center gap-1.5 py-1.5 px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                >
+                                    <ScanQrCodeIcon size={15} />
+                                    <span>Escanear QR</span>
+                                </a>
+                            </>
                         )}
-                    </a>
-                    <a
-                        href="/escaner"
-                        className="ml-2 btn btn-primary btn-sm flex items-center gap-1.5 py-1.5 px-3 text-xs"
-                    >
-                        <ScanQrCodeIcon size={15} />
-                        <span>Escanear QR</span>
-                    </a>
-                </nav>
+                    </nav>
+                )}
 
-                {/* Lado Derecho: Indicadores, Notificaciones y Perfil */}
+                {/* Lado Derecho: Indicadores, Notificaciones y Perfil O Botón Contextual */}
                 <div className="flex items-center gap-2">
                     {/* Badge PWA si está instalada */}
                     {isPwa && (
@@ -167,35 +204,58 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                         </span>
                     )}
 
-                    {/* Campana de Notificaciones (Visible en mobile topbar) */}
-                    <a
-                        href="/estudiante/notificaciones"
-                        className="md:hidden relative w-9 h-9 rounded-xl border border-border bg-white flex items-center justify-center text-body hover:text-heading hover:bg-tertiary transition-colors shadow-2xs"
-                        aria-label={`Notificaciones ${unreadCount > 0 ? `(${unreadCount} pendientes)` : ''}`}
-                    >
-                        <BellIcon size={19} />
-                        {unreadCount > 0 && (
-                            <span className="absolute -top-1 -right-1 bg-error text-white text-[9px] font-bold min-w-[15px] h-[15px] px-1 rounded-full flex items-center justify-center ring-2 ring-white">
-                                {unreadCount > 9 ? '9+' : unreadCount}
-                            </span>
-                        )}
-                    </a>
+                    {user ? (
+                        <>
+                            {/* Campana de Notificaciones (Visible en mobile topbar con target >= 44x44px) */}
+                            <a
+                                href="/estudiante/notificaciones"
+                                className="md:hidden relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-border bg-white flex items-center justify-center text-body hover:text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-2xs"
+                                aria-label={`Notificaciones ${unreadCount > 0 ? `(${unreadCount} pendientes)` : ''}`}
+                            >
+                                <BellIcon size={20} />
+                                {unreadCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-error text-white text-[9px] font-bold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center ring-2 ring-white">
+                                        {unreadCount > 9 ? '9+' : unreadCount}
+                                    </span>
+                                )}
+                            </a>
 
-                    {/* Avatar y enlace de perfil */}
-                    <a
-                        href="/estudiante/perfil"
-                        className="flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-full hover:bg-tertiary border border-transparent hover:border-border transition-all"
-                        aria-label="Mi Perfil"
-                    >
-                        <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold tracking-tight shadow-2xs">
-                            {initials}
-                        </div>
-                        <span className="hidden sm:inline text-xs font-medium text-heading">
-                            {firstName}
-                        </span>
-                    </a>
+                            {/* Avatar y enlace de perfil con target ergonómico >= 44x44px */}
+                            <a
+                                href="/estudiante/perfil"
+                                className="flex items-center gap-2 min-w-[44px] min-h-[44px] justify-center sm:justify-start p-1 sm:pl-1 sm:pr-2.5 rounded-full hover:bg-tertiary border border-transparent hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all"
+                                aria-label={`Mi perfil (${firstName})`}
+                            >
+                                <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold tracking-tight shadow-2xs">
+                                    {initials}
+                                </div>
+                                <span className="hidden sm:inline text-xs font-medium text-heading">
+                                    {firstName}
+                                </span>
+                            </a>
+                        </>
+                    ) : isAuth ? (
+                        /* En la vista de autenticación, mostrar botón para Escanear QR en lugar de Iniciar Sesión */
+                        <a
+                            href="/escaner"
+                            className="btn btn-secondary min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 py-2 sm:py-1.5 px-3.5 sm:px-3 text-xs font-semibold rounded-xl border border-border bg-white text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all shadow-2xs no-underline"
+                            aria-label="Ir al escáner de códigos QR"
+                        >
+                            <ScanQrCodeIcon size={16} className="text-primary" />
+                            <span>Escanear QR</span>
+                        </a>
+                    ) : (
+                        <a
+                            href={loginUrl}
+                            className="btn btn-primary min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 py-2 sm:py-1.5 px-3.5 sm:px-3 text-xs font-semibold rounded-xl shadow-2xs no-underline active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all"
+                        >
+                            <LogInIcon size={15} />
+                            <span>Iniciar Sesión</span>
+                        </a>
+                    )}
                 </div>
             </div>
         </header>
     );
 };
+

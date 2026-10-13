@@ -15,6 +15,7 @@ import type {
     DocumentoPlantillaJSON,
 } from "../../../../../../../types/template.types";
 import type { Archivo } from "../../../../../../../types/database.types";
+import { getAdminClient } from "../../../../../../../utils/supabase";
 
 const { id_curso, id_evaluacion } = Astro.params;
 
@@ -32,10 +33,11 @@ let initialData: DocumentoPlantillaJSON | null = null;
 let existingFile: Archivo | undefined = undefined;
 
 try {
+    const adminClient = getAdminClient();
     const [course, evaluation, evaluationFiles] = await Promise.all([
         CourseService.getCourseById(id_curso),
         EvaluationService.getEvaluationById(id_evaluacion),
-        FileService.getFilesByEvaluation(id_evaluacion),
+        FileService.getFilesByEvaluation(id_evaluacion, adminClient),
     ]);
 
     if (course) {
@@ -59,7 +61,7 @@ try {
 
     if (archivoId) {
         // Cargar borrador existente desde la base de datos
-        const { archivo, draft } = await TemplateService.getTemplateDraft(archivoId);
+        const { archivo, draft } = await TemplateService.getTemplateDraft(archivoId, adminClient);
         existingFile = archivo;
         if (draft) {
             initialData = draft;

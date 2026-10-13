@@ -2,11 +2,13 @@
 import Layout from "../layouts/Layout.astro";
 import Hero from "../components/index/Hero.astro";
 import Services from "../components/index/Services.astro";
+import { StudentBottomNav } from "../components/estudiante/layout/StudentBottomNav";
 ---
 
 <Layout>
-    <main class="flex flex-col w-full">
+    <main class="flex flex-col w-full pb-20 md:pb-0">
         <Hero />
         <Services />
     </main>
+    <StudentBottomNav client:load currentPath="/" />
 </Layout>

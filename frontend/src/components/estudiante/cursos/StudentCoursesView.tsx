@@ -28,7 +28,7 @@ export const StudentCoursesView: React.FC = () => {
         }
 
         let isMounted = true;
-        StudentService.getDiscoveredCourses(user.id)
+        StudentService.getDiscoveredCourses(user.id, user.correo)
             .then((data) => {
                 if (isMounted) setCourses(data);
             })
@@ -145,7 +145,7 @@ export const StudentCoursesView: React.FC = () => {
                     No se encontraron asignaturas que coincidan con "{searchQuery}".
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {filteredCourses.map((course) => {
                         const docenteName =
                             course.docente?.nombre_completo || 'Profesor Titular';

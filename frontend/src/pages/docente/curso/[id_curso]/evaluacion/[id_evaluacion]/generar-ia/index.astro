@@ -4,6 +4,7 @@ import { GenerarIaView } from "../../../../../../../components/docente/ia/Genera
 import { CourseService } from "../../../../../../../services/CourseService";
 import { EvaluationService } from "../../../../../../../services/EvaluationService";
 import { FileService } from "../../../../../../../services/FileService";
+import { getAdminClient } from "../../../../../../../utils/supabase";
 import type { Archivo } from "../../../../../../../types/database.types";
 
 const { id_curso, id_evaluacion } = Astro.params;
@@ -18,10 +19,11 @@ let files: Archivo[] = [];
 let courseData: any = null;
 
 try {
+    const adminClient = getAdminClient();
     const [course, evaluation, evalFiles] = await Promise.all([
         CourseService.getCourseById(id_curso),
         EvaluationService.getEvaluationById(id_evaluacion),
-        FileService.getFilesByEvaluation(id_evaluacion),
+        FileService.getFilesByEvaluation(id_evaluacion, adminClient),
     ]);
 
     if (course) {

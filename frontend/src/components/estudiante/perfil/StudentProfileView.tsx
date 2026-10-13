@@ -7,7 +7,6 @@ import {
     ShieldCheckIcon,
     SmartphoneIcon,
     LogOutIcon,
-    BookOpenIcon,
     CircleCheckIcon,
     ArrowRightIcon,
 } from '../../icons/react/Icons';
@@ -190,70 +189,62 @@ export const StudentProfileView: React.FC = () => {
                 </div>
             </section>
 
-            {/* Accesos Rápidos de Navegación */}
-            <section className="bg-white border border-border rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col gap-2">
-                <h3 className="text-xs font-bold text-placeholder uppercase tracking-wider mb-1 px-1">
-                    Navegación del Portal
-                </h3>
-
-                <a
-                    href="/estudiante/cursos"
-                    className="flex items-center justify-between p-3 rounded-2xl hover:bg-tertiary/70 transition-colors group text-body hover:text-heading no-underline"
-                >
+            {/* Panel Dedicado de Ayudantía (Solo si el estudiante tiene rol de ayudante activo) */}
+            {isAyudante && (
+                <section className="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                            <BookOpenIcon size={16} />
+                        <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                            <ShieldCheckIcon size={20} />
                         </div>
                         <div className="flex flex-col">
-                            <span className="text-sm font-semibold text-heading">
-                                Mis Cursos y Asignaturas
-                            </span>
-                            <span className="text-[11px] text-neutral">
-                                Ver todas las materias donde tienes evaluaciones registradas
-                            </span>
+                            <h3 className="text-sm font-bold text-heading">
+                                Espacio de Ayudantía Docente
+                            </h3>
+                            <p className="text-xs text-neutral">
+                                Accede al espacio de trabajo para administrar material en cursos asignados.
+                            </p>
                         </div>
                     </div>
-                    <ArrowRightIcon size={16} className="text-placeholder group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
-                </a>
-
-                {isAyudante && (
                     <a
                         href="/docente"
-                        className="flex items-center justify-between p-3 rounded-2xl hover:bg-indigo-50/70 transition-colors group text-body hover:text-heading no-underline"
+                        className="btn btn-primary bg-indigo-600 hover:bg-indigo-700 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 self-stretch sm:self-auto text-white no-underline shadow-xs"
                     >
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
-                                <ShieldCheckIcon size={16} />
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="text-sm font-semibold text-heading">
-                                    Panel de Gestión Docente (Ayudantía)
-                                </span>
-                                <span className="text-[11px] text-neutral">
-                                    Acceder al espacio de trabajo para administrar material académico
-                                </span>
-                            </div>
-                        </div>
-                        <ArrowRightIcon size={16} className="text-placeholder group-hover:text-indigo-700 group-hover:translate-x-0.5 transition-all" />
+                        <span>Ir al Panel Docente</span>
+                        <ArrowRightIcon size={14} />
                     </a>
-                )}
-            </section>
+                </section>
+            )}
 
-            {/* Cierre de Sesión Seguro */}
-            <section className="flex flex-col gap-2 pt-2">
+            {/* Panel Dedicado: Sesión de Usuario */}
+            <section className="bg-white border border-border rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-red-50 text-error flex items-center justify-center shrink-0">
+                        <LogOutIcon size={20} />
+                    </div>
+                    <div className="flex flex-col">
+                        <h3 className="text-sm sm:text-base font-bold text-heading">
+                            Cerrar Sesión
+                        </h3>
+                        <p className="text-xs text-neutral">
+                            Finaliza tu sesión en este dispositivo de forma segura.
+                        </p>
+                    </div>
+                </div>
+
                 <button
                     type="button"
                     onClick={handleSignOut}
                     disabled={isSigningOut}
-                    className="w-full bg-white hover:bg-red-50 border border-error/30 text-error active:scale-98 transition-all font-bold text-sm py-3 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-2xs hover:shadow-xs"
+                    className="btn btn-secondary border-error/30 text-error hover:bg-red-50 hover:text-red-700 hover:border-error/50 min-h-[44px] sm:min-h-[40px] px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 self-stretch sm:self-auto transition-all shadow-2xs cursor-pointer active:scale-98"
                 >
-                    <LogOutIcon size={18} />
+                    <LogOutIcon size={16} />
                     <span>{isSigningOut ? 'Cerrando sesión...' : 'Cerrar Sesión'}</span>
                 </button>
-                <p className="text-[11px] text-center text-placeholder">
-                    SmartEval v1.0 • Universidad de Talca
-                </p>
             </section>
+
+            <p className="text-[11px] text-center text-placeholder pt-1">
+                SmartEval v1.0 • Universidad de Talca
+            </p>
         </div>
     );
 };
