@@ -22,9 +22,20 @@
         reverse_proxy kong:8000
     }
 
+    # Flujo Server-Sent Events (SSE) directo a ai-service (vaciado en tiempo real sin búfer)
+    @ai_events path /api/generate/events/*
+    handle @ai_events {
+        uri replace /api/generate/events /api/v1/generate/events
+        reverse_proxy ai-service:8001 {
+            flush_interval -1
+        }
+    }
+
     # Frontend de la aplicación (Astro SSR + React)
     handle {
-        reverse_proxy frontend:3000
+        reverse_proxy frontend:3000 {
+            flush_interval -1
+        }
     }
 
     header -Server
