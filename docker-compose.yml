@@ -123,6 +123,8 @@ services:
     container_name: smarteval-tunnel
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
+    environment:
+      TUNNEL_TRANSPORT_PROTOCOL: "http2"
     command: tunnel --no-autoupdate --url https://proxy:443 --origin-server-name localhost --no-tls-verify
     profiles:
       - tunnel

@@ -13,6 +13,7 @@ export interface AiGenerationJob {
     pasoActual: number;
     totalPasos: number;
     descripcionPaso: string;
+    porcentaje?: number;
     segundos: number;
     startTime: number;
     archivoId?: string;
@@ -58,11 +59,55 @@ if (typeof window !== 'undefined') {
     });
 }
 
-let timerInterval: any = null;
-let pollingInterval: any = null;
+let timerInterval: ReturnType<typeof setInterval> | null = null;
+let pollTicks = 0;
+
+/**
+ * Función de sincronización bidireccional: consulta el estado en memoria del servidor
+ * Garantiza avance en tiempo real incluso si proxies intermedios o túneles retienen chunks SSE.
+ */
+export const pollActiveJobsStatus = async () => {
+    const jobs = $activeAiGenerations.get();
+    const generatingJobs = jobs.filter((j) => j.estado === 'GENERANDO');
+
+    if (generatingJobs.length === 0) {
+        return;
+    }
+
+    for (const job of generatingJobs) {
+        try {
+            const res = await fetch(`/api/generate/status?job_id=${encodeURIComponent(job.id)}`);
+            if (!res.ok) continue;
+            const data = await res.json();
+
+            if (data.status === 'COMPLETADO' && data.archivo_id) {
+                const editTipo = job.tipoRecurso === 'DOCUMENTO' ? 'PRUEBA' : job.tipoEspecifico;
+                const editUrl = data.url_editor || `/docente/curso/${job.courseId}/evaluacion/${job.evalId}/plantilla?tipo=${editTipo}&archivoId=${data.archivo_id}`;
+                completeAiGeneration(job.id, data.archivo_id, editUrl, data.nombre_archivo);
+                window.dispatchEvent(new CustomEvent('smarteval:refresh-files'));
+            } else if (data.status === 'ERROR') {
+                failAiGeneration(job.id, data.error || 'Error reportado por el servidor');
+            } else if (data.status === 'GENERANDO') {
+                // Sincronización continua de fase, descripción y porcentaje del backend
+                if (data.paso_actual !== undefined || data.porcentaje !== undefined || data.descripcion) {
+                    updateAiGenerationProgress(
+                        job.id,
+                        data.paso_actual ?? job.pasoActual,
+                        data.descripcion || job.descripcionPaso,
+                        data.total_pasos ?? job.totalPasos,
+                        data.porcentaje ?? job.porcentaje
+                    );
+                }
+            }
+        } catch {
+            // Silencioso ante fallos temporales de conexión
+        }
+    }
+};
 
 const ensureTimerRunning = () => {
     if (typeof window === 'undefined' || timerInterval) return;
+    pollTicks = 0;
     timerInterval = setInterval(() => {
         const jobs = $activeAiGenerations.get();
         const generatingCount = jobs.filter((j) => j.estado === 'GENERANDO').length;
@@ -84,45 +129,14 @@ const ensureTimerRunning = () => {
                     : job
             )
         );
+
+        // Cada 2 segundos sincroniza el estado real desde el backend para garantizar fluidez absoluta
+        pollTicks++;
+        if (pollTicks >= 2) {
+            pollTicks = 0;
+            pollActiveJobsStatus();
+        }
     }, 1000);
-};
-
-const pollActiveJobsStatus = async () => {
-    const jobs = $activeAiGenerations.get();
-    const generatingJobs = jobs.filter((j) => j.estado === 'GENERANDO');
-
-    if (generatingJobs.length === 0) {
-        if (pollingInterval) {
-            clearInterval(pollingInterval);
-            pollingInterval = null;
-        }
-        return;
-    }
-
-    for (const job of generatingJobs) {
-        try {
-            const res = await fetch(`/api/generate/status?job_id=${encodeURIComponent(job.id)}`);
-            if (!res.ok) continue;
-            const data = await res.json();
-
-            if (data.status === 'COMPLETADO' && data.archivo_id) {
-                const editTipo = job.tipoRecurso === 'DOCUMENTO' ? 'PRUEBA' : job.tipoEspecifico;
-                const editUrl = `/docente/curso/${job.courseId}/evaluacion/${job.evalId}/plantilla?tipo=${editTipo}&archivoId=${data.archivo_id}`;
-                completeAiGeneration(job.id, data.archivo_id, editUrl, data.nombre_archivo);
-                window.dispatchEvent(new CustomEvent('smarteval:refresh-files'));
-            } else if (data.status === 'ERROR') {
-                failAiGeneration(job.id, data.error || 'Error reportado por el servidor');
-            }
-        } catch {
-            // Silencioso ante fallos temporales de conexión
-        }
-    }
-};
-
-const ensurePollingRunning = () => {
-    if (typeof window === 'undefined' || pollingInterval) return;
-    pollActiveJobsStatus();
-    pollingInterval = setInterval(pollActiveJobsStatus, 3500);
 };
 
 export const startAiGeneration = (
@@ -130,6 +144,7 @@ export const startAiGeneration = (
         customId?: string;
         totalPasos?: number;
         descripcionPaso?: string;
+        porcentaje?: number;
     }
 ): string => {
     const id = params.customId || 'gen_' + Math.random().toString(36).substring(2, 9);
@@ -138,30 +153,38 @@ export const startAiGeneration = (
         id,
         estado: 'GENERANDO',
         pasoActual: 1,
-        totalPasos: params.totalPasos || 3,
+        totalPasos: params.totalPasos || 5,
         descripcionPaso: params.descripcionPaso || (params.tipoRecurso === 'DOCUMENTO'
-            ? 'Analizando contexto académico y material RAG...'
-            : 'Analizando preguntas de la evaluación base...'),
+            ? 'Iniciando generación con asistente IA...'
+            : 'Iniciando estructuración de matriz con asistente IA...'),
+        porcentaje: params.porcentaje ?? 0,
         segundos: 0,
         startTime: Date.now(),
     };
 
     $activeAiGenerations.set([...$activeAiGenerations.get().filter((j) => j.id !== id), newJob]);
     ensureTimerRunning();
-    ensurePollingRunning();
     return id;
 };
 
 export const updateAiGenerationProgress = (
     id: string,
     pasoActual: number,
-    descripcionPaso: string
+    descripcionPaso: string,
+    totalPasos?: number,
+    porcentaje?: number
 ) => {
     const jobs = $activeAiGenerations.get();
     $activeAiGenerations.set(
         jobs.map((job) =>
             job.id === id
-                ? { ...job, pasoActual, descripcionPaso }
+                ? {
+                      ...job,
+                      pasoActual,
+                      descripcionPaso,
+                      totalPasos: totalPasos !== undefined ? totalPasos : job.totalPasos,
+                      porcentaje: porcentaje !== undefined ? porcentaje : job.porcentaje,
+                  }
                 : job
         )
     );
@@ -181,6 +204,7 @@ export const completeAiGeneration = (
                       ...job,
                       estado: 'COMPLETADO',
                       pasoActual: job.totalPasos,
+                      porcentaje: 100,
                       descripcionPaso: '¡Documento generado y persistido con éxito!',
                       archivoId,
                       urlEditor,
@@ -191,15 +215,9 @@ export const completeAiGeneration = (
     );
 
     const remainingGenerating = $activeAiGenerations.get().filter((j) => j.estado === 'GENERANDO').length;
-    if (remainingGenerating === 0) {
-        if (timerInterval) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-        }
-        if (pollingInterval) {
-            clearInterval(pollingInterval);
-            pollingInterval = null;
-        }
+    if (remainingGenerating === 0 && timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
     }
 };
 
@@ -218,15 +236,9 @@ export const failAiGeneration = (id: string, errorMensaje: string) => {
     );
 
     const remainingGenerating = $activeAiGenerations.get().filter((j) => j.estado === 'GENERANDO').length;
-    if (remainingGenerating === 0) {
-        if (timerInterval) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-        }
-        if (pollingInterval) {
-            clearInterval(pollingInterval);
-            pollingInterval = null;
-        }
+    if (remainingGenerating === 0 && timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
     }
 };
 
@@ -235,15 +247,9 @@ export const dismissAiGeneration = (id: string) => {
     $activeAiGenerations.set(jobs.filter((j) => j.id !== id));
 
     const remainingGenerating = $activeAiGenerations.get().filter((j) => j.estado === 'GENERANDO').length;
-    if (remainingGenerating === 0) {
-        if (timerInterval) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-        }
-        if (pollingInterval) {
-            clearInterval(pollingInterval);
-            pollingInterval = null;
-        }
+    if (remainingGenerating === 0 && timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
     }
 };
 
@@ -252,7 +258,7 @@ if (typeof window !== 'undefined') {
     const initialJobs = $activeAiGenerations.get();
     if (initialJobs.some((j) => j.estado === 'GENERANDO')) {
         ensureTimerRunning();
-        ensurePollingRunning();
+        pollActiveJobsStatus();
     }
 
     document.addEventListener('astro:page-load', () => {
@@ -260,7 +266,7 @@ if (typeof window !== 'undefined') {
         $activeAiGenerations.set(jobs);
         if (jobs.some((j) => j.estado === 'GENERANDO')) {
             ensureTimerRunning();
-            ensurePollingRunning();
+            pollActiveJobsStatus();
         }
     });
 }

@@ -18,6 +18,7 @@
     "db:init": "node scripts/init-db.mjs",
     "db:reset": "node scripts/reset-db.mjs",
     "reset": "node scripts/reset-db.mjs",
+    "clean:test-artifacts": "node scripts/clean-test-artifacts.mjs",
     "logs": "docker compose logs -f",
     "logs:frontend": "docker compose logs -f frontend",
     "logs:proxy": "docker compose logs -f proxy",

@@ -6,8 +6,33 @@ from fastapi.testclient import TestClient
 from main import app
 from schemas.template_schemas import DocumentoPlantillaJSON
 from services.generation_service import _sanitize_raw_json, _auto_fix_common_block_anomalies
+from services.generation_tracker import generation_tracker, GenerationTracker
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def mock_persistence_service():
+    """
+    Fixture que intercepta la persistencia real en Supabase (Storage y tabla_archivo)
+    durante la ejecución de pruebas de integración en test_generation.
+    Evita la creación y acumulación de documentos y archivos de prueba en la base de datos real.
+    """
+    with patch(
+        "api.v1.generate.template_persistence_service.persist_generated_template"
+    ) as mock_persist:
+        def fake_persist(eval_id, doc, tipo_documento="DOCUMENTO", ref_gestor=None, nombre_docente=None):
+            titulo = getattr(doc, "titulo_documento", "Documento") or "Documento"
+            nombre = f"{titulo}.pdf" if not str(titulo).lower().endswith(".pdf") else str(titulo)
+            return {
+                "id": f"mock-test-archivo-{eval_id[:8]}",
+                "nombre": nombre,
+                "storage_path": f"evaluaciones/{eval_id}/mock_{nombre}",
+                "tipo_documento": tipo_documento,
+            }
+
+        mock_persist.side_effect = fake_persist
+        yield mock_persist
 
 
 def test_sanitize_raw_json():
@@ -198,16 +223,21 @@ async def test_generate_evaluation_endpoint():
                     },
                 )
 
-    assert res.status_code == 200
+    assert res.status_code == 202
     res_data = res.json()
     assert res_data["success"] is True
-    assert res_data["data"]["tipo_plantilla"] == "PRUEBA"
-    assert len(res_data["data"]["bloques"]) == 6
-    assert len(res_data["chunks_utilizados"]) == 1
-    assert "traza" in res_data
-    assert "1_solicitud_recibida" in res_data["traza"]["steps"]
-    assert "6_validacion_pydantic" in res_data["traza"]["steps"]
-    assert res_data["traza"]["steps"]["6_validacion_pydantic"]["is_valid"] is True
+    assert res_data["status"] == "INICIADO"
+    job_id = res_data["job_id"]
+    job = generation_tracker.get_job(job_id)
+    assert job is not None
+    assert job["status"] == "COMPLETADO"
+    assert job["data"]["tipo_plantilla"] == "PRUEBA"
+    assert len(job["data"]["bloques"]) == 6
+    assert len(job["chunks_utilizados"]) == 1
+    assert "traza" in job
+    assert "1_solicitud_recibida" in job["traza"]["steps"]
+    assert "6_validacion_pydantic" in job["traza"]["steps"]
+    assert job["traza"]["steps"]["6_validacion_pydantic"]["is_valid"] is True
 
 
 @pytest.mark.asyncio
@@ -306,18 +336,23 @@ async def test_generate_instrument_endpoint():
                 },
             )
 
-    assert res.status_code == 200
+    assert res.status_code == 202
     res_data = res.json()
     assert res_data["success"] is True
-    assert res_data["data"]["tipo_plantilla"] == "RUBRICA"
+    assert res_data["status"] == "INICIADO"
+    job_id = res_data["job_id"]
+    job = generation_tracker.get_job(job_id)
+    assert job is not None
+    assert job["status"] == "COMPLETADO"
+    assert job["data"]["tipo_plantilla"] == "RUBRICA"
     # Scaffold determinista: Encabezado institucional + Instrucciones generales + Matriz Rúbrica = 3 bloques
-    assert len(res_data["data"]["bloques"]) == 3
-    matriz = res_data["data"]["bloques"][2]["contenido"]
+    assert len(job["data"]["bloques"]) == 3
+    matriz = job["data"]["bloques"][2]["contenido"]
     assert len(matriz["niveles"]) == 5
     assert len(matriz["criterios"]) == 1
     assert matriz["criterios"][0]["peso_porcentaje"] == 100.0
-    assert "traza" in res_data
-    assert res_data["traza"]["steps"]["6_validacion_pydantic"]["is_valid"] is True
+    assert "traza" in job
+    assert job["traza"]["steps"]["6_validacion_pydantic"]["is_valid"] is True
 
 
 def test_auto_fix_root_level_block_recovery():
@@ -420,14 +455,19 @@ async def test_generate_project_evaluation_endpoint():
                     },
                 )
 
-    assert res.status_code == 200
+    assert res.status_code == 202
     res_data = res.json()
     assert res_data["success"] is True
-    assert res_data["data"]["titulo_documento"] == "PROYECTO: SISTEMA RAG"
+    assert res_data["status"] == "INICIADO"
+    job_id = res_data["job_id"]
+    job = generation_tracker.get_job(job_id)
+    assert job is not None
+    assert job["status"] == "COMPLETADO"
+    assert job["data"]["titulo_documento"] == "PROYECTO: SISTEMA RAG"
     # Scaffold determinista: Encabezado + DatosEstudiante + Instrucciones + Seccion + Item = 5 bloques
-    assert len(res_data["data"]["bloques"]) == 5
-    assert "1_solicitud_recibida" in res_data["traza"]["steps"]
-    assert res_data["traza"]["steps"]["1_solicitud_recibida"]["tipo_evaluacion"] == "PROYECTO"
+    assert len(job["data"]["bloques"]) == 5
+    assert "1_solicitud_recibida" in job["traza"]["steps"]
+    assert job["traza"]["steps"]["1_solicitud_recibida"]["tipo_evaluacion"] == "PROYECTO"
 
 
 @pytest.mark.asyncio
@@ -506,18 +546,23 @@ async def test_generate_pauta_cotejo_endpoint():
                 },
             )
 
-    assert res.status_code == 200
+    assert res.status_code == 202
     res_data = res.json()
     assert res_data["success"] is True
-    assert res_data["data"]["tipo_plantilla"] == "PAUTA_COTEJO"
+    assert res_data["status"] == "INICIADO"
+    job_id = res_data["job_id"]
+    job = generation_tracker.get_job(job_id)
+    assert job is not None
+    assert job["status"] == "COMPLETADO"
+    assert job["data"]["tipo_plantilla"] == "PAUTA_COTEJO"
     # Scaffold determinista: Encabezado + DatosEstudiante + Instrucciones + TablaListaCotejo = 4 bloques
-    assert len(res_data["data"]["bloques"]) == 4
-    tipos = [b["tipo"] for b in res_data["data"]["bloques"]]
+    assert len(job["data"]["bloques"]) == 4
+    tipos = [b["tipo"] for b in job["data"]["bloques"]]
     assert "ENCABEZADO_INSTITUCIONAL" in tipos
     assert "DATOS_ESTUDIANTE" in tipos
     assert "INSTRUCCIONES_GENERALES" in tipos
     assert "TABLA_LISTA_COTEJO" in tipos
-    cotejo = next(b for b in res_data["data"]["bloques"] if b["tipo"] == "TABLA_LISTA_COTEJO")
+    cotejo = next(b for b in job["data"]["bloques"] if b["tipo"] == "TABLA_LISTA_COTEJO")
     assert len(cotejo["contenido"]["items"]) == 2
     assert cotejo["contenido"]["items"][0]["indicador"] == "Configura correctamente la IP estática y máscara."
 
@@ -590,15 +635,19 @@ async def test_generate_evaluation_with_pure_blocks_response_and_metadata():
                     },
                 )
 
-    assert res.status_code == 200
+    assert res.status_code == 202
     res_data = res.json()
     assert res_data["success"] is True
+    assert res_data["status"] == "INICIADO"
+    job_id = res_data["job_id"]
+    job = generation_tracker.get_job(job_id)
+    assert job is not None
+    assert job["status"] == "COMPLETADO"
 
     # 1. Configuración global ensamblada automáticamente por el sistema
-    doc = res_data["data"]
+    doc = job["data"]
     assert doc["version"] == 1
     assert doc["tipo_plantilla"] == "PRUEBA"
-    # El título del documento adopta el nombre estándar por defecto y no el título de la evaluación
     assert doc["titulo_documento"] == "Nueva Prueba"
     assert doc["configuracion_global"]["tamano_hoja"] == "LETTER"
     assert doc["configuracion_global"]["margenes"] == "NORMAL"
@@ -671,15 +720,87 @@ async def test_generate_evaluation_with_custom_titulo_documento():
                     },
                 )
 
-    assert res.status_code == 200
+    assert res.status_code == 202
     res_data = res.json()
     assert res_data["success"] is True
-    doc = res_data["data"]
+    assert res_data["status"] == "INICIADO"
+    job_id = res_data["job_id"]
+    job = generation_tracker.get_job(job_id)
+    assert job is not None
+    assert job["status"] == "COMPLETADO"
+    doc = job["data"]
     assert doc["titulo_documento"] == "Nueva Prueba (2)"
     encabezado = doc["bloques"][0]
     assert encabezado["contenido"]["titulo_evaluacion"] == "PRUEBA 1"
 
 
+def test_generation_tracker_pubsub():
+    tracker = GenerationTracker()
+    job_id = "test_pubsub_job"
+    tracker.register_job(job_id, "eval_uuid_1", "EVALUACION")
+    queue = tracker.subscribe(job_id)
+
+    # 1. Evento connected
+    item1 = queue.get_nowait()
+    assert item1 == ("connected", {"job_id": job_id, "status": "CONECTADO"})
+
+    # 2. Evento step (con total_pasos=5 por defecto)
+    tracker.emit_step(job_id, 1, 5, "Recuperando bibliografía y contexto con RAG...", 15)
+    item2 = queue.get_nowait()
+    assert item2[0] == "step"
+    assert item2[1]["pasoActual"] == 1
+    assert item2[1]["totalPasos"] == 5
+    assert item2[1]["porcentaje"] == 15
+
+    # 3. Evento pulse
+    tracker.emit_pulse(job_id, "IA redactando preguntas y consignas de evaluación...", 56, 8)
+    item_pulse = queue.get_nowait()
+    assert item_pulse[0] == "pulse"
+    assert item_pulse[1]["job_id"] == job_id
+    assert item_pulse[1]["descripcion"] == "IA redactando preguntas y consignas de evaluación..."
+    assert item_pulse[1]["porcentaje"] == 56
+    assert item_pulse[1]["tiempo_transcurrido"] == 8
+
+    # Verificar actualización en el job
+    job = tracker.get_job(job_id)
+    assert job is not None
+    assert job["porcentaje"] == 56
+    assert job["descripcion"] == "IA redactando preguntas y consignas de evaluación..."
+
+    # 4. Evento completed
+    tracker.complete_job(job_id, "file_xyz", "examen.pdf", {"modelo_utilizado": "mock-model"})
+    item3 = queue.get_nowait()
+    assert item3[0] == "completed"
+    assert item3[1]["archivo_id"] == "file_xyz"
+    assert item3[1]["status"] == "COMPLETADO"
+
+    # 5. Marcador de fin de stream (None)
+    item4 = queue.get_nowait()
+    assert item4 is None
+
+    tracker.unsubscribe(job_id, queue)
+    assert job_id not in tracker._listeners
 
 
+def test_generation_sse_endpoint():
+    job_id = "test_sse_endpoint_job"
+    generation_tracker.register_job(job_id, "eval_sse_1", "EVALUACION")
+    generation_tracker.emit_step(job_id, 1, 4, "RAG Context", 25)
+    generation_tracker.complete_job(job_id, "file_sse_99", "evaluacion_final.pdf")
 
+    res = client.get(f"/api/v1/generate/events/{job_id}")
+    assert res.status_code == 200
+    assert "text/event-stream" in res.headers["content-type"]
+    body = res.text
+    assert "event: completed" in body
+    assert "file_sse_99" in body
+    assert "COMPLETADO" in body
+
+
+def test_generation_status_endpoint():
+    job_id = "test_status_endpoint_job"
+    generation_tracker.register_job(job_id, "eval_stat_1", "INSTRUMENTO")
+    res = client.get(f"/api/v1/generate/status/{job_id}")
+    assert res.status_code == 200
+    assert res.json()["job_id"] == job_id
+    assert res.json()["status"] == "GENERANDO"
