@@ -153,6 +153,8 @@ export const CoursesList: React.FC = () => {
                             key={course.id}
                             course={course}
                             index={index}
+                            currentUserId={user?.id}
+                            currentUserRole={user?.rol}
                             onEdit={(c) => setEditingCourse(c)}
                         />
                     ))}

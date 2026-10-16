@@ -5,6 +5,7 @@ import {
     DownloadIcon,
     CheckIcon,
     SplitIcon,
+    SparklesIcon,
 } from '../../../icons/react/Icons';
 
 interface TemplateHeaderProps {
@@ -14,6 +15,8 @@ interface TemplateHeaderProps {
     isDirty: boolean;
     isInitialSaving: boolean;
     saving: boolean;
+    isEvaluationDoc?: boolean;
+    onGenerateInstrument?: () => void;
     onNavigateBack: () => void;
     onTituloChange: (val: string) => void;
     onViewModeChange: (mode: 'EDITOR' | 'SPLIT' | 'PREVIEW') => void;
@@ -28,6 +31,8 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
     isDirty,
     isInitialSaving,
     saving,
+    isEvaluationDoc = false,
+    onGenerateInstrument,
     onNavigateBack,
     onTituloChange,
     onViewModeChange,
@@ -70,22 +75,20 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                     <button
                         type="button"
                         onClick={() => onViewModeChange('EDITOR')}
-                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                            viewMode === 'EDITOR'
+                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'EDITOR'
                                 ? 'bg-white text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
-                        }`}
+                            }`}
                     >
                         Editor
                     </button>
                     <button
                         type="button"
                         onClick={() => onViewModeChange('SPLIT')}
-                        className={`hidden sm:flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                            viewMode === 'SPLIT'
+                        className={`hidden sm:flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'SPLIT'
                                 ? 'bg-white text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
-                        }`}
+                            }`}
                     >
                         <SplitIcon size={14} />
                         <span>Dividido</span>
@@ -93,11 +96,10 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                     <button
                         type="button"
                         onClick={() => onViewModeChange('PREVIEW')}
-                        className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                            viewMode === 'PREVIEW'
+                        className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'PREVIEW'
                                 ? 'bg-white text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
-                        }`}
+                            }`}
                     >
                         <EyeIcon size={14} />
                         <span>Vista Previa</span>

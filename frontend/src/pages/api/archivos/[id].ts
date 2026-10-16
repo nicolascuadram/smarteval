@@ -1,7 +1,57 @@
 import type { APIRoute } from 'astro';
-import { supabase } from '../../../utils/supabase';
+import { supabase, getAdminClient } from '../../../utils/supabase';
 
 const BUCKET_NAME = 'material-evaluaciones';
+
+/**
+ * Extrae el token de autenticación desde la cabecera Authorization (Bearer),
+ * el parámetro de consulta ?token=, o la cookie de sesión (sb-access-token).
+ */
+function extractToken(request: Request, url: URL): string | null {
+    // 1. Cabecera Authorization: Bearer <token>
+    const authHeader = request.headers.get('Authorization') || request.headers.get('authorization');
+    if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
+        const token = authHeader.substring(7).trim();
+        if (token) return token;
+    }
+
+    // 2. Parámetro en URL: ?token=<token>
+    const queryToken = url.searchParams.get('token');
+    if (queryToken && queryToken.trim()) {
+        return queryToken.trim();
+    }
+
+    // 3. Cookie de sesión del navegador
+    const cookieHeader = request.headers.get('cookie');
+    if (cookieHeader) {
+        const cookies = Object.fromEntries(
+            cookieHeader
+                .split(';')
+                .map((c) => c.trim().split('='))
+                .filter((pair) => pair.length >= 2)
+                .map(([key, ...val]) => [key, decodeURIComponent(val.join('='))])
+        );
+
+        if (cookies['sb-access-token']) {
+            return cookies['sb-access-token'];
+        }
+
+        // Fallback a cookies nativas de Supabase con prefijo sb- y sufijo -auth-token
+        for (const [key, val] of Object.entries(cookies)) {
+            if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+                try {
+                    const parsed = JSON.parse(val);
+                    if (parsed?.access_token) return parsed.access_token;
+                    if (Array.isArray(parsed) && parsed[0]) return parsed[0];
+                } catch {
+                    if (val) return val;
+                }
+            }
+        }
+    }
+
+    return null;
+}
 
 export const GET: APIRoute = async ({ params, request }) => {
     const fileId = params.id;
@@ -10,8 +60,10 @@ export const GET: APIRoute = async ({ params, request }) => {
         return new Response('Identificador de archivo no especificado.', { status: 400 });
     }
 
+    const adminClient = getAdminClient();
+
     // 1. Consultar metadatos del archivo en la base de datos
-    const { data: archivo, error: dbError } = await supabase
+    const { data: archivo, error: dbError } = await adminClient
         .from('tabla_archivo')
         .select(`
             *,
@@ -51,11 +103,108 @@ export const GET: APIRoute = async ({ params, request }) => {
         );
     }
 
-    // 2. Validación de disponibilidad en tiempo real
     const url = new URL(request.url);
     const isDownload = url.searchParams.get('download') === '1' || url.searchParams.get('download') === 'true';
 
-    // Verificar si el archivo está programado para una fecha futura
+    // 2. Control de acceso: Verificar si el curso es restringido
+    const courseId = archivo.evaluacion?.ref_curso;
+    if (courseId) {
+        const { count } = await adminClient
+            .from('tabla_control_acceso')
+            .select('id', { count: 'exact', head: true })
+            .eq('ref_curso', courseId);
+
+        const isRestricted = (count ?? 0) > 0;
+        if (isRestricted) {
+            const token = extractToken(request, url);
+            let isAuthorized = false;
+
+            if (token) {
+                const { data: userData } = await supabase.auth.getUser(token);
+                if (userData?.user) {
+                    const userEmail = (userData.user.email || '').toLowerCase().trim();
+                    const userId = userData.user.id;
+
+                    // ¿Está el correo en la lista blanca del curso?
+                    const { data: whitelistMatch } = await adminClient
+                        .from('tabla_control_acceso')
+                        .select('id')
+                        .eq('ref_curso', courseId)
+                        .ilike('correo_autorizado', userEmail)
+                        .maybeSingle();
+
+                    if (whitelistMatch) {
+                        isAuthorized = true;
+                    } else {
+                        // ¿Es el docente titular, gestor o admin?
+                        const { data: curso } = await adminClient
+                            .from('tabla_curso')
+                            .select('ref_docente')
+                            .eq('id', courseId)
+                            .single();
+
+                        if (curso?.ref_docente === userId) {
+                            isAuthorized = true;
+                        } else {
+                            const { data: gestorMatch } = await adminClient
+                                .from('tabla_gestor_curso')
+                                .select('id')
+                                .eq('ref_curso', courseId)
+                                .eq('ref_usuario', userId)
+                                .maybeSingle();
+
+                            if (gestorMatch) {
+                                isAuthorized = true;
+                            } else {
+                                const { data: profile } = await adminClient
+                                    .from('tabla_usuario')
+                                    .select('rol')
+                                    .eq('id', userId)
+                                    .single();
+                                if (profile?.rol === 'ADMIN') {
+                                    isAuthorized = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!isAuthorized) {
+                return new Response(
+                    `<!DOCTYPE html>
+                    <html lang="es">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Acceso Restringido — SmartEval</title>
+                        <style>
+                            body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
+                            .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #FECACA; text-align: center; max-width: 30rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
+                            .badge { display: inline-block; background: #FEE2E2; color: #991B1B; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #FECACA; }
+                            h1 { font-size: 1.35rem; margin-bottom: 0.5rem; color: #0F172A; }
+                            p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.5rem; line-height: 1.5; }
+                            a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="card">
+                            <span class="badge">ACCESO RESTRINGIDO</span>
+                            <h1>Documento protegido</h1>
+                            <p>Este material pertenece a una asignatura con lista de estudiantes autorizados. Inicia sesión con tu cuenta institucional para acceder.</p>
+                            <a href="/e/${archivo.ref_evaluacion}">Ir a la evaluación</a>
+                        </div>
+                    </body>
+                    </html>`,
+                    {
+                        status: 403,
+                        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+                    }
+                );
+            }
+        }
+    }
+
+    // 3. Validación de disponibilidad programada
     if (archivo.fecha_disponibilidad) {
         const availableTime = new Date(archivo.fecha_disponibilidad).getTime();
         const now = Date.now();
@@ -105,15 +254,39 @@ export const GET: APIRoute = async ({ params, request }) => {
         }
     }
 
-    // 3. Si es un enlace multimedia externo (YouTube/Vimeo)
+    // 4. Si es un enlace multimedia externo (YouTube/Vimeo)
     if (archivo.storage_path.startsWith('http://') || archivo.storage_path.startsWith('https://')) {
         return Response.redirect(archivo.storage_path, 302);
     }
 
-    // 4. Si es un archivo físico en Supabase Storage, descargarlo en el servidor
-    const { data: fileBlob, error: storageError } = await supabase.storage
+    // 5. Si es un archivo físico en Supabase Storage, descargarlo en el servidor
+    let { data: fileBlob, error: storageError } = await adminClient.storage
         .from(BUCKET_NAME)
         .download(archivo.storage_path);
+
+    // Auto-recuperación y compilación on-demand si procede
+    if (archivo.datos_plantilla && (!fileBlob || (fileBlob && fileBlob.size < 1000))) {
+        try {
+            const { TemplateService } = await import('../../../services/TemplateService');
+            const compiledBlob = await TemplateService.compileToBlob(archivo.datos_plantilla);
+            const compiledBuffer = await compiledBlob.arrayBuffer();
+
+            adminClient.storage
+                .from(BUCKET_NAME)
+                .upload(archivo.storage_path, new Uint8Array(compiledBuffer), {
+                    contentType: 'application/pdf',
+                    upsert: true,
+                })
+                .catch((err: any) =>
+                    console.error('[API /api/archivos/[id]] Error al actualizar Storage con PDF compilado:', err)
+                );
+
+            fileBlob = compiledBlob;
+            storageError = null;
+        } catch (compileErr) {
+            console.error('[API /api/archivos/[id]] Error al compilar PDF on-demand:', compileErr);
+        }
+    }
 
     if (storageError || !fileBlob) {
         return new Response('Error al recuperar el archivo desde el almacenamiento seguro.', { status: 500 });
@@ -121,7 +294,6 @@ export const GET: APIRoute = async ({ params, request }) => {
 
     const fileBuffer = await fileBlob.arrayBuffer();
     const dispositionType = isDownload ? 'attachment' : 'inline';
-    // Codificar nombre de archivo para compatibilidad RFC 5987 / UTF-8
     const safeFilename = encodeURIComponent(archivo.nombre).replace(/['()]/g, escape);
 
     return new Response(fileBuffer, {
@@ -130,7 +302,6 @@ export const GET: APIRoute = async ({ params, request }) => {
             'Content-Type': archivo.tipo_mime || 'application/octet-stream',
             'Content-Disposition': `${dispositionType}; filename="${archivo.nombre}"; filename*=UTF-8''${safeFilename}`,
             'Content-Length': fileBuffer.byteLength.toString(),
-            // Cabeceras estrictas anti-caché para forzar validación en tiempo real
             'Cache-Control': 'private, no-cache, no-store, must-revalidate',
             'Pragma': 'no-cache',
             'Expires': '0',

@@ -1,0 +1,68 @@
+---
+import DocenteLayout from "../../../../../../../layouts/DocenteLayout.astro";
+import { GenerarIaView } from "../../../../../../../components/docente/ia/GenerarIaView";
+import { CourseService } from "../../../../../../../services/CourseService";
+import { EvaluationService } from "../../../../../../../services/EvaluationService";
+import { FileService } from "../../../../../../../services/FileService";
+import { getAdminClient } from "../../../../../../../utils/supabase";
+import type { Archivo } from "../../../../../../../types/database.types";
+
+const { id_curso, id_evaluacion } = Astro.params;
+
+if (!id_curso || !id_evaluacion) {
+    return Astro.redirect("/docente/cursos");
+}
+
+let courseTitle = "Curso";
+let evalTitle = "Evaluación";
+let files: Archivo[] = [];
+let courseData: any = null;
+
+try {
+    const adminClient = getAdminClient();
+    const [course, evaluation, evalFiles] = await Promise.all([
+        CourseService.getCourseById(id_curso),
+        EvaluationService.getEvaluationById(id_evaluacion),
+        FileService.getFilesByEvaluation(id_evaluacion, adminClient),
+    ]);
+
+    if (course) {
+        courseData = course;
+        courseTitle = `${course.nombre} ${course.periodo}`;
+    }
+    if (evaluation) {
+        evalTitle = evaluation.titulo;
+    }
+    if (evalFiles) {
+        files = evalFiles;
+    }
+} catch (e) {
+    console.error("Error al cargar datos para Generar con IA:", e);
+}
+---
+
+<DocenteLayout
+    title={`Generar con IA - ${evalTitle}`}
+    context="evaluacion"
+    activeTab="generar-ia"
+    courseId={id_curso}
+    evalId={id_evaluacion}
+    breadcrumbs={[
+        { label: "Cursos", href: "/docente/cursos" },
+        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: evalTitle, href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}` },
+        { label: "Generar con IA" },
+    ]}
+>
+    <GenerarIaView
+        client:load
+        courseId={id_curso}
+        evalId={id_evaluacion}
+        evalTitle={evalTitle}
+        files={files}
+        courseName={courseData?.nombre}
+        courseCode={courseData?.codigo}
+        coursePeriod={courseData?.periodo}
+    />
+</DocenteLayout>

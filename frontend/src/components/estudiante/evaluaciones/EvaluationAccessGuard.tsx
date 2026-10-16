@@ -1,0 +1,422 @@
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../../hooks/useAuth';
+import { StudentAccessService } from '../../../services/StudentAccessService';
+import { StudentService } from '../../../services/StudentService';
+import { FileService } from '../../../services/FileService';
+import type { Evaluacion, Archivo } from '../../../types/database.types';
+import {
+    GraduationCapIcon,
+    BookOpenIcon,
+    ClockIcon,
+    DownloadIcon,
+    FileTextIcon,
+    ArrowRightIcon,
+    LockIcon,
+    ShieldAlertIcon,
+    CheckIcon,
+    InfoIcon,
+    CircleCheckIcon,
+    EyeIcon,
+} from '../../icons/react/Icons';
+
+interface EvaluationAccessGuardProps {
+    evaluacion: Evaluacion;
+    isPublic: boolean;
+    initialFiles?: Archivo[];
+}
+
+export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
+    evaluacion,
+    isPublic,
+    initialFiles = [],
+}) => {
+    const { user, loading: authLoading } = useAuth();
+    const [checkingAccess, setCheckingAccess] = useState(!isPublic);
+    const [hasAccess, setHasAccess] = useState(isPublic);
+    const [files, setFiles] = useState<Archivo[]>(initialFiles);
+    const [loadingFiles, setLoadingFiles] = useState(false);
+    const [accessRecorded, setAccessRecorded] = useState(false);
+
+    // Registro del acceso para descubrimiento
+    const recordUserAccess = async (userId: string | null) => {
+        if (accessRecorded) return;
+        setAccessRecorded(true);
+
+        const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const accessType = urlParams?.get('src') === 'qr' ? 'QR_SCAN' : 'DIRECT_LINK';
+
+        try {
+            await StudentService.recordAccess({
+                evalId: evaluacion.id,
+                userId,
+                accessType,
+            });
+        } catch (e) {
+            console.warn('[EvaluationAccessGuard] Error registrando acceso:', e);
+        }
+    };
+
+    // Efecto para cursos públicos: registrar acceso
+    useEffect(() => {
+        if (isPublic) {
+            if (!authLoading) {
+                recordUserAccess(user ? user.id : null);
+            }
+        }
+    }, [isPublic, authLoading, user?.id]);
+
+    // Efecto para cursos restringidos: verificar autorización
+    useEffect(() => {
+        if (isPublic) return;
+
+        if (authLoading) {
+            return;
+        }
+
+        if (!user) {
+            setCheckingAccess(false);
+            setHasAccess(false);
+            return;
+        }
+
+        const verifyAccess = async () => {
+            try {
+                setCheckingAccess(true);
+                const userEmail = user.correo || '';
+                const authorized = await StudentAccessService.checkAccess(
+                    evaluacion.ref_curso,
+                    userEmail
+                );
+
+                setHasAccess(authorized);
+
+                if (authorized) {
+                    // Cargar archivos protegidos
+                    setLoadingFiles(true);
+                    try {
+                        const loadedFiles = await FileService.getFilesByEvaluation(evaluacion.id);
+                        setFiles(loadedFiles);
+                    } catch (fe) {
+                        console.error('Error cargando archivos:', fe);
+                    } finally {
+                        setLoadingFiles(false);
+                    }
+
+                    // Registrar acceso
+                    await recordUserAccess(user.id);
+                }
+            } catch (err) {
+                console.error('[EvaluationAccessGuard] Error verificando acceso:', err);
+                setHasAccess(false);
+            } finally {
+                setCheckingAccess(false);
+            }
+        };
+
+        verifyAccess();
+    }, [isPublic, authLoading, user?.id, evaluacion.id, evaluacion.ref_curso]);
+
+    const formatTipoDoc = (tipo: string) => {
+        const map: Record<string, string> = {
+            DOCUMENTO: 'Documento de Evaluación',
+            INSTRUMENTO: 'Instrumento / Rúbrica',
+            APOYO: 'Material de Apoyo',
+        };
+        return map[tipo] || tipo;
+    };
+
+    const now = Date.now();
+    const visibleFiles = files.filter((f) => {
+        if (!f.fecha_disponibilidad) return true;
+        return now >= new Date(f.fecha_disponibilidad).getTime();
+    });
+
+    const scheduledFiles = files.filter((f) => {
+        if (!f.fecha_disponibilidad) return false;
+        return now < new Date(f.fecha_disponibilidad).getTime();
+    });
+
+    // 1. Estado de carga / comprobación
+    if (!isPublic && (authLoading || checkingAccess)) {
+        return (
+            <div className="bg-white rounded-3xl border border-border p-8 sm:p-12 text-center shadow-xs flex flex-col items-center justify-center gap-4">
+                <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+                <div className="flex flex-col gap-1">
+                    <h2 className="text-base font-bold text-heading">Comprobando permisos de acceso</h2>
+                    <p className="text-xs text-neutral">
+                        Verificando lista de autorización para esta asignatura...
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    // 2. Estado: Curso restringido y usuario NO autenticado
+    if (!isPublic && !user) {
+        const redirectUrl = encodeURIComponent(
+            `/e/${evaluacion.slug_url || evaluacion.id}`
+        );
+
+        return (
+            <div className="bg-white rounded-3xl border border-border p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                    <LockIcon size={30} />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                    <span className="px-3 py-1 text-[11px] font-bold uppercase rounded-full bg-primary/10 text-primary border border-primary/20 self-center">
+                        Acceso Restringido
+                    </span>
+                    <h1 className="text-xl sm:text-2xl font-bold text-heading">
+                        Esta evaluación requiere inicio de sesión
+                    </h1>
+                    <p className="text-neutral text-xs sm:text-sm leading-relaxed">
+                        El docente ha configurado este curso ({evaluacion.curso?.nombre || 'Curso'}) con acceso restringido para estudiantes autorizados. Inicia sesión con tu correo institucional para comprobar tus permisos.
+                    </p>
+                </div>
+
+                <div className="p-3.5 bg-tertiary/70 border border-border rounded-xl flex items-center gap-2.5 text-xs text-neutral w-full text-left">
+                    <InfoIcon size={16} className="text-primary shrink-0" />
+                    <span>
+                        Solo los estudiantes registrados por el docente en la lista del curso podrán ver el material.
+                    </span>
+                </div>
+
+                <a
+                    href={`/auth?redirect=${redirectUrl}`}
+                    className="btn btn-primary min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-xs w-full sm:w-auto"
+                >
+                    <span>Iniciar Sesión Institucional</span>
+                    <ArrowRightIcon size={16} />
+                </a>
+            </div>
+        );
+    }
+
+    // 3. Estado: Curso restringido y usuario AUTENTICADO pero NO AUTORIZADO
+    if (!isPublic && user && !hasAccess) {
+        return (
+            <div className="bg-white rounded-3xl border border-red-200 p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center">
+                    <ShieldAlertIcon size={30} />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                    <span className="px-3 py-1 text-[11px] font-bold uppercase rounded-full bg-red-50 text-red-800 border border-red-200 self-center">
+                        Acceso No Autorizado
+                    </span>
+                    <h1 className="text-xl sm:text-2xl font-bold text-heading">
+                        No estás en la lista de este curso
+                    </h1>
+                    <p className="text-neutral text-xs sm:text-sm leading-relaxed">
+                        Tu cuenta (<strong className="text-heading font-mono">{user.correo}</strong>) no se encuentra registrada en la lista de estudiantes autorizados para la asignatura{' '}
+                        <strong>{evaluacion.curso?.nombre || 'Curso'}</strong> ({evaluacion.curso?.codigo || ''}).
+                    </p>
+                </div>
+
+                <div className="p-4 bg-amber-50/80 border border-amber-200/80 rounded-2xl text-left text-xs text-amber-950 flex flex-col gap-1 w-full leading-relaxed">
+                    <div className="flex items-center gap-2 font-bold text-amber-900">
+                        <InfoIcon size={16} className="text-amber-700 shrink-0" />
+                        <span>¿Cómo obtener acceso?</span>
+                    </div>
+                    <p className="text-amber-900/90 pl-6">
+                        Solicita al docente a cargo de la asignatura que agregue tu correo institucional a la lista de estudiantes del curso en SmartEval.
+                    </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto mt-2">
+                    <a
+                        href="/estudiante/cursos"
+                        className="btn btn-primary min-h-[44px] w-full sm:w-auto flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        <span>Ir a Mis Cursos</span>
+                    </a>
+                    <a
+                        href="/"
+                        className="btn btn-secondary min-h-[44px] w-full sm:w-auto flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        <span>Volver al Inicio</span>
+                    </a>
+                </div>
+            </div>
+        );
+    }
+
+    // 4. Estado: Acceso concedido (público o autorizado)
+    return (
+        <div className="flex flex-col gap-6 sm:gap-8 w-full">
+            {/* Aviso de acceso restringido pero autorizado */}
+            {!isPublic && user && hasAccess && (
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-3 shadow-xs">
+                    <div className="flex items-center gap-2.5">
+                        <CircleCheckIcon size={18} className="text-emerald-600 shrink-0" />
+                        <span>
+                            Acceso verificado para <strong>{user.correo}</strong> en lista de estudiantes autorizados.
+                        </span>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px] uppercase shrink-0">
+                        Autorizado
+                    </span>
+                </div>
+            )}
+
+            {/* Cabecera del Repositorio de la Evaluación */}
+            <div
+                className="bg-white rounded-3xl border border-border p-5 sm:p-7 shadow-xs flex flex-col gap-5 sm:gap-6"
+                data-eval-id={evaluacion.id}
+            >
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-1 text-xs font-bold uppercase rounded-full bg-primary/10 text-primary border border-primary/20">
+                            {evaluacion.tipo}
+                        </span>
+                        <span
+                            className={`px-2.5 py-1 text-xs font-bold uppercase rounded-full ${
+                                evaluacion.estado === 'ACTIVA'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : evaluacion.estado === 'PROGRAMADA'
+                                    ? 'bg-blue-100 text-blue-800'
+                                    : 'bg-neutral/10 text-neutral font-semibold'
+                            }`}
+                        >
+                            {evaluacion.estado}
+                        </span>
+                    </div>
+
+                    <span className="text-xs text-neutral font-medium">
+                        Código: <strong className="text-heading font-mono">{evaluacion.slug_url ? evaluacion.slug_url.slice(0, 8) : evaluacion.id.slice(0, 8)}...</strong>
+                    </span>
+                </div>
+
+                <div>
+                    <h1 className="text-xl sm:text-3xl font-extrabold text-heading tracking-tight leading-tight">
+                        {evaluacion.titulo}
+                    </h1>
+                    {evaluacion.curso && (
+                        <p className="text-neutral text-xs sm:text-sm mt-2 flex items-center gap-2 font-medium">
+                            <BookOpenIcon size={16} className="text-primary shrink-0" />
+                            <span>
+                                {evaluacion.curso.nombre} ({evaluacion.curso.codigo}) — {evaluacion.curso.periodo}
+                            </span>
+                        </p>
+                    )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border/60 text-xs text-neutral">
+                    <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-full bg-tertiary flex items-center justify-center font-bold text-primary shrink-0">
+                            {evaluacion.gestor?.nombre_completo?.charAt(0) || 'D'}
+                        </div>
+                        <span className="truncate">
+                            Docente: <strong className="text-heading">{evaluacion.gestor?.nombre_completo || 'Docente a cargo'}</strong>
+                        </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-placeholder">
+                        <ClockIcon size={14} className="shrink-0" />
+                        <span>Repositorio digital oficial</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Material de la Evaluación */}
+            <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-lg sm:text-xl font-bold text-heading tracking-tight flex items-center gap-2">
+                        <span>Material Académico</span>
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-secondary text-primary">
+                            {visibleFiles.length} disponible{visibleFiles.length === 1 ? '' : 's'}
+                        </span>
+                    </h2>
+                </div>
+
+                {loadingFiles ? (
+                    <div className="w-full py-12 flex flex-col items-center justify-center gap-2">
+                        <div className="w-6 h-6 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+                        <span className="text-xs text-neutral">Cargando material académico...</span>
+                    </div>
+                ) : visibleFiles.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-3">
+                        {visibleFiles.map((file) => {
+                            const isExternalVideo =
+                                file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
+                            return (
+                                <div
+                                    key={file.id}
+                                    className="bg-white rounded-2xl border border-border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs hover:border-primary/40 transition-colors"
+                                >
+                                    <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                                        <div className="p-2.5 bg-secondary/50 text-primary rounded-xl shrink-0 mt-0.5 sm:mt-0">
+                                            <FileTextIcon size={20} />
+                                        </div>
+                                        <div className="min-w-0 flex flex-col">
+                                            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                                                <h3 className="text-sm sm:text-base font-bold text-heading truncate">
+                                                    {file.nombre}
+                                                </h3>
+                                                {file.qr_inyectado && (
+                                                    <span className="px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-primary/10 text-primary rounded shrink-0">
+                                                        QR
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <span className="text-xs text-neutral mt-0.5">
+                                                {formatTipoDoc(file.tipo_documento)}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
+                                        {/* Previsualizar */}
+                                        <a
+                                            href={`/api/archivos/${file.id}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="btn btn-secondary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                            aria-label={`Ver archivo ${file.nombre} (se abre en nueva pestaña)`}
+                                        >
+                                            <EyeIcon size={15} />
+                                            <span>Ver</span>
+                                        </a>
+
+                                        {/* Descargar */}
+                                        {!isExternalVideo && (
+                                            <a
+                                                href={`/api/archivos/${file.id}?download=1`}
+                                                download={file.nombre}
+                                                className="btn btn-primary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                title={`Descargar ${file.nombre}`}
+                                                aria-label={`Descargar archivo ${file.nombre}`}
+                                            >
+                                                <DownloadIcon size={15} />
+                                                <span>Descargar</span>
+                                            </a>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <div className="bg-white rounded-2xl border border-border p-8 text-center text-neutral flex flex-col items-center gap-2">
+                        <FileTextIcon size={32} className="text-placeholder" />
+                        <p className="font-bold text-heading text-sm">No hay material liberado aún</p>
+                        <p className="text-xs text-placeholder max-w-sm">
+                            El docente aún no ha publicado archivos visibles para esta evaluación.
+                        </p>
+                    </div>
+                )}
+
+                {/* Archivos Programados (si los hay) */}
+                {scheduledFiles.length > 0 && (
+                    <div className="mt-2 p-3.5 sm:p-4 rounded-2xl bg-amber-50/70 border border-amber-200/60 flex items-center gap-3 text-xs text-amber-900">
+                        <ClockIcon size={18} className="text-amber-600 shrink-0" />
+                        <span>
+                            Hay <strong>{scheduledFiles.length} documento(s)</strong> programado(s) que se liberarán automáticamente al finalizar el periodo de evaluación.
+                        </span>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};

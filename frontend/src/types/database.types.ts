@@ -30,6 +30,7 @@ export type TipoAcceso =
     | 'DIRECT_LINK';
 
 export type EstadoIndexacion =
+    | 'NOT_INDEXED'
     | 'PROCESSING'
     | 'SUCCESS'
     | 'FAILED';
@@ -99,10 +100,62 @@ export interface Archivo {
     qr_inyectado: boolean;
     fecha_disponibilidad: string | null;
     datos_plantilla?: any | null;
+    es_contexto_ia: boolean;
+    estado_indexacion: EstadoIndexacion;
+    chunks_count?: number;
     created_at: string;
     updated_at: string;
     // Relaciones
     gestor?: Usuario;
+}
+
+export interface Acceso {
+    id: string;
+    ref_evaluacion: string;
+    ref_usuario?: string | null;
+    tipo_acceso: TipoAcceso;
+    created_at: string;
+    // Relaciones
+    evaluacion?: Evaluacion;
+    usuario?: Usuario;
+}
+
+export interface Notificacion {
+    id: string;
+    ref_usuario: string;
+    ref_evaluacion: string;
+    titulo: string;
+    mensaje: string;
+    leido: boolean;
+    created_at: string;
+    updated_at: string;
+    // Relaciones
+    evaluacion?: Evaluacion;
+}
+
+export interface RecentEvaluationItem {
+    evaluacion: Evaluacion;
+    ultimo_acceso: string;
+    tipo_acceso: TipoAcceso;
+    total_accesos?: number;
+}
+
+export interface ControlAccesoCurso {
+    id: string;
+    ref_curso: string;
+    correo_autorizado: string;
+    created_at: string;
+    updated_at: string;
+    // Usuario registrado en el sistema si ya existe en tabla_usuario
+    usuario?: Usuario | null;
+}
+
+export interface StudentCourseItem extends Curso {
+    is_ayudante?: boolean;
+    es_restringido?: boolean;
+    autorizado_por_lista?: boolean;
+    ultima_interaccion?: string;
+    evaluaciones?: Evaluacion[];
 }
 
 export interface CreateCourseDTO {
@@ -146,6 +199,8 @@ export interface UploadFileDTO {
     origen?: OrigenDocumento;
     qr_inyectado?: boolean;
     fecha_disponibilidad?: string | null;
+    es_contexto_ia?: boolean;
+    estado_indexacion?: EstadoIndexacion;
 }
 
 export interface UpdateFileDTO {
@@ -153,4 +208,63 @@ export interface UpdateFileDTO {
     tipo_documento?: TipoDocumentoAcademico;
     fecha_disponibilidad?: string | null;
     qr_inyectado?: boolean;
+    es_contexto_ia?: boolean;
+    estado_indexacion?: EstadoIndexacion;
 }
+
+export interface ModeloLlmInfo {
+    id: string;
+    nombre: string;
+    es_defecto: boolean;
+    es_gratuito?: boolean;
+    descripcion?: string;
+}
+
+export interface ConfiguracionIA {
+    id: number;
+    has_api_key: boolean;
+    openrouter_api_key_masked?: string;
+    modelo_embedding: string;
+    dimension_embedding: number;
+    modelo_vlm: string;
+    modelo_llm_defecto: string;
+    modelos_llm_disponibles: ModeloLlmInfo[];
+    updated_at?: string;
+}
+
+export interface OpenRouterCatalogModel {
+    id: string;
+    name: string;
+    description: string;
+    context_length: number;
+    is_free: boolean;
+    is_embedding: boolean;
+    is_multimodal: boolean;
+    pricing?: {
+        prompt: number;
+        completion: number;
+    };
+}
+
+export interface ValidateKeyResponse {
+    valid: boolean;
+    label?: string;
+    usage?: number;
+    limit?: number | null;
+    is_free_tier?: boolean;
+    rate_limit?: {
+        requests?: number;
+        interval?: string;
+    };
+    message?: string;
+}
+
+export interface ProbeEmbeddingResponse {
+    model_id: string;
+    detected_dimension: number;
+    current_db_dimension: number;
+    is_compatible: boolean;
+    source?: string;
+    warning?: string;
+}
+

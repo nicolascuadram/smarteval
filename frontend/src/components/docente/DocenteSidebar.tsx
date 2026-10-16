@@ -1,12 +1,13 @@
-import React from 'react';
 import {
     HouseIcon,
     LayoutGridIcon,
     ChartColumnIcon,
     FolderIcon,
     UsersIcon,
-    LibraryBigIcon,
+    GraduationCapIcon,
     FileSlidersIcon,
+    FileTextIcon,
+    SparklesIcon,
 } from '../icons/react/Icons';
 import { Sidebar, type SidebarNavItem } from '../ui/Sidebar';
 import type { Usuario } from '../../types/database.types';
@@ -36,7 +37,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                 {
                     id: 'inicio',
                     label: 'Inicio',
-                    href: `/docente/curso/${courseId}/evaluacion/${evalId}`,
+                    href: `/docente/curso/${courseId}/evaluaciones`,
                     icon: HouseIcon,
                 },
                 {
@@ -44,6 +45,18 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                     label: 'Archivos',
                     href: `/docente/curso/${courseId}/evaluacion/${evalId}`,
                     icon: FileSlidersIcon,
+                },
+                {
+                    id: 'plantillas',
+                    label: 'Plantillas',
+                    href: `/docente/curso/${courseId}/evaluacion/${evalId}/plantillas`,
+                    icon: FileTextIcon,
+                },
+                {
+                    id: 'generar-ia',
+                    label: 'Generar con IA',
+                    href: `/docente/curso/${courseId}/evaluacion/${evalId}/generar-ia`,
+                    icon: SparklesIcon,
                 },
             ];
         }
@@ -63,16 +76,16 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                     icon: FolderIcon,
                 },
                 {
-                    id: 'gestores',
-                    label: 'Gestores',
-                    href: `#`,
-                    icon: UsersIcon,
+                    id: 'estudiantes',
+                    label: 'Estudiantes',
+                    href: `/docente/curso/${courseId}/estudiantes`,
+                    icon: GraduationCapIcon,
                 },
                 {
-                    id: 'contexto',
-                    label: 'Contexto del Curso',
-                    href: `#`,
-                    icon: LibraryBigIcon,
+                    id: 'gestores',
+                    label: 'Gestores',
+                    href: `/docente/curso/${courseId}/gestores`,
+                    icon: UsersIcon,
                 },
             ];
         }
@@ -100,14 +113,21 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
         ];
     };
 
+    const isAyudante = initialUser?.rol === 'ESTUDIANTE';
+    const roleBadgeText = isAyudante ? 'AYUDANTE' : 'DOCENTE';
+    const roleBadgeColor = isAyudante
+        ? 'text-indigo-700 bg-indigo-50 border border-indigo-200'
+        : 'text-primary bg-primary/10';
+    const brandHref = isAyudante ? '/estudiante' : '/docente/cursos';
+
     return (
         <Sidebar
-            brandHref="/docente/cursos"
+            brandHref={brandHref}
             navItems={getNavItems()}
             activeTab={activeTab}
             initialUser={initialUser}
-            roleBadgeText="DOCENTE"
-            roleBadgeColor="text-primary bg-primary/10"
+            roleBadgeText={roleBadgeText}
+            roleBadgeColor={roleBadgeColor}
             userDisplayNamePrefix=""
             defaultUserName="Docente"
             defaultUserEmail="docente@utalca.cl"

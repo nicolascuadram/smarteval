@@ -12,7 +12,6 @@ BEGIN;
 TRUNCATE TABLE 
     public.tabla_registro,
     public.tabla_vector,
-    public.tabla_documentos_contexto,
     public.tabla_notificacion,
     public.tabla_suscripcion,
     public.tabla_acceso,

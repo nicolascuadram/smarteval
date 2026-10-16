@@ -1,16 +1,18 @@
 ---
-import Layout from "../layouts/Layout.astro";
+import EstudianteLayout from "../layouts/EstudianteLayout.astro";
 import { QrScanner } from "../components/escaner/QrScanner";
 import { PwaInstallBanner } from "../components/pwa/PwaInstallBanner";
 ---
 
-<Layout
-    title="Escanear Código QR — SmartEval"
-    description="Escanea el código QR de tu evaluación para acceder al repositorio de instrumentos y material académico."
+<EstudianteLayout
+    title="Escanear Código QR"
+    headerTitle="Escáner QR"
+    showBack={true}
+    backUrl="/estudiante"
+    requireAuth={false}
 >
-    <main class="flex-1 w-full flex flex-col items-center justify-center bg-background">
+    <div class="w-full flex flex-col items-center justify-center">
         <QrScanner client:only="react" />
         <PwaInstallBanner client:idle />
-    </main>
-</Layout>
-
+    </div>
+</EstudianteLayout>
