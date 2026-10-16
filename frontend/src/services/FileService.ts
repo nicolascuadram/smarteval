@@ -1,18 +1,20 @@
 import { supabase } from '../utils/supabase';
+import { QrPdfService } from './QrPdfService';
 import type { Archivo, TipoDocumentoAcademico, UpdateFileDTO, QrCornerPosition } from '../types/database.types';
 
 const BUCKET_NAME = 'material-evaluaciones';
 
 export class FileService {
     // Obtiene todos los archivos asociados a una evaluación
-    static async getFilesByEvaluation(evalId: string): Promise<Archivo[]> {
+    static async getFilesByEvaluation(evalId: string, client = supabase): Promise<Archivo[]> {
         if (!evalId) return [];
 
-        const { data, error } = await supabase
+        const { data, error } = await client
             .from('tabla_archivo')
             .select(`
                 *,
-                gestor:tabla_usuario!fk_archivo_gestor(*)
+                gestor:tabla_usuario!fk_archivo_gestor(*),
+                tabla_vector(count)
             `)
             .eq('ref_evaluacion', evalId)
             .order('created_at', { ascending: false });
@@ -21,7 +23,10 @@ export class FileService {
             throw new Error(`Error al obtener archivos: ${error.message}`);
         }
 
-        return (data || []) as Archivo[];
+        return ((data || []) as any[]).map((row) => ({
+            ...row,
+            chunks_count: Array.isArray(row.tabla_vector) && row.tabla_vector[0] ? row.tabla_vector[0].count : 0,
+        })) as Archivo[];
     }
 
     // Sube un archivo físico a Supabase Storage y registra su metadata en tabla_archivo
@@ -36,6 +41,7 @@ export class FileService {
             qr_inyectado?: boolean;
             qr_position?: QrCornerPosition;
             evalUrl?: string;
+            es_contexto_ia?: boolean;
         }
     ): Promise<Archivo> {
         if (!file) {
@@ -64,7 +70,6 @@ export class FileService {
                 });
 
             if (willInjectQr) {
-                const { QrPdfService } = await import('./QrPdfService');
                 fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
                     position: params.qr_position || 'TOP_RIGHT',
                 });
@@ -100,6 +105,8 @@ export class FileService {
                 origen: 'SUBIDO',
                 qr_inyectado: willInjectQr,
                 fecha_disponibilidad: params.fecha_disponibilidad || null,
+                es_contexto_ia: params.es_contexto_ia ?? false,
+                estado_indexacion: params.es_contexto_ia ? 'PROCESSING' : 'NOT_INDEXED',
             })
             .select(`
                 *,
@@ -124,6 +131,7 @@ export class FileService {
         url: string;
         tipo_documento?: TipoDocumentoAcademico;
         fecha_disponibilidad?: string | null;
+        es_contexto_ia?: boolean;
     }): Promise<Archivo> {
         const cleanUrl = params.url.trim();
         const cleanNombre = params.nombre.trim();
@@ -151,6 +159,8 @@ export class FileService {
                 origen: 'MANUAL',
                 qr_inyectado: false,
                 fecha_disponibilidad: params.fecha_disponibilidad || null,
+                es_contexto_ia: params.es_contexto_ia ?? false,
+                estado_indexacion: params.es_contexto_ia ? 'PROCESSING' : 'NOT_INDEXED',
             })
             .select(`
                 *,
@@ -165,26 +175,61 @@ export class FileService {
         return data as Archivo;
     }
 
-    // Retorna la URL de previsualización protegida por el proxy de la aplicación
+    // Retorna la URL pública de previsualización (sujeta a disponibilidad)
     static getPreviewUrl(fileId: string): string {
         if (!fileId) return '#';
         return `/api/archivos/${fileId}`;
     }
 
-    // Retorna la URL de descarga protegida por el proxy de la aplicación
+    // Retorna la URL pública de descarga (sujeta a disponibilidad)
     static getDownloadUrl(fileId: string): string {
         if (!fileId) return '#';
         return `/api/archivos/${fileId}?download=1`;
     }
 
-    // Descarga el Blob a través del API proxy seguro
-    static async downloadBlob(fileId: string): Promise<Blob> {
+    // Retorna la URL de previsualización exclusiva para gestores (docente titular, co-docentes y ayudantes)
+    static async getDocentePreviewUrl(fileId: string): Promise<string> {
+        if (!fileId) return '#';
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+        return token
+            ? `/api/docente/archivos/${fileId}?token=${encodeURIComponent(token)}`
+            : `/api/docente/archivos/${fileId}`;
+    }
+
+    // Retorna la URL de descarga exclusiva para gestores
+    static async getDocenteDownloadUrl(fileId: string): Promise<string> {
+        if (!fileId) return '#';
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+        return token
+            ? `/api/docente/archivos/${fileId}?download=1&token=${encodeURIComponent(token)}`
+            : `/api/docente/archivos/${fileId}?download=1`;
+    }
+
+    // Descarga el Blob a través del API proxy seguro (por defecto usa el canal de gestor si isDocente=true)
+    static async downloadBlob(fileId: string, isDocente: boolean = true): Promise<Blob> {
         if (!fileId) throw new Error('ID de archivo no válido.');
 
-        const response = await fetch(this.getDownloadUrl(fileId));
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+
+        const url = isDocente
+            ? `/api/docente/archivos/${fileId}?download=1${token ? `&token=${encodeURIComponent(token)}` : ''}`
+            : this.getDownloadUrl(fileId);
+
+        const headers: HeadersInit = {};
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        const response = await fetch(url, { headers });
         if (!response.ok) {
+            if (response.status === 401) {
+                throw new Error('Debes iniciar sesión con una cuenta autorizada para descargar este archivo.');
+            }
             if (response.status === 403) {
-                throw new Error('Este documento aún no se encuentra disponible.');
+                throw new Error('No tienes permisos de gestión para descargar este archivo o aún no está disponible.');
             }
             if (response.status === 404) {
                 throw new Error('El archivo solicitado no existe.');
@@ -240,7 +285,6 @@ export class FileService {
         // 2. Procesar según la configuración de injectQr
         let finalBytes: Uint8Array;
         if (injectQr) {
-            const { QrPdfService } = await import('./QrPdfService');
             finalBytes = await QrPdfService.injectQrToPdf(rawBuffer, evalUrl, { position });
         } else {
             finalBytes = new Uint8Array(rawBuffer);
@@ -271,6 +315,8 @@ export class FileService {
         if (dto.tipo_documento !== undefined) updates.tipo_documento = dto.tipo_documento;
         if (dto.fecha_disponibilidad !== undefined) updates.fecha_disponibilidad = dto.fecha_disponibilidad;
         if (dto.qr_inyectado !== undefined) updates.qr_inyectado = dto.qr_inyectado;
+        if (dto.es_contexto_ia !== undefined) updates.es_contexto_ia = dto.es_contexto_ia;
+        if (dto.estado_indexacion !== undefined) updates.estado_indexacion = dto.estado_indexacion;
         updates.updated_at = new Date().toISOString();
 
         const { data, error } = await supabase

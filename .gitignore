@@ -45,3 +45,16 @@ backend/volumes/storage/
 # Supabase Studio scratch snippets
 backend/volumes/snippets/*.sql
 !backend/volumes/snippets/.gitkeep
+
+# Python artifacts & virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# AI Service generation trace logs
+ai-service/logs/
+!ai-service/logs/.gitkeep

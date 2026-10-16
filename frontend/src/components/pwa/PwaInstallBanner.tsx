@@ -99,7 +99,7 @@ export const PwaInstallBanner: React.FC = () => {
         <>
             <aside
                 aria-label="Instalar SmartEval como aplicación"
-                className="sm:hidden fixed bottom-4 inset-x-4 z-40 animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto"
+                className="sm:hidden fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] inset-x-4 z-50 animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto"
             >
                 <div className="bg-white border border-border/80 rounded-2xl p-4 shadow-xl flex items-center justify-between gap-3 backdrop-blur-xs">
                     {/* Icono de la App */}
@@ -117,23 +117,23 @@ export const PwaInstallBanner: React.FC = () => {
                         </p>
                     </div>
 
-                    {/* Acciones */}
+                    {/* Acciones con touch targets ergonómicos */}
                     <div className="flex items-center gap-1.5 shrink-0">
                         <button
                             type="button"
                             onClick={handleInstallClick}
-                            className="btn btn-primary btn-sm px-3.5 py-1.5 rounded-lg text-xs font-semibold shadow-xs cursor-pointer active:scale-95 transition-transform"
+                            className="btn btn-primary min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold shadow-xs cursor-pointer active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                             Instalar
                         </button>
                         <button
                             type="button"
                             onClick={() => setIsVisible(false)}
-                            className="p-1.5 text-placeholder hover:text-heading hover:bg-tertiary rounded-lg transition-colors cursor-pointer"
+                            className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-placeholder hover:text-heading hover:bg-tertiary rounded-xl transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             title="Cerrar aviso de instalación"
                             aria-label="Cerrar aviso de instalación"
                         >
-                            <XIcon size={16} />
+                            <XIcon size={18} />
                         </button>
                     </div>
                 </div>
@@ -141,14 +141,22 @@ export const PwaInstallBanner: React.FC = () => {
 
             {/* Modal de instrucciones cuando el navegador no dispara prompt automático (ej. conexión HTTP en red local o iOS) */}
             {showHelpModal && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="pwa-install-help-title"
+                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
+                >
                     <div className="bg-white rounded-2xl border border-border p-6 shadow-2xl w-full max-w-sm flex flex-col gap-4 animate-in slide-in-from-bottom duration-200">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-base font-bold text-heading">Instalar SmartEval</h3>
+                            <h3 id="pwa-install-help-title" className="text-base font-bold text-heading">
+                                Instalar SmartEval
+                            </h3>
                             <button
                                 type="button"
                                 onClick={() => setShowHelpModal(false)}
-                                className="p-1 rounded-lg text-placeholder hover:text-heading transition-colors"
+                                className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-placeholder hover:text-heading transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                aria-label="Cerrar instrucciones de instalación"
                             >
                                 <XIcon size={18} />
                             </button>
@@ -181,7 +189,7 @@ export const PwaInstallBanner: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setShowHelpModal(false)}
-                            className="btn btn-primary btn-sm w-full mt-2"
+                            className="btn btn-primary min-h-[44px] w-full mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                             Entendido
                         </button>

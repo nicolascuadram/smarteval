@@ -1,0 +1,17 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { ConfiguracionIaView } from "../../../components/admin/configuracion-ia/ConfiguracionIaView";
+---
+
+<AdminLayout
+    title="Configuración de Inteligencia Artificial"
+    activeTab="configuracion-ia"
+    breadcrumbs={[
+        { label: "Administración", href: "/admin" },
+        { label: "Configuración IA", href: "/admin/configuracion-ia" },
+    ]}
+>
+    <div class="max-w-6xl mx-auto w-full pb-16">
+        <ConfiguracionIaView client:load />
+    </div>
+</AdminLayout>

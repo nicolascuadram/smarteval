@@ -151,19 +151,17 @@ export const QrScanner: React.FC = () => {
         try {
             const parsedUrl = new URL(trimmed);
             if (parsedUrl.pathname.startsWith('/e/')) {
-                targetUrl = parsedUrl.pathname;
+                parsedUrl.searchParams.set('src', 'qr');
+                targetUrl = `${parsedUrl.pathname}?${parsedUrl.searchParams.toString()}`;
             } else {
                 targetUrl = trimmed;
             }
         } catch (_) {
             // 2. Si es una ruta relativa o slug directo
-            if (trimmed.startsWith('/e/')) {
-                targetUrl = trimmed;
-            } else if (trimmed.startsWith('e/')) {
-                targetUrl = `/${trimmed}`;
-            } else {
-                targetUrl = `/e/${encodeURIComponent(trimmed)}`;
-            }
+            const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+            const basePath = cleanPath.startsWith('/e/') ? cleanPath : `/e/${cleanPath.replace(/^\//, '')}`;
+            const sep = basePath.includes('?') ? '&' : '?';
+            targetUrl = `${basePath}${sep}src=qr`;
         }
 
         setTimeout(() => {
@@ -220,9 +218,9 @@ export const QrScanner: React.FC = () => {
     };
 
     return (
-        <div className="flex-1 w-full max-w-md mx-auto px-4 py-8 md:py-12 flex flex-col items-center justify-center min-h-[calc(100vh-5rem)]">
-            {/* Contenedor del Visor del Escáner */}
-            <div className="relative w-72 h-72 sm:w-80 sm:h-80 rounded-3xl overflow-hidden bg-[#0F172A] shadow-2xl flex items-center justify-center border border-slate-800">
+        <div className="w-full max-w-sm mx-auto px-4 py-2 sm:py-3 flex flex-col items-center justify-center">
+            {/* Contenedor del Visor del Escáner (proporción óptima sin desbordar el viewport en desktop) */}
+            <div className="relative w-64 h-64 sm:w-64 sm:h-64 lg:w-60 lg:h-60 rounded-3xl overflow-hidden bg-[#0F172A] shadow-xl flex items-center justify-center border border-slate-800">
                 {/* Elemento de Renderizado de html5-qrcode */}
                 <div
                     id={scannerId}
@@ -230,18 +228,18 @@ export const QrScanner: React.FC = () => {
                 />
 
                 {/* Marcador Visual: 4 Esquinas Azules Redondeadas (Retículas de enfoque) */}
-                <div className="absolute inset-0 pointer-events-none p-5 flex flex-col justify-between z-20">
+                <div className="absolute inset-0 pointer-events-none p-4 flex flex-col justify-between z-20">
                     <div className="flex justify-between items-start">
                         {/* Esquina Superior Izquierda */}
-                        <div className="w-10 h-10 border-t-4 border-l-4 border-primary rounded-tl-2xl shadow-sm" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-t-4 border-l-4 border-primary rounded-tl-2xl shadow-sm" />
                         {/* Esquina Superior Derecha */}
-                        <div className="w-10 h-10 border-t-4 border-r-4 border-primary rounded-tr-2xl shadow-sm" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-t-4 border-r-4 border-primary rounded-tr-2xl shadow-sm" />
                     </div>
                     <div className="flex justify-between items-end">
                         {/* Esquina Inferior Izquierda */}
-                        <div className="w-10 h-10 border-b-4 border-l-4 border-primary rounded-bl-2xl shadow-sm" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-b-4 border-l-4 border-primary rounded-bl-2xl shadow-sm" />
                         {/* Esquina Inferior Derecha */}
-                        <div className="w-10 h-10 border-b-4 border-r-4 border-primary rounded-br-2xl shadow-sm" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-b-4 border-r-4 border-primary rounded-br-2xl shadow-sm" />
                     </div>
                 </div>
 
@@ -263,7 +261,7 @@ export const QrScanner: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => startScanner({ facingMode: 'environment' })}
-                            className="btn btn-primary btn-sm px-4 py-2"
+                            className="btn btn-primary min-h-[44px] px-5 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                         >
                             Reintentar
                         </button>
@@ -280,28 +278,29 @@ export const QrScanner: React.FC = () => {
             </div>
 
             {/* Texto Descriptivo */}
-            <p className="text-sm sm:text-base text-neutral text-center max-w-xs font-normal leading-relaxed mt-6 mb-8">
+            <p className="text-xs sm:text-sm text-neutral text-center max-w-xs font-normal leading-relaxed mt-3 mb-4 sm:mt-4 sm:mb-5">
                 Posiciona el código QR dentro del marco para escanearlo automáticamente.
             </p>
 
-            {/* Botones de Acción (Flash y Switch) */}
-            <div className="flex items-center justify-center gap-8">
+            {/* Botones de Acción (Flash y Switch con target mínimo de 48-52px) */}
+            <div className="flex items-center justify-center gap-6 sm:gap-8">
                 {/* Botón Flash */}
                 <div className="flex flex-col items-center">
                     <button
                         type="button"
                         onClick={toggleTorch}
-                        className={`w-14 h-14 rounded-full flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer ${
+                        className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${
                             isTorchOn
                                 ? 'bg-amber-500 text-white ring-4 ring-amber-500/30'
                                 : 'bg-primary hover:bg-primary/90 text-white shadow-primary/20'
                         }`}
-                        title={isTorchOn ? 'Apagar flash' : 'Encender flash'}
-                        aria-label="Flash"
+                        title={isTorchOn ? 'Apagar linterna' : 'Encender linterna'}
+                        aria-label={isTorchOn ? 'Apagar linterna' : 'Encender linterna'}
+                        aria-pressed={isTorchOn}
                     >
-                        <FlashlightIcon size={22} />
+                        <FlashlightIcon size={20} />
                     </button>
-                    <span className="text-xs font-semibold text-heading text-center mt-2.5">
+                    <span className="text-[11px] sm:text-xs font-semibold text-heading text-center mt-1.5">
                         Flash
                     </span>
                 </div>
@@ -311,24 +310,24 @@ export const QrScanner: React.FC = () => {
                     <button
                         type="button"
                         onClick={switchCamera}
-                        className="w-14 h-14 rounded-full bg-primary hover:bg-primary/90 text-white flex items-center justify-center shadow-md shadow-primary/20 active:scale-95 transition-all cursor-pointer"
+                        className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary hover:bg-primary/90 text-white flex items-center justify-center shadow-md shadow-primary/20 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50"
                         title="Cambiar cámara"
-                        aria-label="Switch"
+                        aria-label="Cambiar entre cámaras disponibles"
                     >
-                        <SwitchCameraIcon size={22} />
+                        <SwitchCameraIcon size={20} />
                     </button>
-                    <span className="text-xs font-semibold text-heading text-center mt-2.5">
+                    <span className="text-[11px] sm:text-xs font-semibold text-heading text-center mt-1.5">
                         Switch
                     </span>
                 </div>
             </div>
 
-            {/* Opción Alternativa: Ingresar Código Manualmente */}
-            <div className="mt-10 text-center">
+            {/* Opción Alternativa: Ingresar Código Manualmente con área táctil >= 44x44px */}
+            <div className="mt-4 sm:mt-5 text-center">
                 <button
                     type="button"
                     onClick={() => setIsManualModalOpen(true)}
-                    className="text-xs text-neutral hover:text-primary underline font-medium transition-colors cursor-pointer bg-transparent border-0"
+                    className="text-xs text-neutral hover:text-primary underline font-medium transition-colors cursor-pointer bg-transparent border-0 min-h-[44px] py-1.5 px-3 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
                 >
                     ¿Problemas con la cámara? Ingresar código manualmente
                 </button>
@@ -336,18 +335,26 @@ export const QrScanner: React.FC = () => {
 
             {/* Modal de Ingreso Manual sin Requerir Autenticación */}
             {isManualModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="manual-code-title"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
+                >
                     <div className="bg-background rounded-2xl border border-border shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-150">
                         {/* Header */}
                         <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border">
-                            <h3 className="text-base font-bold text-heading">Ingresar Código</h3>
+                            <h3 id="manual-code-title" className="text-base font-bold text-heading">
+                                Ingresar Código
+                            </h3>
                             <button
                                 type="button"
                                 onClick={() => setIsManualModalOpen(false)}
-                                className="p-1.5 rounded-lg text-placeholder hover:text-heading hover:bg-tertiary transition-colors cursor-pointer"
+                                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg text-placeholder hover:text-heading hover:bg-tertiary flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                 title="Cerrar modal"
+                                aria-label="Cerrar modal de ingreso manual"
                             >
-                                <XIcon size={16} />
+                                <XIcon size={18} />
                             </button>
                         </div>
 
@@ -363,7 +370,7 @@ export const QrScanner: React.FC = () => {
                                     placeholder="Ej: bio101-p1 o identificador UUID"
                                     value={manualCode}
                                     onChange={(e) => setManualCode(e.target.value)}
-                                    className="w-full bg-white border border-border rounded-xl px-3.5 py-2.5 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs lowercase"
+                                    className="w-full bg-white border border-border rounded-xl px-3.5 py-2.5 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs lowercase min-h-[44px]"
                                     autoFocus
                                     required
                                 />
@@ -376,13 +383,13 @@ export const QrScanner: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setIsManualModalOpen(false)}
-                                    className="btn btn-secondary btn-sm"
+                                    className="btn btn-secondary min-h-[44px] px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                 >
                                     Cancelar
                                 </button>
                                 <button
                                     type="submit"
-                                    className="btn btn-primary btn-sm flex items-center gap-1.5"
+                                    className="btn btn-primary min-h-[44px] px-4 py-2 text-sm flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                 >
                                     <span>Ingresar</span>
                                     <ArrowRightIcon size={16} />

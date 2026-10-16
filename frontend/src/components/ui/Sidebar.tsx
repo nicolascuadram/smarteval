@@ -10,6 +10,9 @@ import { feedback } from '../../utils/feedback';
 import type { Usuario } from '../../types/database.types';
 import { navigate } from 'astro:transitions/client';
 
+import { useStore } from '@nanostores/react';
+import { $sidebarCollapsed, setSidebarCollapsed, initSidebarState } from '../../stores/uiStore';
+
 export interface SidebarNavItem {
     id: string;
     label: string;
@@ -45,10 +48,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const { user: authUser, signOut } = useAuth();
     const user = authUser || initialUser;
 
-    const [isCollapsed, setIsCollapsed] = useState(false);
+    const isCollapsed = useStore($sidebarCollapsed);
     const [isHeaderHovered, setIsHeaderHovered] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
     const userMenuRef = useRef<HTMLDivElement>(null);
+
+    // Sincronizar estado colapsado guardado tras la hidratación inicial
+    useEffect(() => {
+        initSidebarState();
+    }, []);
 
     // Cerrar el menú de usuario al hacer clic fuera
     useEffect(() => {
@@ -95,7 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <button
                                 type="button"
                                 onClick={() => {
-                                    setIsCollapsed(false);
+                                    setSidebarCollapsed(false);
                                     setIsHeaderHovered(false);
                                 }}
                                 onMouseEnter={() => setIsHeaderHovered(true)}
@@ -126,7 +134,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             </a>
                             <button
                                 type="button"
-                                onClick={() => setIsCollapsed(true)}
+                                onClick={() => setSidebarCollapsed(true)}
                                 className="text-neutral hover:text-heading p-1.5 rounded-lg hover:bg-tertiary transition-colors cursor-pointer"
                                 title="Colapsar menú"
                                 aria-label="Colapsar menú"

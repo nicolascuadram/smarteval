@@ -25,8 +25,92 @@ CREATE POLICY "Permitir actualizar cursos" ON public.tabla_curso FOR UPDATE USIN
 CREATE POLICY "Permitir eliminar cursos" ON public.tabla_curso FOR DELETE USING (true);
 
 -- 3. Tabla Gestor Curso
+-- Funciones auxiliares con SECURITY DEFINER para evitar recursión RLS
+CREATE OR REPLACE FUNCTION public.fn_puede_ver_gestores_curso(p_curso_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL AND (
+            -- 1. Es el docente titular del curso
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_curso 
+                WHERE id = p_curso_id AND ref_docente = p_user_id
+            )
+            OR
+            -- 2. Es un co-docente o ayudante asignado al curso (bypass RLS por SECURITY DEFINER)
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_gestor_curso 
+                WHERE ref_curso = p_curso_id AND ref_usuario = p_user_id
+            )
+            OR
+            -- 3. Es Administrador
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_usuario 
+                WHERE id = p_user_id AND rol = 'ADMIN'
+            )
+        )
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_es_titular_o_admin_curso(p_curso_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL AND (
+            -- Docente titular del curso
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_curso 
+                WHERE id = p_curso_id AND ref_docente = p_user_id
+            )
+            OR
+            -- Administrador del sistema
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_usuario 
+                WHERE id = p_user_id AND rol = 'ADMIN'
+            )
+        )
+    );
+$$;
+
 DROP POLICY IF EXISTS "Permitir todo en tabla_gestor_curso" ON public.tabla_gestor_curso;
-CREATE POLICY "Permitir todo en tabla_gestor_curso" ON public.tabla_gestor_curso FOR ALL USING (true);
+DROP POLICY IF EXISTS "Lectura de gestores de curso" ON public.tabla_gestor_curso;
+DROP POLICY IF EXISTS "Solo titular o admin puede agregar gestores" ON public.tabla_gestor_curso;
+DROP POLICY IF EXISTS "Solo titular o admin puede remover gestores" ON public.tabla_gestor_curso;
+
+CREATE POLICY "Lectura de gestores de curso"
+ON public.tabla_gestor_curso
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR public.fn_puede_ver_gestores_curso(ref_curso, (SELECT auth.uid()))
+    )
+);
+
+CREATE POLICY "Solo titular o admin puede agregar gestores"
+ON public.tabla_gestor_curso
+FOR INSERT
+WITH CHECK (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+CREATE POLICY "Solo titular o admin puede remover gestores"
+ON public.tabla_gestor_curso
+FOR DELETE
+USING (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
 
 -- 4. Tabla Evaluación
 DROP POLICY IF EXISTS "Permitir lectura de evaluaciones a todos" ON public.tabla_evaluacion;
@@ -40,12 +124,77 @@ CREATE POLICY "Permitir actualizar evaluaciones" ON public.tabla_evaluacion FOR 
 CREATE POLICY "Permitir eliminar evaluaciones" ON public.tabla_evaluacion FOR DELETE USING (true);
 
 -- 5. Tabla Archivo
+-- Función de autorización de gestor sobre una evaluación
+CREATE OR REPLACE FUNCTION public.fn_puede_gestionar_evaluacion(p_eval_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF p_user_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    -- A. Verificar si es Administrador del sistema
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_usuario 
+        WHERE id = p_user_id AND rol = 'ADMIN'
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    -- B. Verificar si es el creador de la evaluación
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_evaluacion 
+        WHERE id = p_eval_id AND ref_gestor = p_user_id
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    -- C. Verificar si es el docente titular del curso o co-docente/ayudante registrado
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_evaluacion e
+        JOIN public.tabla_curso c ON e.ref_curso = c.id
+        LEFT JOIN public.tabla_gestor_curso gc ON gc.ref_curso = c.id AND gc.ref_usuario = p_user_id
+        WHERE e.id = p_eval_id
+          AND (c.ref_docente = p_user_id OR gc.id IS NOT NULL)
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    RETURN FALSE;
+END;
+$$;
+
 DROP POLICY IF EXISTS "Permitir lectura de archivos" ON public.tabla_archivo;
+DROP POLICY IF EXISTS "Permitir lectura de archivos disponibles o gestionados" ON public.tabla_archivo;
 DROP POLICY IF EXISTS "Permitir insertar archivos" ON public.tabla_archivo;
 DROP POLICY IF EXISTS "Permitir actualizar archivos" ON public.tabla_archivo;
 DROP POLICY IF EXISTS "Permitir eliminar archivos" ON public.tabla_archivo;
 
-CREATE POLICY "Permitir lectura de archivos" ON public.tabla_archivo FOR SELECT USING (true);
+CREATE POLICY "Permitir lectura de archivos disponibles o gestionados" 
+ON public.tabla_archivo 
+FOR SELECT 
+USING (
+    (
+        (fecha_disponibilidad IS NULL OR fecha_disponibilidad <= NOW())
+        AND public.fn_puede_estudiante_acceder_evaluacion(
+            ref_evaluacion, 
+            (SELECT correo FROM public.tabla_usuario WHERE id = (SELECT auth.uid()))
+        )
+    )
+    OR
+    (
+        auth.uid() IS NOT NULL AND (
+            ref_gestor = auth.uid()
+            OR public.fn_puede_gestionar_evaluacion(ref_evaluacion, auth.uid())
+        )
+    )
+);
 CREATE POLICY "Permitir insertar archivos" ON public.tabla_archivo FOR INSERT WITH CHECK (true);
 CREATE POLICY "Permitir actualizar archivos" ON public.tabla_archivo FOR UPDATE USING (true);
 CREATE POLICY "Permitir eliminar archivos" ON public.tabla_archivo FOR DELETE USING (true);
@@ -57,3 +206,169 @@ ON CONFLICT (id) DO NOTHING;
 
 DROP POLICY IF EXISTS "Acceso a material-evaluaciones" ON storage.objects;
 CREATE POLICY "Acceso a material-evaluaciones" ON storage.objects FOR ALL USING (bucket_id = 'material-evaluaciones');
+
+-- 7. Tabla Acceso
+DROP POLICY IF EXISTS "Insercion de accesos" ON public.tabla_acceso;
+DROP POLICY IF EXISTS "Lectura de accesos propios o del curso" ON public.tabla_acceso;
+
+CREATE POLICY "Insercion de accesos"
+ON public.tabla_acceso
+FOR INSERT
+WITH CHECK (
+    ref_usuario IS NULL OR ref_usuario = (SELECT auth.uid())
+);
+
+CREATE POLICY "Lectura de accesos propios o del curso"
+ON public.tabla_acceso
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_evaluacion e
+            WHERE e.id = tabla_acceso.ref_evaluacion 
+              AND (
+                  e.ref_gestor = (SELECT auth.uid()) 
+                  OR public.fn_puede_ver_gestores_curso(e.ref_curso, (SELECT auth.uid()))
+              )
+        )
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+-- 8. Tabla Notificación
+DROP POLICY IF EXISTS "Lectura de notificaciones propias" ON public.tabla_notificacion;
+DROP POLICY IF EXISTS "Actualizacion de notificaciones propias" ON public.tabla_notificacion;
+DROP POLICY IF EXISTS "Eliminacion de notificaciones propias" ON public.tabla_notificacion;
+DROP POLICY IF EXISTS "Insercion de notificaciones" ON public.tabla_notificacion;
+
+CREATE POLICY "Lectura de notificaciones propias"
+ON public.tabla_notificacion
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_evaluacion e
+            WHERE e.id = tabla_notificacion.ref_evaluacion 
+              AND (
+                  e.ref_gestor = (SELECT auth.uid()) 
+                  OR public.fn_es_titular_o_admin_curso(e.ref_curso, (SELECT auth.uid()))
+              )
+        )
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+CREATE POLICY "Actualizacion de notificaciones propias"
+ON public.tabla_notificacion
+FOR UPDATE
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid())
+)
+WITH CHECK (
+    (SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid())
+);
+
+CREATE POLICY "Insercion de notificaciones"
+ON public.tabla_notificacion
+FOR INSERT
+WITH CHECK (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        EXISTS (
+            SELECT 1 
+            FROM public.tabla_evaluacion e
+            WHERE e.id = tabla_notificacion.ref_evaluacion 
+              AND (
+                  e.ref_gestor = (SELECT auth.uid()) 
+                  OR public.fn_es_titular_o_admin_curso(e.ref_curso, (SELECT auth.uid()))
+              )
+        )
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+CREATE POLICY "Eliminacion de notificaciones propias"
+ON public.tabla_notificacion
+FOR DELETE
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 
+            FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+-- =========================================================================
+-- 9. TABLA CONTROL DE ACCESO (A NIVEL DE CURSO)
+-- =========================================================================
+ALTER TABLE public.tabla_control_acceso ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Lectura de control de acceso de curso" ON public.tabla_control_acceso;
+DROP POLICY IF EXISTS "Solo titular o admin puede agregar estudiantes a control de acceso" ON public.tabla_control_acceso;
+DROP POLICY IF EXISTS "Solo titular o admin puede remover estudiantes de control de acceso" ON public.tabla_control_acceso;
+DROP POLICY IF EXISTS "Solo titular o admin puede actualizar control de acceso" ON public.tabla_control_acceso;
+
+CREATE POLICY "Lectura de control de acceso de curso"
+ON public.tabla_control_acceso
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        -- El docente titular, co-docentes o ayudantes del curso pueden ver la lista
+        public.fn_puede_ver_gestores_curso(ref_curso, (SELECT auth.uid()))
+        -- El estudiante puede verificar si su propio correo figura en la lista
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario u
+            WHERE u.id = (SELECT auth.uid()) 
+              AND LOWER(TRIM(u.correo)) = LOWER(TRIM(tabla_control_acceso.correo_autorizado))
+        )
+        -- Administrador
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+CREATE POLICY "Solo titular o admin puede agregar estudiantes a control de acceso"
+ON public.tabla_control_acceso
+FOR INSERT
+WITH CHECK (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+CREATE POLICY "Solo titular o admin puede remover estudiantes de control de acceso"
+ON public.tabla_control_acceso
+FOR DELETE
+USING (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+CREATE POLICY "Solo titular o admin puede actualizar control de acceso"
+ON public.tabla_control_acceso
+FOR UPDATE
+USING (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+)
+WITH CHECK (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+

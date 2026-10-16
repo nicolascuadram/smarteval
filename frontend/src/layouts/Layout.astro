@@ -2,6 +2,7 @@
 import Navbar from "../components/layout/Navbar.astro";
 import Footer from "../components/layout/Footer.astro";
 import { FeedbackContainer } from "../components/common/FeedbackContainer";
+import { AiGenerationWidget } from "../components/docente/ia/AiGenerationWidget";
 import { pwaInfo } from "virtual:pwa-info";
 import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
@@ -58,7 +59,8 @@ const {
 		<Navbar />
 		<slot />
 		<Footer />
-		<FeedbackContainer client:idle />
+		<FeedbackContainer client:idle transition:persist="smarteval-feedback" />
+		<AiGenerationWidget client:idle transition:persist="smarteval-ai-widget" />
 		<script>
 			import { registerSW } from "virtual:pwa-register";
 			registerSW({ immediate: true });

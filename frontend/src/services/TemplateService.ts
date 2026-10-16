@@ -1,5 +1,6 @@
 import React from 'react';
 import { supabase } from '../utils/supabase';
+import { QrPdfService } from './QrPdfService';
 import type { DocumentoPlantillaJSON } from '../types/template.types';
 import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../types/database.types';
 
@@ -11,6 +12,7 @@ export interface SaveTemplateParams {
     ref_evaluacion: string;
     ref_gestor: string;
     tipo_documento: TipoDocumentoAcademico;
+    origen?: OrigenDocumento;
     nombrePersonalizado?: string;
     injectQr?: boolean;
     qrPosition?: QrCornerPosition;
@@ -55,7 +57,6 @@ export class TemplateService {
             });
 
         if (willInjectQr) {
-            const { QrPdfService } = await import('./QrPdfService');
             fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
                 position: params.qrPosition || 'TOP_RIGHT',
             });
@@ -115,7 +116,7 @@ export class TemplateService {
                     tipo_mime: 'application/pdf',
                     storage_path: storagePath,
                     tipo_documento: params.tipo_documento,
-                    origen: 'PLANTILLA',
+                    origen: params.origen || 'PLANTILLA',
                     qr_inyectado: willInjectQr,
                     fecha_disponibilidad: params.fecha_disponibilidad || null,
                     datos_plantilla: params.documentoJson,
@@ -136,8 +137,8 @@ export class TemplateService {
     }
 
     // 3. Obtiene el borrador y metadatos de un archivo de plantilla existente
-    static async getTemplateDraft(archivoId: string): Promise<{ archivo: Archivo; draft: DocumentoPlantillaJSON | null }> {
-        const { data, error } = await supabase
+    static async getTemplateDraft(archivoId: string, client = supabase): Promise<{ archivo: Archivo; draft: DocumentoPlantillaJSON | null }> {
+        const { data, error } = await client
             .from('tabla_archivo')
             .select(`
                 *,

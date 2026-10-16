@@ -5,7 +5,6 @@ import { feedback } from '../../../utils/feedback';
 import type { Archivo, TipoDocumentoAcademico } from '../../../types/database.types';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
-import { NewFileChoiceModal } from './NewFileChoiceModal';
 import {
     ListFilterIcon,
     PlusIcon,
@@ -17,6 +16,7 @@ import {
     FileTextIcon,
     FileSlidersIcon,
 } from '../../icons/react/Icons';
+import { supabase } from '../../../utils/supabase';
 import {
     Table,
     TableHeader,
@@ -47,7 +47,6 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
     // Modales y acciones
     const [isUploadOpen, setIsUploadOpen] = useState(false);
-    const [isChoiceOpen, setIsChoiceOpen] = useState(false);
     const [settingsFile, setSettingsFile] = useState<Archivo | null>(null);
     const [deletingFile, setDeletingFile] = useState<Archivo | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
@@ -67,6 +66,42 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
     useEffect(() => {
         loadData();
+
+        const handleRefresh = () => {
+            loadData();
+        };
+        window.addEventListener('smarteval:refresh-files', handleRefresh);
+
+        if (!evalId) {
+            return () => {
+                window.removeEventListener('smarteval:refresh-files', handleRefresh);
+            };
+        }
+
+        // Suscripción reactiva en tiempo real a cambios en tabla_archivo para esta evaluación
+        const channel = supabase
+            .channel(`realtime_archivos_${evalId}`)
+            .on(
+                'postgres_changes',
+                {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'tabla_archivo',
+                    filter: `ref_evaluacion=eq.${evalId}`,
+                },
+                (payload) => {
+                    const updated = payload.new as Archivo;
+                    setFiles((prev) =>
+                        prev.map((f) => (f.id === updated.id ? { ...f, ...updated } : f))
+                    );
+                }
+            )
+            .subscribe();
+
+        return () => {
+            window.removeEventListener('smarteval:refresh-files', handleRefresh);
+            supabase.removeChannel(channel);
+        };
     }, [evalId]);
 
     // Función para formatear fechas de disponibilidad
@@ -136,10 +171,16 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         );
     };
 
-    // Apertura segura para previsualización en nueva pestaña mediante el API proxy
-    const handleOpenFile = (file: Archivo) => {
-        const url = FileService.getPreviewUrl(file.id);
-        window.open(url, '_blank');
+
+
+    // Apertura segura para previsualización en nueva pestaña mediante el API proxy exclusivo de gestores
+    const handleOpenFile = async (file: Archivo) => {
+        try {
+            const url = await FileService.getDocentePreviewUrl(file.id);
+            window.open(url, '_blank');
+        } catch (err: any) {
+            feedback.error('Error al abrir archivo', err.message || 'No se pudo generar el enlace de visualización.');
+        }
     };
 
     // Descarga directa del archivo al disco mediante Blob desde el API proxy
@@ -201,7 +242,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 </div>
 
                 <button
-                    onClick={() => setIsChoiceOpen(true)}
+                    onClick={() => setIsUploadOpen(true)}
                     className="btn btn-primary flex items-center justify-center gap-2 self-start sm:self-auto px-5 py-2.5 rounded-xl shadow-xs cursor-pointer"
                 >
                     <PlusIcon size={18} />
@@ -344,19 +385,25 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
                                     {/* Estado */}
                                     <TableCell>
-                                        <span
-                                            className={`font-semibold text-xs ${estado === 'Visible' ? 'text-neutral' : 'text-placeholder'
-                                                }`}
-                                        >
-                                            {estado}
-                                        </span>
+                                        {estado === 'Visible' ? (
+                                            <span className="font-semibold text-xs text-neutral">
+                                                Visible
+                                            </span>
+                                        ) : (
+                                            <span
+                                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs"
+                                                title="Oculto para estudiantes hasta la fecha fijada. Como gestor tienes acceso total a su previsualización y descarga."
+                                            >
+                                                Oculto
+                                            </span>
+                                        )}
                                     </TableCell>
 
                                     {/* Acciones */}
                                     <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                                         <div className="flex items-center justify-end gap-2">
-                                            {/* Botón Editar Plantilla (si origen === 'PLANTILLA') */}
-                                            {file.origen === 'PLANTILLA' && (
+                                            {/* Botón Editar Plantilla (si origen === 'PLANTILLA' o 'IA' o tiene datos_plantilla) */}
+                                            {(file.origen === 'PLANTILLA' || file.origen === 'IA' || !!file.datos_plantilla) && (
                                                 <a
                                                     href={`/docente/curso/${courseId}/evaluacion/${evalId}/plantilla?archivoId=${file.id}`}
                                                     onClick={(e) => e.stopPropagation()}
@@ -409,7 +456,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                         })
                     ) : (
                         <TableEmptyState
-                            colSpan={7}
+                            colSpan={9}
                             icon={<FileTextIcon size={32} className="text-placeholder mb-2" />}
                             title="No hay archivos en esta evaluación"
                             description={
@@ -436,14 +483,6 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             </Table>
 
             {/* Modales */}
-            <NewFileChoiceModal
-                isOpen={isChoiceOpen}
-                courseId={courseId}
-                evalId={evalId}
-                onClose={() => setIsChoiceOpen(false)}
-                onOpenUpload={() => setIsUploadOpen(true)}
-            />
-
             <UploadFileModal
                 evalId={evalId}
                 userId={user?.id || ''}

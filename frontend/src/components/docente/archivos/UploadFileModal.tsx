@@ -328,6 +328,9 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                             )}
                         </div>
 
+                        {/* Contexto IA para enlace */}
+
+
                         {/* Botones */}
                         <div className="flex justify-end items-center gap-3 pt-4 border-t border-border/60">
                             <button

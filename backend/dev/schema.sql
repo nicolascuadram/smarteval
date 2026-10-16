@@ -14,7 +14,7 @@ CREATE TYPE public.estado_evaluacion AS ENUM ('PENDIENTE', 'PROGRAMADA', 'ACTIVA
 CREATE TYPE public.tipo_documento_academico AS ENUM ('DOCUMENTO', 'INSTRUMENTO', 'APOYO');
 
 -- Clasificación del origen del documento
-CREATE TYPE public.origen_documento AS ENUM ('SUBIDO', 'PLANTILLA', 'IA');
+CREATE TYPE public.origen_documento AS ENUM ('SUBIDO', 'PLANTILLA', 'IA', 'MANUAL');
 
 -- Clasificación del tipo de acceso a la evaluación
 CREATE TYPE public.tipo_acceso AS ENUM ('QR_SCAN', 'DIRECT_LINK');
@@ -127,27 +127,27 @@ COMMENT ON TABLE public.tabla_evaluacion IS 'Almacena los repositorios de evalua
 -- =========================================================================
 -- TABLA CONTROL DE ACCESO
 -- =========================================================================
--- Sostiene la lógica de restringir el acceso a material sensible por evaluación
+-- Sostiene la lista blanca de estudiantes autorizados para acceder a un curso
 CREATE TABLE public.tabla_control_acceso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    ref_evaluacion UUID NOT NULL,
-    correo_autorizado VARCHAR(255) NOT NULL, -- Correo del alumno que puede entrar
+    ref_curso UUID NOT NULL,
+    correo_autorizado VARCHAR(255) NOT NULL, -- Correo del alumno que puede entrar (registrado o pendiente)
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
-    CONSTRAINT fk_permiso_evaluacion
-        FOREIGN KEY (ref_evaluacion) 
-        REFERENCES public.tabla_evaluacion(id) 
+    CONSTRAINT fk_control_acceso_curso
+        FOREIGN KEY (ref_curso) 
+        REFERENCES public.tabla_curso(id) 
         ON DELETE CASCADE,
 
     -- Restricción de seguridad para forzar correos institucionales a nivel de base de datos
     CONSTRAINT chk_correo_autorizado CHECK (correo_autorizado LIKE '%@%'),
 
-    -- Evita duplicar el mismo correo en la lista blanca de una misma evaluación
-    CONSTRAINT uq_evaluacion_correo UNIQUE (ref_evaluacion, correo_autorizado)
+    -- Evita duplicar el mismo correo en la lista blanca de un mismo curso
+    CONSTRAINT uq_curso_correo UNIQUE (ref_curso, correo_autorizado)
 );
 
-COMMENT ON TABLE public.tabla_control_acceso IS 'Lista blanca de correos institucionales autorizados para visualizar un repositorio de evaluación restringido.';
+COMMENT ON TABLE public.tabla_control_acceso IS 'Lista blanca de correos institucionales autorizados para visualizar un curso restringido y sus evaluaciones.';
 
 -- =========================================================================
 -- TABLA ARCHIVO
@@ -305,6 +305,7 @@ CREATE TABLE public.tabla_vector (
     content TEXT NOT NULL, -- El fragmento de texto plano (chunk)
     embedding VECTOR(1536), -- Vector de 1536 dimensiones (openai/text-embedding-3-small)
     metadata JSONB DEFAULT '{}'::jsonb NOT NULL, -- Metadatos del chunk (páginas, ref_curso, etc.)
+    tsv TSVECTOR GENERATED ALWAYS AS (to_tsvector('spanish', content)) STORED, -- Búsqueda léxica / híbrida
 
     CONSTRAINT fk_vector_archivo
         FOREIGN KEY (ref_archivo) 
@@ -344,6 +345,10 @@ CREATE INDEX idx_cursos_ref_docente ON public.tabla_curso(ref_docente);
 CREATE INDEX idx_gestores_ref_curso ON public.tabla_gestor_curso(ref_curso);
 CREATE INDEX idx_gestores_ref_usuario ON public.tabla_gestor_curso(ref_usuario);
 
+-- Acelera la búsqueda de listas blancas de acceso a cursos
+CREATE INDEX idx_control_acceso_curso ON public.tabla_control_acceso(ref_curso);
+CREATE INDEX idx_control_acceso_correo ON public.tabla_control_acceso(correo_autorizado);
+
 -- Acelera los filtros de seguridad y tiempo ejecutados por el FileAccessService
 CREATE INDEX idx_archivos_evaluacion_fecha ON public.tabla_archivo(ref_evaluacion, fecha_disponibilidad);
 
@@ -364,6 +369,11 @@ CREATE INDEX idx_suscripciones_evaluacion ON public.tabla_suscripcion(ref_evalua
 CREATE INDEX idx_contexto_embeddings_hnsw 
 ON public.tabla_vector 
 USING hnsw (embedding vector_cosine_ops);
+
+-- Índice GIN para acelerar búsquedas Full Text Search en español
+CREATE INDEX idx_tabla_vector_tsv 
+ON public.tabla_vector 
+USING gin(tsv);
 
 -- Mantenemos el índice cronológico para que el administrador vea siempre lo más reciente al entrar a /admin/logs
 CREATE INDEX idx_registros_created_at ON public.tabla_registro(created_at DESC);
@@ -467,3 +477,205 @@ BEGIN
   LIMIT match_count;
 END;
 $$;
+
+-- Búsqueda Híbrida: Combina similitud vectorial (Dense) y Full-Text Search (Sparse) con RRF
+CREATE OR REPLACE FUNCTION public.match_documents_hybrid (
+    query_text TEXT,
+    query_embedding VECTOR,
+    match_count INT DEFAULT 10,
+    filter JSONB DEFAULT '{}'::jsonb,
+    rrf_k INT DEFAULT 60
+)
+RETURNS TABLE (
+    id UUID,
+    content TEXT,
+    metadata JSONB,
+    similarity FLOAT
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    WITH dense_search AS (
+        SELECT
+            tv.id,
+            ROW_NUMBER() OVER (ORDER BY tv.embedding <=> query_embedding) AS rank,
+            (1 - (tv.embedding <=> query_embedding)) AS vector_similarity
+        FROM public.tabla_vector tv
+        WHERE tv.metadata @> filter
+          AND tv.embedding IS NOT NULL
+        ORDER BY tv.embedding <=> query_embedding
+        LIMIT GREATEST(match_count * 2, 20)
+    ),
+    sparse_search AS (
+        SELECT
+            tv.id,
+            ROW_NUMBER() OVER (ORDER BY ts_rank_cd(tv.tsv, plainto_tsquery('spanish', query_text)) DESC) AS rank
+        FROM public.tabla_vector tv
+        WHERE tv.metadata @> filter
+          AND query_text IS NOT NULL 
+          AND TRIM(query_text) <> ''
+          AND tv.tsv @@ plainto_tsquery('spanish', query_text)
+        ORDER BY ts_rank_cd(tv.tsv, plainto_tsquery('spanish', query_text)) DESC
+        LIMIT GREATEST(match_count * 2, 20)
+    ),
+    combined AS (
+        SELECT
+            COALESCE(d.id, s.id) AS id,
+            -- Reciprocal Rank Fusion (RRF): Ponderación 60% Dense + 40% Sparse
+            (COALESCE(0.6 / (rrf_k + d.rank), 0.0) + COALESCE(0.4 / (rrf_k + s.rank), 0.0))::FLOAT AS rrf_score
+        FROM dense_search d
+        FULL OUTER JOIN sparse_search s ON d.id = s.id
+    )
+    SELECT
+        tv.id,
+        tv.content,
+        tv.metadata,
+        c.rrf_score AS similarity
+    FROM combined c
+    JOIN public.tabla_vector tv ON tv.id = c.id
+    ORDER BY c.rrf_score DESC
+    LIMIT match_count;
+END;
+$$;
+
+-- =========================================================================
+-- CONFIGURACIÓN GLOBAL DE IA (SINGLETON ADMINISTRATIVO)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.tabla_configuracion_ia (
+    id INT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    openrouter_api_key TEXT,
+    modelo_embedding VARCHAR(100) DEFAULT 'openai/text-embedding-3-small' NOT NULL,
+    dimension_embedding INT DEFAULT 1536 NOT NULL,
+    modelo_vlm VARCHAR(100) DEFAULT 'google/gemini-2.5-flash' NOT NULL,
+    modelo_llm_defecto VARCHAR(100) DEFAULT 'google/gemini-2.5-flash' NOT NULL,
+    modelos_llm_disponibles JSONB DEFAULT '[
+        {"id": "google/gemini-2.5-flash", "nombre": "Gemini 2.5 Flash", "es_defecto": true, "es_gratuito": false, "descripcion": "Rápido y excelente precisión para rúbricas"},
+        {"id": "deepseek/deepseek-v4-flash:free", "nombre": "DeepSeek V4 Flash (Free)", "es_defecto": false, "es_gratuito": true, "descripcion": "Gratuito, veloz y excelente razonamiento"},
+        {"id": "google/gemma-4-31b:free", "nombre": "Gemma 4 31B (Free)", "es_defecto": false, "es_gratuito": true, "descripcion": "Gratuito, sobresaliente en seguimiento de instrucciones"},
+        {"id": "qwen/qwen3.8-27b:free", "nombre": "Qwen 3.8 27B (Free)", "es_defecto": false, "es_gratuito": true, "descripcion": "Gratuito, gran solidez en esquemas estructurados"}
+    ]'::jsonb NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_by UUID REFERENCES public.tabla_usuario(id)
+);
+
+COMMENT ON TABLE public.tabla_configuracion_ia IS 'Configuración global de Inteligencia Artificial del sistema (patrón Singleton id=1).';
+
+INSERT INTO public.tabla_configuracion_ia (id) VALUES (1)
+ON CONFLICT (id) DO NOTHING;
+
+-- Función para cambiar dimensión de embeddings dinámicamente
+CREATE OR REPLACE FUNCTION public.cambiar_dimension_embeddings(nueva_dimension INT)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+    TRUNCATE TABLE public.tabla_vector;
+    EXECUTE format('ALTER TABLE public.tabla_vector ALTER COLUMN embedding TYPE VECTOR(%s);', nueva_dimension);
+    EXECUTE format('
+        CREATE OR REPLACE FUNCTION public.match_documents (
+            query_embedding VECTOR(%s),
+            match_count INT DEFAULT 10,
+            filter JSONB DEFAULT ''{}''::jsonb
+        )
+        RETURNS TABLE (
+            id UUID,
+            content TEXT,
+            metadata JSONB,
+            similarity FLOAT
+        )
+        LANGUAGE plpgsql
+        AS $func$
+        BEGIN
+            RETURN QUERY
+            SELECT
+                tabla_vector.id,
+                tabla_vector.content,
+                tabla_vector.metadata,
+                1 - (tabla_vector.embedding <=> query_embedding) AS similarity
+            FROM public.tabla_vector
+            WHERE tabla_vector.metadata @> filter
+            ORDER BY tabla_vector.embedding <=> query_embedding
+            LIMIT match_count;
+        END;
+        $func$;
+    ', nueva_dimension);
+
+    UPDATE public.tabla_configuracion_ia
+    SET dimension_embedding = nueva_dimension, updated_at = NOW()
+    WHERE id = 1;
+
+    UPDATE public.tabla_archivo
+    SET estado_indexacion = 'NOT_INDEXED'
+    WHERE id IS NOT NULL;
+END;
+$$;
+
+-- =========================================================================
+-- FUNCIONES AUXILIARES: CONTROL DE ACCESO A CURSOS
+-- =========================================================================
+-- Verifica si un curso no posee restricciones (es público)
+CREATE OR REPLACE FUNCTION public.fn_es_curso_publico(p_curso_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT NOT EXISTS (
+        SELECT 1 
+        FROM public.tabla_control_acceso 
+        WHERE ref_curso = p_curso_id
+    );
+$$;
+
+-- Determina si un estudiante específico puede acceder a un curso
+CREATE OR REPLACE FUNCTION public.fn_puede_estudiante_acceder_curso(p_curso_id UUID, p_correo TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    -- Si el curso es público (no tiene lista blanca), se permite el acceso
+    IF NOT EXISTS (SELECT 1 FROM public.tabla_control_acceso WHERE ref_curso = p_curso_id) THEN
+        RETURN TRUE;
+    END IF;
+
+    -- Si el curso es restringido, se requiere un correo válido
+    IF p_correo IS NULL OR TRIM(p_correo) = '' THEN
+        RETURN FALSE;
+    END IF;
+
+    -- Verificar coincidencia insensible a mayúsculas/minúsculas
+    RETURN EXISTS (
+        SELECT 1 
+        FROM public.tabla_control_acceso 
+        WHERE ref_curso = p_curso_id 
+          AND LOWER(TRIM(correo_autorizado)) = LOWER(TRIM(p_correo))
+    );
+END;
+$$;
+
+-- Determina si un estudiante específico puede acceder a una evaluación dada
+CREATE OR REPLACE FUNCTION public.fn_puede_estudiante_acceder_evaluacion(p_eval_id UUID, p_correo TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_curso_id UUID;
+BEGIN
+    SELECT ref_curso INTO v_curso_id
+    FROM public.tabla_evaluacion
+    WHERE id = p_eval_id;
+
+    IF v_curso_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    RETURN public.fn_puede_estudiante_acceder_curso(v_curso_id, p_correo);
+END;
+$$;
+

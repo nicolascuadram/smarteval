@@ -16,6 +16,9 @@ const getSupabaseUrl = () => {
   // En cliente navegador:
   // Si estamos en un túnel de Cloudflare o dominio externo, usar el mismo origen
   if (typeof window !== "undefined") {
+    if (window.location.port === "4321") {
+      return `http://${window.location.hostname}:8000`;
+    }
     if (!window.location.hostname.includes("localhost") && !window.location.hostname.includes("127.0.0.1")) {
       return window.location.origin;
     }
@@ -24,7 +27,7 @@ const getSupabaseUrl = () => {
   if (publicUrl && !publicUrl.includes("kong:8000")) {
     return publicUrl;
   }
-  return typeof window !== "undefined" ? window.location.origin : "http://localhost:8000";
+  return typeof window !== "undefined" ? (window.location.port === "4321" ? `http://${window.location.hostname}:8000` : window.location.origin) : "http://localhost:8000";
 };
 
 const supabaseUrl = getSupabaseUrl();
@@ -50,4 +53,28 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     autoRefreshToken: !isServer,
     detectSessionInUrl: !isServer,
   },
-});
+});
+
+/**
+ * Retorna un cliente de Supabase con permisos de administración (service_role)
+ * exclusivo para ejecución segura en endpoints de servidor (SSR / Node.js).
+ */
+export const getAdminClient = () => {
+  if (!isServer) {
+    throw new Error("getAdminClient solo puede ejecutarse en el entorno del servidor.");
+  }
+  const key =
+    process.env.SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_KEY ||
+    import.meta.env.SERVICE_ROLE_KEY ||
+    import.meta.env.SUPABASE_SERVICE_ROLE_KEY ||
+    supabaseKey;
+
+  return createClient(supabaseUrl, key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+};

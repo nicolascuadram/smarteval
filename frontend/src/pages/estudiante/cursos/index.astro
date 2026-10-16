@@ -1,0 +1,13 @@
+---
+import EstudianteLayout from "../../../layouts/EstudianteLayout.astro";
+import { StudentCoursesView } from "../../../components/estudiante/cursos/StudentCoursesView";
+---
+
+<EstudianteLayout
+    title="Mis Cursos"
+    headerTitle="Mis Cursos"
+    showBack={true}
+    backUrl="/estudiante"
+>
+    <StudentCoursesView client:load />
+</EstudianteLayout>

@@ -1,0 +1,78 @@
+---
+import Layout from "./Layout.astro";
+import { AuthGuard } from "../components/auth/AuthGuard";
+import { StudentTopBar } from "../components/estudiante/layout/StudentTopBar";
+import { StudentBottomNav } from "../components/estudiante/layout/StudentBottomNav";
+
+interface Props {
+    title: string;
+    headerTitle?: string;
+    showBack?: boolean;
+    backUrl?: string;
+    requireAuth?: boolean;
+}
+
+const {
+    title,
+    headerTitle,
+    showBack = false,
+    backUrl = "/estudiante",
+    requireAuth = true,
+} = Astro.props;
+
+const currentPath = Astro.url.pathname;
+const isEscaner = currentPath.startsWith('/escaner');
+const mainPadding = isEscaner
+    ? "py-2 sm:py-3 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-4 flex flex-col justify-center items-center"
+    : "py-6 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:pb-12";
+---
+
+<Layout title={`${title} | SmartEval`}>
+    {requireAuth ? (
+        <AuthGuard client:load allowedRoles={["ESTUDIANTE"]}>
+            <div class="min-h-screen flex flex-col bg-background text-body font-sans antialiased selection:bg-secondary selection:text-primary">
+                {/* Barra superior con navegación y perfil */}
+                <StudentTopBar
+                    client:load
+                    title={headerTitle || title}
+                    showBack={showBack}
+                    backUrl={backUrl}
+                    currentPath={currentPath}
+                />
+
+                {/* Contenedor principal de vistas del estudiante */}
+                <main class={`flex-1 w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 px-4 sm:px-6 lg:px-12 ${mainPadding}`}>
+                    <slot />
+                </main>
+
+                {/* Barra inferior ergonómica fija en dispositivos móviles */}
+                <StudentBottomNav
+                    client:load
+                    currentPath={currentPath}
+                />
+            </div>
+        </AuthGuard>
+    ) : (
+        <div class="min-h-screen flex flex-col bg-background text-body font-sans antialiased selection:bg-secondary selection:text-primary">
+            {/* Barra superior con navegación y perfil */}
+            <StudentTopBar
+                client:load
+                title={headerTitle || title}
+                showBack={showBack}
+                backUrl={backUrl}
+                currentPath={currentPath}
+            />
+
+            {/* Contenedor principal de vistas del estudiante */}
+            <main class={`flex-1 w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 px-4 sm:px-6 lg:px-12 ${mainPadding}`}>
+                <slot />
+            </main>
+
+            {/* Barra inferior ergonómica fija en dispositivos móviles */}
+            <StudentBottomNav
+                client:load
+                currentPath={currentPath}
+            />
+        </div>
+    )}
+</Layout>
