@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.33.0",
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "docker compose up -d && docker compose stop frontend && pnpm --dir frontend dev",
@@ -23,10 +22,5 @@
     "logs:frontend": "docker compose logs -f frontend",
     "logs:proxy": "docker compose logs -f proxy",
     "logs:tunnel": "docker compose logs -f tunnel"
-  },
-  "pnpm": {
-    "overrides": {
-      "@vite-pwa/astro>astro": "^6.4.7"
-    }
   }
 }
