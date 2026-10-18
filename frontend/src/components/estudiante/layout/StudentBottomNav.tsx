@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
 import { NotificationService } from '../../../services/NotificationService';
+import { NotificationRealtimeClient } from '../../../services/NotificationRealtimeClient';
 import {
     HouseIcon,
     BookOpenIcon,
@@ -26,7 +27,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
         }
     }, [propPath]);
 
-    // Consultar notificaciones no leídas periódicamente y tras eventos
+    // Consultar notificaciones no leídas de forma reactiva en tiempo real
     useEffect(() => {
         if (!user?.id) return;
 
@@ -40,8 +41,16 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
             }
         };
 
+        // Carga inicial
         fetchUnread();
-        const interval = setInterval(fetchUnread, 30000);
+
+        // Suscripción reactiva WebSocket en tiempo real
+        const unsubscribe = NotificationRealtimeClient.subscribe({
+            userId: user.id,
+            onInsert: () => fetchUnread(),
+            onUpdate: () => fetchUnread(),
+            onDelete: () => fetchUnread(),
+        });
 
         const handleNotifUpdate = () => {
             fetchUnread();
@@ -50,7 +59,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
 
         return () => {
             isMounted = false;
-            clearInterval(interval);
+            unsubscribe();
             window.removeEventListener('notifications-updated', handleNotifUpdate);
         };
     }, [user?.id]);

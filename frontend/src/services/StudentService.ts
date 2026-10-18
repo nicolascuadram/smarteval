@@ -37,6 +37,24 @@ export class StudentService {
             if (error) {
                 console.warn('[StudentService] No se pudo registrar acceso:', error.message);
             }
+
+            // Si es un estudiante registrado, auto-suscribir de forma silenciosa para recibir alertas
+            if (userId) {
+                supabase
+                    .from('tabla_suscripcion')
+                    .upsert(
+                        { ref_usuario: userId, ref_evaluacion: evalId },
+                        { onConflict: 'ref_usuario,ref_evaluacion', ignoreDuplicates: true }
+                    )
+                    .then(({ error: subError }) => {
+                        if (subError && subError.code !== '23505') {
+                            console.warn('[StudentService] No se pudo auto-suscribir:', subError.message);
+                        }
+                    })
+                    .catch((err) => {
+                        console.warn('[StudentService] Error inesperado en auto-suscripción:', err);
+                    });
+            }
         } catch (e) {
             console.warn('[StudentService] Error inesperado registrando acceso:', e);
         }

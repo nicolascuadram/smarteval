@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NotificationService } from '../../../services/NotificationService';
 import { useAuth } from '../../../hooks/useAuth';
+import { NotificationRealtimeClient } from '../../../services/NotificationRealtimeClient';
 import type { Notificacion } from '../../../types/database.types';
 import {
     BellIcon,
@@ -64,6 +65,19 @@ export const StudentNotificationsView: React.FC = () => {
         }
 
         fetchNotifications();
+
+        const unsubscribe = NotificationRealtimeClient.subscribe({
+            userId: user.id,
+            onInsert: (newNotif) => {
+                setNotifications((prev) => [newNotif, ...prev.filter((n) => n.id !== newNotif.id)]);
+            },
+            onUpdate: () => fetchNotifications(),
+            onDelete: () => fetchNotifications(),
+        });
+
+        return () => {
+            unsubscribe();
+        };
     }, [authLoading, user?.id]);
 
     const handleMarkAllAsRead = async () => {
@@ -94,11 +108,17 @@ export const StudentNotificationsView: React.FC = () => {
             window.dispatchEvent(new CustomEvent('notifications-updated'));
         }
 
-        // Navegar a la evaluación asociada
-        const evalRef = notif.evaluacion?.slug_url || notif.ref_evaluacion;
-        if (evalRef) {
-            window.location.href = `/e/${evalRef}`;
-        }
+        // Navegar al destino de la notificación o a la evaluación asociada
+        const destination =
+            (notif.url_destino && notif.url_destino !== '/')
+                ? notif.url_destino
+                : (notif.evaluacion?.slug_url
+                      ? `/e/${notif.evaluacion.slug_url}`
+                      : notif.ref_evaluacion
+                        ? `/e/${notif.ref_evaluacion}`
+                        : '/estudiante');
+
+        window.location.href = destination;
     };
 
     const unreadCount = notifications.filter((n) => !n.leido).length;

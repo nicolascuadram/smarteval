@@ -123,7 +123,12 @@ export interface Acceso {
 export interface Notificacion {
     id: string;
     ref_usuario: string;
-    ref_evaluacion: string;
+    ref_evaluacion?: string | null;
+    ref_curso?: string | null;
+    ref_emisor?: string | null;
+    tipo_evento: string;
+    url_destino: string;
+    metadata?: Record<string, any>;
     titulo: string;
     mensaje: string;
     leido: boolean;
