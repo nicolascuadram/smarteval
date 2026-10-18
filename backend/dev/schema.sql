@@ -226,8 +226,13 @@ COMMENT ON TABLE public.tabla_acceso IS 'Registra cada escaneo o acceso a una ev
 -- =========================================================================
 CREATE TABLE public.tabla_notificacion (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    ref_usuario UUID NOT NULL,       -- El estudiante registrado que recibe la alerta
-    ref_evaluacion UUID NOT NULL,    -- Permite al /visor o repositorio saber de dónde viene
+    ref_usuario UUID NOT NULL,       -- El usuario registrado que recibe la alerta
+    ref_evaluacion UUID,             -- Opcional: evaluación asociada (si aplica)
+    ref_curso UUID,                  -- Opcional: curso asociado (si aplica)
+    ref_emisor UUID,                 -- Opcional: docente o usuario que disparó el evento
+    tipo_evento VARCHAR(50) NOT NULL DEFAULT 'AVISO_DOCENTE',
+    url_destino TEXT NOT NULL DEFAULT '/',
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
     titulo VARCHAR(150) NOT NULL,    -- Ej: '¡Nuevo material disponible!'
     mensaje TEXT NOT NULL,           -- Ej: 'El docente ha liberado el Solucionario del Certamen 1.'
     leido BOOLEAN DEFAULT FALSE NOT NULL,
@@ -243,10 +248,20 @@ CREATE TABLE public.tabla_notificacion (
     CONSTRAINT fk_notificacion_evaluacion
         FOREIGN KEY (ref_evaluacion) 
         REFERENCES public.tabla_evaluacion(id) 
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_notificacion_curso
+        FOREIGN KEY (ref_curso) 
+        REFERENCES public.tabla_curso(id) 
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_notificacion_emisor
+        FOREIGN KEY (ref_emisor) 
+        REFERENCES public.tabla_usuario(id) 
+        ON DELETE SET NULL
 );
 
-COMMENT ON TABLE public.tabla_notificacion IS 'Almacena el historial de alertas generadas para los estudiantes registrados en el sistema.';
+COMMENT ON TABLE public.tabla_notificacion IS 'Almacena el historial de alertas generadas para los usuarios registrados en el sistema.';
 
 -- Habilitar el motor de réplica Realtime de Supabase específicamente para esta tabla
 ALTER PUBLICATION supabase_realtime ADD TABLE public.tabla_notificacion;
@@ -278,6 +293,23 @@ CREATE TABLE public.tabla_suscripcion (
 );
 
 COMMENT ON TABLE public.tabla_suscripcion IS 'Registra qué estudiantes registrados desean recibir alertas en tiempo real de una evaluación específica.';
+
+-- =========================================================================
+-- TABLA PUSH SUBSCRIPTION
+-- =========================================================================
+CREATE TABLE public.tabla_push_subscription (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    ref_usuario UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT,
+    last_used_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+COMMENT ON TABLE public.tabla_push_subscription IS 'Endpoints criptográficos de Web Push PWA registrados por dispositivo y usuario.';
 
 -- =========================================================================
 -- TABLA REGISTRO
@@ -360,6 +392,12 @@ CREATE INDEX idx_accesos_evaluacion_fecha ON public.tabla_acceso(ref_evaluacion,
 
 -- Acelera la carga de la bandeja de entrada del estudiante
 CREATE INDEX idx_notificaciones_ref_usuario_leido ON public.tabla_notificacion(ref_usuario, leido);
+CREATE INDEX idx_notif_ref_curso ON public.tabla_notificacion(ref_curso);
+CREATE INDEX idx_notif_usuario_no_leidas ON public.tabla_notificacion(ref_usuario) WHERE leido = FALSE;
+CREATE INDEX idx_notif_usuario_cronologico ON public.tabla_notificacion(ref_usuario, created_at DESC);
+
+-- Acelera la búsqueda de suscripciones push por usuario
+CREATE INDEX idx_push_sub_usuario ON public.tabla_push_subscription(ref_usuario);
 
 -- Acelera el proceso de envío masivo de alertas cuando el NotificationService gatilla una actualización
 CREATE INDEX idx_suscripciones_evaluacion ON public.tabla_suscripcion(ref_evaluacion);

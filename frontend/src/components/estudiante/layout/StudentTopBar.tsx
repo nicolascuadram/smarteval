@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
 import { NotificationService } from '../../../services/NotificationService';
+import { NotificationRealtimeClient } from '../../../services/NotificationRealtimeClient';
 import {
     GraduationCapIcon,
     ScanQrCodeIcon,
@@ -48,14 +49,23 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
             }
         };
 
+        // Carga inicial
         fetchUnread();
-        const interval = setInterval(fetchUnread, 30000);
+
+        // Suscripción reactiva WebSocket en tiempo real
+        const unsubscribe = NotificationRealtimeClient.subscribe({
+            userId: user.id,
+            onInsert: () => fetchUnread(),
+            onUpdate: () => fetchUnread(),
+            onDelete: () => fetchUnread(),
+        });
+
         const handleNotifUpdate = () => fetchUnread();
         window.addEventListener('notifications-updated', handleNotifUpdate);
 
         return () => {
             isMounted = false;
-            clearInterval(interval);
+            unsubscribe();
             window.removeEventListener('notifications-updated', handleNotifUpdate);
         };
     }, [user?.id]);
