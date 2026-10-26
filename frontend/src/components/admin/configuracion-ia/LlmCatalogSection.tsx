@@ -114,8 +114,11 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                     <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral/40" />
                     <input
                         type="text"
+                        id="search-llm-models"
+                        name="search"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
+                        aria-label="Buscar modelos de IA"
                         placeholder="Buscar por nombre o ID de modelo (ej: gemma, deepseek, qwen)..."
                         className="w-full pl-9 pr-3 py-2 text-xs bg-background rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition"
                     />

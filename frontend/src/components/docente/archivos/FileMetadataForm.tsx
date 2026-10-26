@@ -1,11 +1,16 @@
 import React from 'react';
-import type { TipoDocumentoAcademico, QrCornerPosition } from '../../../types/database.types';
+import type {
+    TipoDocumentoAcademico,
+    QrCornerPosition,
+    EstadoVisibilidadArchivo,
+} from '../../../types/database.types';
+import { EyeOffIcon, EyeIcon, ClockIcon } from '../../icons/react/Icons';
 
 export interface FileMetadataFormProps {
     tipoDoc: TipoDocumentoAcademico;
     onTipoDocChange: (val: TipoDocumentoAcademico) => void;
-    isScheduled: boolean;
-    onIsScheduledChange: (val: boolean) => void;
+    visibilidad: EstadoVisibilidadArchivo;
+    onVisibilidadChange: (val: EstadoVisibilidadArchivo) => void;
     scheduledDate: string;
     onScheduledDateChange: (val: string) => void;
     isPdf?: boolean;
@@ -26,8 +31,8 @@ const QR_POSITIONS: Array<{ id: QrCornerPosition; label: string }> = [
 export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
     tipoDoc,
     onTipoDocChange,
-    isScheduled,
-    onIsScheduledChange,
+    visibilidad,
+    onVisibilidadChange,
     scheduledDate,
     onScheduledDateChange,
     isPdf = false,
@@ -58,33 +63,82 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                 </select>
             </div>
 
-            {/* Control de Disponibilidad Temporal */}
-            <div className="flex flex-col gap-2 pt-4 border-t border-border/60">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-heading">
-                    <input
-                        type="checkbox"
-                        checked={isScheduled}
-                        onChange={(e) => onIsScheduledChange(e.target.checked)}
-                        className="rounded border-border text-primary focus:ring-primary w-4 h-4 cursor-pointer"
-                        disabled={disabled}
-                    />
-                    <span>Configurar Disponibilidad</span>
+            {/* Control de Visibilidad para Estudiantes */}
+            <div className="flex flex-col gap-2.5 pt-4 border-t border-border/60">
+                <label className="text-sm font-semibold text-heading">
+                    Visibilidad para Estudiantes
                 </label>
 
-                {isScheduled && (
-                    <input
-                        type="datetime-local"
-                        value={scheduledDate}
-                        onChange={(e) => onScheduledDateChange(e.target.value)}
-                        className="bg-white border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                        required={isScheduled}
+                <div className="grid grid-cols-3 gap-1.5 p-1 bg-tertiary/80 border border-border rounded-xl">
+                    <button
+                        type="button"
                         disabled={disabled}
-                    />
-                )}
-                {!isScheduled && (
-                    <span className="text-[11px] text-placeholder">
-                        El archivo será inmediatamente visible para los estudiantes.
+                        onClick={() => onVisibilidadChange('OCULTO')}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                            visibilidad === 'OCULTO'
+                                ? 'bg-white text-slate-800 shadow-2xs border border-slate-200 font-bold'
+                                : 'text-neutral hover:text-heading border border-transparent'
+                        }`}
+                    >
+                        <EyeOffIcon size={14} />
+                        <span>Oculto</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => onVisibilidadChange('VISIBLE')}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                            visibilidad === 'VISIBLE'
+                                ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200 font-bold'
+                                : 'text-neutral hover:text-heading border border-transparent'
+                        }`}
+                    >
+                        <EyeIcon size={14} />
+                        <span>Visible</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => onVisibilidadChange('PROGRAMADO')}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                            visibilidad === 'PROGRAMADO'
+                                ? 'bg-amber-50 text-amber-700 shadow-2xs border border-amber-200 font-bold'
+                                : 'text-neutral hover:text-heading border border-transparent'
+                        }`}
+                    >
+                        <ClockIcon size={14} />
+                        <span>Programado</span>
+                    </button>
+                </div>
+
+                {visibilidad === 'OCULTO' && (
+                    <span className="text-[11px] text-placeholder leading-relaxed">
+                        El archivo permanecerá privado y oculto para los estudiantes hasta que decidas publicarlo.
                     </span>
+                )}
+
+                {visibilidad === 'VISIBLE' && (
+                    <span className="text-[11px] text-emerald-700 leading-relaxed font-medium">
+                        El archivo estará disponible de inmediato para los estudiantes y se enviará una notificación.
+                    </span>
+                )}
+
+                {visibilidad === 'PROGRAMADO' && (
+                    <div className="flex flex-col gap-2 animate-in fade-in duration-100">
+                        <input
+                            type="datetime-local"
+                            value={scheduledDate}
+                            onChange={(e) => onScheduledDateChange(e.target.value)}
+                            className="bg-white border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            required
+                            disabled={disabled}
+                        />
+                        <span className="text-[11px] text-placeholder leading-relaxed">
+                            El archivo permanecerá oculto y se revelará automáticamente en la fecha y hora indicadas.
+                        </span>
+                    </div>
                 )}
             </div>
 

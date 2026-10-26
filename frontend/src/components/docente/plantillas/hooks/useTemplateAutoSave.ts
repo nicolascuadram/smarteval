@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import type { DocumentoPlantillaJSON } from '../../../../types/template.types';
-import type { TipoDocumentoAcademico, QrCornerPosition } from '../../../../types/database.types';
+import type {
+    TipoDocumentoAcademico,
+    QrCornerPosition,
+    EstadoVisibilidadArchivo,
+} from '../../../../types/database.types';
 import { TemplateService } from '../../../../services/TemplateService';
 import { loadUserProfile } from '../../../../stores/authStore';
 import { feedback } from '../../../../utils/feedback';
@@ -25,6 +29,7 @@ interface UseTemplateAutoSaveProps {
     tipoDoc: TipoDocumentoAcademico;
     injectQr: boolean;
     qrPosition: QrCornerPosition;
+    estadoVisibilidad: EstadoVisibilidadArchivo;
 }
 
 export const useTemplateAutoSave = ({
@@ -40,6 +45,7 @@ export const useTemplateAutoSave = ({
     tipoDoc,
     injectQr,
     qrPosition,
+    estadoVisibilidad,
 }: UseTemplateAutoSaveProps) => {
     const [currentArchivoId, setCurrentArchivoId] = useState<string | undefined>(archivoId);
     const [saving, setSaving] = useState(false);
@@ -50,6 +56,9 @@ export const useTemplateAutoSave = ({
     const [lastSavedSnapshot, setLastSavedSnapshot] = useState<string>(() =>
         computeSnapshot(initialData.titulo_documento || 'Documento de Evaluación', initialData)
     );
+    const [lastSavedVisibilidad, setLastSavedVisibilidad] = useState<EstadoVisibilidadArchivo>(
+        estadoVisibilidad
+    );
 
     // Bandera para permitir la navegación programática sin interceptar
     const isNavigatingAwayRef = useRef<boolean>(false);
@@ -57,8 +66,8 @@ export const useTemplateAutoSave = ({
     // Detección en tiempo real de cambios no guardados
     const isDirty = useMemo(() => {
         const currentSnapshot = computeSnapshot(titulo, documento);
-        return currentSnapshot !== lastSavedSnapshot;
-    }, [titulo, documento, lastSavedSnapshot]);
+        return currentSnapshot !== lastSavedSnapshot || estadoVisibilidad !== lastSavedVisibilidad;
+    }, [titulo, documento, lastSavedSnapshot, estadoVisibilidad, lastSavedVisibilidad]);
 
     // Modal de confirmación al salir
     const [showUnsavedModal, setShowUnsavedModal] = useState(false);
@@ -188,7 +197,7 @@ export const useTemplateAutoSave = ({
     }, [isDirty, isInitialSaving, courseId, evalId]);
 
     // Ejecutar guardado en Supabase (retorna el archivo guardado)
-    const performSave = async () => {
+    const performSave = async (overrideVisibilidad?: EstadoVisibilidadArchivo) => {
         const profile = await loadUserProfile();
         if (!profile) {
             throw new Error('Debes iniciar sesión para guardar el documento.');
@@ -199,6 +208,7 @@ export const useTemplateAutoSave = ({
             ...documento,
             titulo_documento: trimmedTitle,
         };
+        const targetVisibilidad: EstadoVisibilidadArchivo = overrideVisibilidad ?? estadoVisibilidad;
 
         const savedFile = await TemplateService.saveTemplateDocument({
             archivoId: currentArchivoId,
@@ -210,6 +220,7 @@ export const useTemplateAutoSave = ({
             injectQr,
             qrPosition,
             evalUrl,
+            estado_visibilidad: targetVisibilidad,
         });
 
         // Cancelar auto-backup pendiente para que no reescriba en LocalStorage
@@ -230,6 +241,7 @@ export const useTemplateAutoSave = ({
         // Actualizar snapshot de guardado -> isDirty pasa inmediatamente a false
         const newSnapshot = computeSnapshot(trimmedTitle, docToSave);
         setLastSavedSnapshot(newSnapshot);
+        setLastSavedVisibilidad(savedFile?.estado_visibilidad || targetVisibilidad);
 
         // Si era un archivo nuevo recién creado, actualizar ID y query param sin recargar
         if (savedFile?.id && savedFile.id !== currentArchivoId) {
@@ -252,11 +264,11 @@ export const useTemplateAutoSave = ({
         const executeInitialSave = async () => {
             try {
                 setIsInitialSaving(true);
-                const saved = await performSave();
+                const saved = await performSave('OCULTO');
                 if (saved?.id) {
                     feedback.success(
-                        'Documento creado',
-                        `"${saved.nombre?.replace(/\.pdf$/i, '') || titulo}" se ha guardado en la evaluación.`
+                        'Documento inicializado (Oculto)',
+                        `"${saved.nombre?.replace(/\.pdf$/i, '') || titulo}" se guardó en estado Oculto. Permanecerá privado mientras lo editas.`
                     );
                 }
             } catch (err: any) {
@@ -277,11 +289,18 @@ export const useTemplateAutoSave = ({
     const handleSaveDocument = async () => {
         try {
             setSaving(true);
-            await performSave();
+            const saved = await performSave();
+            const effectiveVis = saved?.estado_visibilidad || estadoVisibilidad;
+            const visLabel =
+                effectiveVis === 'OCULTO'
+                    ? 'Oculto (privado)'
+                    : effectiveVis === 'PROGRAMADO'
+                    ? 'Programado'
+                    : 'Visible para estudiantes';
 
             feedback.success(
                 currentArchivoId ? 'Plantilla actualizada' : 'Documento guardado con éxito',
-                `"${titulo}" se ha compilado y guardado correctamente en la evaluación.`
+                `"${titulo}" se ha compilado y guardado como ${visLabel}.`
             );
         } catch (error: any) {
             console.error('Error al guardar documento de plantilla:', error);

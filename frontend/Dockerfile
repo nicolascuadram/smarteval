@@ -1,4 +1,5 @@
 FROM node:22-alpine AS base
+ENV NODE_OPTIONS="--dns-result-order=ipv4first"
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack prepare pnpm@10.33.0 --activate

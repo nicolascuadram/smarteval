@@ -90,6 +90,7 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
     }
 
     const { curso, isAyudante, evaluaciones } = detail;
+    const visibleEvaluaciones = evaluaciones.filter((ev) => ev.estado === 'VISIBLE');
     const docente = curso.docente;
 
     return (
@@ -191,21 +192,19 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
                     <h2 className="text-base font-bold text-heading tracking-tight flex items-center gap-2">
                         <span>Evaluaciones de la Asignatura</span>
                         <span className="text-xs font-semibold text-neutral px-2 py-0.5 bg-tertiary rounded-full">
-                            {evaluaciones.length}
+                            {visibleEvaluaciones.length}
                         </span>
                     </h2>
                 </div>
 
-                {evaluaciones.length === 0 ? (
+                {visibleEvaluaciones.length === 0 ? (
                     <div className="bg-white border border-border rounded-2xl p-6 text-center text-xs text-neutral flex flex-col items-center gap-2">
                         <FileTextIcon size={24} className="text-placeholder" />
                         <span>Este curso aún no tiene evaluaciones publicadas.</span>
                     </div>
                 ) : (
                     <div className="flex flex-col gap-2.5">
-                        {evaluaciones.map((ev) => {
-                            const isActiva = ev.estado === 'ACTIVA';
-                            const isProgramada = ev.estado === 'PROGRAMADA';
+                        {visibleEvaluaciones.map((ev) => {
                             const targetUrl = `/e/${ev.slug_url || ev.id}`;
 
                             return (
@@ -219,21 +218,10 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
                                                 {ev.tipo || 'EVALUACIÓN'}
                                             </span>
 
-                                            {isActiva ? (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                    <CircleCheckIcon size={11} className="stroke-[2.5]" />
-                                                    Activa
-                                                </span>
-                                            ) : isProgramada ? (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                                    <AlertCircleIcon size={11} className="stroke-[2.5]" />
-                                                    Programada
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
-                                                    Finalizada
-                                                </span>
-                                            )}
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                <CircleCheckIcon size={11} className="stroke-[2.5]" />
+                                                Disponible
+                                            </span>
                                         </div>
 
                                         <h3 className="text-sm sm:text-base font-bold text-heading group-hover:text-primary transition-colors truncate">

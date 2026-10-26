@@ -107,6 +107,7 @@ export class StudentService {
             for (const row of data) {
                 const evalData = row.evaluacion as any;
                 if (!evalData || !evalData.id) continue;
+                if (evalData.estado === 'OCULTO') continue;
 
                 if (!seenEvals.has(evalData.id)) {
                     seenEvals.add(evalData.id);
@@ -345,7 +346,7 @@ export class StudentService {
                 return null;
             }
 
-            // 4. Obtener evaluaciones del curso
+            // 4. Obtener evaluaciones visibles del curso
             const { data: evalsData } = await supabase
                 .from('tabla_evaluacion')
                 .select(`
@@ -353,6 +354,7 @@ export class StudentService {
                     archivos:tabla_archivo!fk_archivo_evaluacion(count)
                 `)
                 .eq('ref_curso', courseId)
+                .eq('estado', 'VISIBLE')
                 .order('created_at', { ascending: false });
 
             const cleanEvals = (evalsData || []).map((ev: any) => {

@@ -204,8 +204,130 @@ export const GET: APIRoute = async ({ params, request }) => {
         }
     }
 
-    // 3. Validación de disponibilidad programada
-    if (archivo.fecha_disponibilidad) {
+    // 2.5 Validación de visibilidad de la evaluación contenedora
+    if (archivo.evaluacion?.estado === 'OCULTO') {
+        const token = extractToken(request, url);
+        let isGestorOrAdmin = false;
+
+        if (token) {
+            const { data: userData } = await supabase.auth.getUser(token);
+            if (userData?.user) {
+                const userId = userData.user.id;
+                if (archivo.evaluacion.ref_gestor === userId) {
+                    isGestorOrAdmin = true;
+                } else if (courseId) {
+                    const { data: curso } = await adminClient
+                        .from('tabla_curso')
+                        .select('ref_docente')
+                        .eq('id', courseId)
+                        .single();
+
+                    if (curso?.ref_docente === userId) {
+                        isGestorOrAdmin = true;
+                    } else {
+                        const { data: gestorMatch } = await adminClient
+                            .from('tabla_gestor_curso')
+                            .select('id')
+                            .eq('ref_curso', courseId)
+                            .eq('ref_usuario', userId)
+                            .maybeSingle();
+
+                        if (gestorMatch) {
+                            isGestorOrAdmin = true;
+                        } else {
+                            const { data: profile } = await adminClient
+                                .from('tabla_usuario')
+                                .select('rol')
+                                .eq('id', userId)
+                                .single();
+                            if (profile?.rol === 'ADMIN') {
+                                isGestorOrAdmin = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!isGestorOrAdmin) {
+            return new Response(
+                `<!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Evaluación no disponible — SmartEval</title>
+                    <style>
+                        body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
+                        .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #E2E8F0; text-align: center; max-width: 30rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
+                        .badge { display: inline-block; background: #F1F5F9; color: #475569; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #E2E8F0; }
+                        h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #0F172A; }
+                        p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.5rem; line-height: 1.5; }
+                        a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
+                    </style>
+                </head>
+                <body>
+                    <div class="card">
+                        <span class="badge">EVALUACIÓN OCULTA</span>
+                        <h1>Evaluación no disponible</h1>
+                        <p>Esta evaluación se encuentra actualmente en preparación o privada. El equipo docente la habilitará próximamente.</p>
+                        <a href="/">Volver al inicio</a>
+                    </div>
+                </body>
+                </html>`,
+                {
+                    status: 403,
+                    headers: {
+                        'Content-Type': 'text/html; charset=utf-8',
+                        'Cache-Control': 'private, no-cache, no-store, must-revalidate',
+                        'Pragma': 'no-cache',
+                        'Expires': '0',
+                    },
+                }
+            );
+        }
+    }
+
+    // 3. Validación de disponibilidad
+    const estadoVisibilidad = archivo.estado_visibilidad || (archivo.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
+
+    if (estadoVisibilidad === 'OCULTO') {
+        return new Response(
+            `<!DOCTYPE html>
+            <html lang="es">
+            <head>
+                <meta charset="UTF-8">
+                <title>Documento no disponible — SmartEval</title>
+                <style>
+                    body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
+                    .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #E2E8F0; text-align: center; max-width: 30rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
+                    .badge { display: inline-block; background: #F1F5F9; color: #475569; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #E2E8F0; }
+                    h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #0F172A; }
+                    p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.5rem; line-height: 1.5; }
+                    a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
+                </style>
+            </head>
+            <body>
+                <div class="card">
+                    <span class="badge">DOCUMENTO OCULTO</span>
+                    <h1>Documento no disponible</h1>
+                    <p>Este documento se encuentra actualmente oculto por el equipo docente de la evaluación.</p>
+                    <a href="/e/${archivo.ref_evaluacion}">Volver a la evaluación</a>
+                </div>
+            </body>
+            </html>`,
+            {
+                status: 403,
+                headers: {
+                    'Content-Type': 'text/html; charset=utf-8',
+                    'Cache-Control': 'private, no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache',
+                    'Expires': '0',
+                },
+            }
+        );
+    }
+
+    if (estadoVisibilidad === 'PROGRAMADO' && archivo.fecha_disponibilidad) {
         const availableTime = new Date(archivo.fecha_disponibilidad).getTime();
         const now = Date.now();
 

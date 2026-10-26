@@ -21,6 +21,7 @@
     "logs": "docker compose logs -f",
     "logs:frontend": "docker compose logs -f frontend",
     "logs:proxy": "docker compose logs -f proxy",
-    "logs:tunnel": "docker compose logs -f tunnel"
+    "logs:tunnel": "docker compose logs -f tunnel",
+    "diagnostico:notificaciones": "node scripts/diagnostico-notificaciones.mjs"
   }
 }

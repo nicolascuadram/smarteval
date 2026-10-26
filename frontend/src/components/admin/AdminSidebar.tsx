@@ -47,6 +47,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             roleBadgeColor="text-red-700 bg-red-100"
             defaultUserName="Administrador"
             defaultUserEmail="admin@smarteval.cl"
+            showNotifications={false}
         />
     );
 };

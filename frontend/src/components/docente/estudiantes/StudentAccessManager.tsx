@@ -236,6 +236,8 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                             </div>
                             <input
                                 type="text"
+                                id="search-students"
+                                name="search"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Buscar por nombre o correo..."

@@ -8,6 +8,8 @@ export interface SearchInputProps {
     maxWidth?: string;
     className?: string;
     autoFocus?: boolean;
+    name?: string;
+    id?: string;
 }
 
 export const SearchInput: React.FC<SearchInputProps> = ({
@@ -17,6 +19,8 @@ export const SearchInput: React.FC<SearchInputProps> = ({
     maxWidth = 'max-w-md',
     className = '',
     autoFocus = false,
+    name = 'search',
+    id,
 }) => {
     return (
         <div className={`relative flex-1 ${maxWidth} ${className}`}>
@@ -26,6 +30,8 @@ export const SearchInput: React.FC<SearchInputProps> = ({
             />
             <input
                 type="text"
+                id={id}
+                name={name}
                 placeholder={placeholder}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}

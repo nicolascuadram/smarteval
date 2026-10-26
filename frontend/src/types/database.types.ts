@@ -9,10 +9,8 @@ export type TipoEvaluacion =
     | 'OTRO';
 
 export type EstadoEvaluacion =
-    | 'PENDIENTE'
-    | 'PROGRAMADA'
-    | 'ACTIVA'
-    | 'FINALIZADA';
+    | 'OCULTO'
+    | 'VISIBLE';
 
 export type TipoDocumentoAcademico =
     | 'DOCUMENTO'

@@ -32,9 +32,24 @@ export class AdminService {
         });
     }
 
-    // Registra un nuevo docente mediante AuthService
+    // Registra un nuevo docente mediante endpoint seguro de servidor (sin alterar la sesión activa del administrador)
     static async createDocente(nombreCompleto: string, correo: string, password: string): Promise<void> {
-        await AuthService.registerDocente(correo, password, nombreCompleto);
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+
+        const response = await fetch('/api/admin/docentes', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({ nombreCompleto, correo, password }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || 'Error al registrar la cuenta del docente.');
+        }
     }
 
     // Actualiza los datos de un docente
@@ -56,15 +71,22 @@ export class AdminService {
         return data as Usuario;
     }
 
-    // Elimina un docente de tabla_usuario
+    // Elimina un docente mediante endpoint seguro de servidor (eliminando credenciales de autenticación y perfil público)
     static async deleteDocente(id: string): Promise<void> {
-        const { error } = await supabase
-            .from('tabla_usuario')
-            .delete()
-            .eq('id', id);
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
 
-        if (error) {
-            throw new Error(error.message);
+        const response = await fetch(`/api/admin/docentes?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || 'Error al eliminar la cuenta del docente.');
         }
     }
 }
