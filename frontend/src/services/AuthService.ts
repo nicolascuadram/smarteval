@@ -140,6 +140,23 @@ export class AuthService {
         return data;
     }
 
+    // Actualizar la contraseña del usuario en sesión activa de recuperación
+    static async updatePassword(newPassword: string) {
+        if (!newPassword || newPassword.length < 6) {
+            throw new Error('La contraseña debe tener al menos 6 caracteres.');
+        }
+
+        const { data, error } = await supabase.auth.updateUser({
+            password: newPassword,
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        return data;
+    }
+
     // Autenticación institucional con Microsoft (Azure AD OAuth)
     static async signInWithMicrosoft() {
         const { data, error } = await supabase.auth.signInWithOAuth({
