@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '../../../services/EvaluationService';
 import { feedback } from '../../../utils/feedback';
 import type { Evaluacion, TipoEvaluacion, EstadoEvaluacion } from '../../../types/database.types';
-import { Trash2Icon } from '../../icons/react/Icons';
+import { Trash2Icon, EyeIcon, EyeOffIcon } from '../../icons/react/Icons';
 import { Modal, ConfirmDialog } from '../../ui';
 
 interface EditEvalModalProps {
@@ -22,7 +22,7 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
 }) => {
     const [titulo, setTitulo] = useState('');
     const [tipo, setTipo] = useState<TipoEvaluacion>('PRUEBA');
-    const [estado, setEstado] = useState<EstadoEvaluacion>('PENDIENTE');
+    const [estado, setEstado] = useState<EstadoEvaluacion>('OCULTO');
     const [slugUrl, setSlugUrl] = useState('');
     const [loading, setLoading] = useState(false);
     const [deleteConfirm, setDeleteConfirm] = useState(false);
@@ -48,6 +48,7 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                 tipo,
                 estado,
                 slug_url: slugUrl,
+                motivo: 'DOCENTE_MANUAL',
             });
 
             feedback.success('Evaluación actualizada', 'Los cambios se guardaron correctamente.');
@@ -132,21 +133,37 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <label htmlFor="edit-eval-estado" className="text-sm font-semibold text-heading">
-                                Estado
+                            <label className="text-sm font-semibold text-heading">
+                                Visibilidad
                             </label>
-                            <select
-                                id="edit-eval-estado"
-                                value={estado}
-                                onChange={(e) => setEstado(e.target.value as EstadoEvaluacion)}
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                                disabled={loading}
-                            >
-                                <option value="PENDIENTE">Pendiente</option>
-                                <option value="PROGRAMADA">Programada</option>
-                                <option value="ACTIVA">Activa</option>
-                                <option value="FINALIZADA">Completada</option>
-                            </select>
+                            <div className="grid grid-cols-2 gap-1.5 p-1 bg-tertiary/80 border border-border rounded-xl">
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    onClick={() => setEstado('OCULTO')}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                                        estado === 'OCULTO'
+                                            ? 'bg-white text-slate-800 shadow-2xs border border-slate-200 font-bold'
+                                            : 'text-neutral hover:text-heading border border-transparent'
+                                    }`}
+                                >
+                                    <EyeOffIcon size={14} />
+                                    <span>Oculto (Privado)</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    onClick={() => setEstado('VISIBLE')}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                                        estado === 'VISIBLE'
+                                            ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200 font-bold'
+                                            : 'text-neutral hover:text-heading border border-transparent'
+                                    }`}
+                                >
+                                    <EyeIcon size={14} />
+                                    <span>Visible (Publicado)</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 

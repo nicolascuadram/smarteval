@@ -69,9 +69,11 @@ export const VlmSection: React.FC<VlmSectionProps> = ({
             </div>
 
             <div className="flex flex-col gap-2 pt-1">
-                <label className="text-xs font-semibold text-headline">ID del Modelo VLM en OpenRouter:</label>
+                <label htmlFor="vlm-model" className="text-xs font-semibold text-headline">ID del Modelo VLM en OpenRouter:</label>
                 <input
                     type="text"
+                    id="vlm-model"
+                    name="vlmModel"
                     value={currentVlmModel}
                     onChange={(e) => onVlmModelChange(e.target.value)}
                     placeholder="ej: google/gemini-2.5-flash"

@@ -239,7 +239,7 @@ export const StudentNotificationsView: React.FC = () => {
             ) : (
                 <div className="flex flex-col gap-2.5">
                     {displayedNotifications.map((notif) => {
-                        const curso = (notif.evaluacion as any)?.curso;
+                        const curso = (notif.evaluacion as any)?.curso || (notif as any)?.curso;
                         const isUnread = !notif.leido;
 
                         return (
@@ -263,7 +263,9 @@ export const StudentNotificationsView: React.FC = () => {
                                             </span>
                                         )}
                                         <span className="text-xs text-neutral font-medium truncate">
-                                            {notif.evaluacion?.titulo || 'Evaluación'}
+                                            {notif.evaluacion?.titulo ||
+                                                curso?.nombre ||
+                                                (notif.tipo_evento === 'GESTOR_ASIGNADO' ? 'Equipo Docente' : 'Aviso')}
                                         </span>
                                     </div>
 
@@ -284,7 +286,11 @@ export const StudentNotificationsView: React.FC = () => {
 
                                 <div className="flex items-center justify-between pt-2 border-t border-border/40 text-[11px]">
                                     <span className="text-primary font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                                        <span>Ver evaluación</span>
+                                        <span>
+                                            {notif.tipo_evento === 'GESTOR_ASIGNADO'
+                                                ? 'Ir al panel del curso'
+                                                : 'Ver evaluación'}
+                                        </span>
                                         <ArrowRightIcon size={12} />
                                     </span>
 

@@ -1,6 +1,12 @@
+import '../../../utils/bufferPolyfill';
 import React, { useState } from 'react';
 import type { DocumentoPlantillaJSON } from '../../../types/template.types';
-import type { TipoDocumentoAcademico, QrCornerPosition, Archivo } from '../../../types/database.types';
+import type {
+    TipoDocumentoAcademico,
+    QrCornerPosition,
+    Archivo,
+    EstadoVisibilidadArchivo,
+} from '../../../types/database.types';
 
 // Custom Hooks
 import { useTemplateDocument } from './hooks/useTemplateDocument';
@@ -37,7 +43,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
 }) => {
     const [viewMode, setViewMode] = useState<'EDITOR' | 'SPLIT' | 'PREVIEW'>('SPLIT');
 
-    // Opciones de exportación
+    // Opciones de exportación y visibilidad
     const defaultTipoDoc: TipoDocumentoAcademico =
         initialData.tipo_plantilla === 'PRUEBA' ? 'DOCUMENTO' : 'INSTRUMENTO';
     const [tipoDoc] = useState<TipoDocumentoAcademico>(
@@ -45,6 +51,9 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
     );
     const [injectQr] = useState(existingFile?.qr_inyectado || false);
     const [qrPosition] = useState<QrCornerPosition>('TOP_RIGHT');
+    const [estadoVisibilidad, setEstadoVisibilidad] = useState<EstadoVisibilidadArchivo>(
+        existingFile?.estado_visibilidad || 'OCULTO'
+    );
 
     // 1. Gestión del documento y operaciones sobre bloques
     const {
@@ -87,6 +96,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         tipoDoc,
         injectQr,
         qrPosition,
+        estadoVisibilidad,
     });
 
     // 3. Previsualización PDF en memoria con debounce y descarga local
@@ -107,6 +117,8 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                 isDirty={isDirty}
                 isInitialSaving={isInitialSaving}
                 saving={saving}
+                estadoVisibilidad={estadoVisibilidad}
+                onEstadoVisibilidadChange={setEstadoVisibilidad}
                 isEvaluationDoc={documento.tipo_plantilla === 'PRUEBA' || tipoDoc === 'DOCUMENTO'}
                 onGenerateInstrument={() => setIsInstrumentModalOpen(true)}
                 onNavigateBack={handleNavigateBack}

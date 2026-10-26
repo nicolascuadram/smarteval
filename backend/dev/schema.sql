@@ -8,7 +8,7 @@ CREATE TYPE public.rol_usuario AS ENUM ('ADMIN', 'DOCENTE', 'ESTUDIANTE');
 CREATE TYPE public.tipo_evaluacion AS ENUM ('PRUEBA', 'LABORATORIO', 'TAREA', 'PROYECTO', 'QUIZ', 'OTRO');
 
 -- Clasificación del estado de las evaluaciones
-CREATE TYPE public.estado_evaluacion AS ENUM ('PENDIENTE', 'PROGRAMADA', 'ACTIVA', 'FINALIZADA');
+CREATE TYPE public.estado_evaluacion AS ENUM ('OCULTO', 'VISIBLE');
 
 -- Clasificación de los documentos académicos
 CREATE TYPE public.tipo_documento_academico AS ENUM ('DOCUMENTO', 'INSTRUMENTO', 'APOYO');
@@ -21,6 +21,9 @@ CREATE TYPE public.tipo_acceso AS ENUM ('QR_SCAN', 'DIRECT_LINK');
 
 -- Clasificación del estado de indexación de los documentos
 CREATE TYPE public.estado_indexacion AS ENUM ('PROCESSING', 'SUCCESS', 'FAILED', 'NOT_INDEXED');
+
+-- Clasificación del estado de visibilidad de los archivos
+CREATE TYPE public.estado_visibilidad_archivo AS ENUM ('OCULTO', 'VISIBLE', 'PROGRAMADO');
 
 -- =========================================================================
 -- EXTENSIONES Y CONFIGURACIÓN PREVIA
@@ -106,7 +109,7 @@ CREATE TABLE public.tabla_evaluacion (
     titulo VARCHAR(255) NOT NULL, -- Ej: 'Certamen 1' o 'Laboratorio de Redes'
     tipo public.tipo_evaluacion NOT NULL,
     slug_url VARCHAR(100) NOT NULL UNIQUE, -- Código único inyectado en el QR (Ej: 'inf-312-e1')
-    estado public.estado_evaluacion DEFAULT 'PENDIENTE'::public.estado_evaluacion NOT NULL,
+    estado public.estado_evaluacion DEFAULT 'OCULTO'::public.estado_evaluacion NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
@@ -121,6 +124,8 @@ CREATE TABLE public.tabla_evaluacion (
         REFERENCES public.tabla_usuario(id)
         ON DELETE CASCADE
 );
+
+CREATE INDEX IF NOT EXISTS idx_evaluacion_curso_estado ON public.tabla_evaluacion(ref_curso, estado);
 
 COMMENT ON TABLE public.tabla_evaluacion IS 'Almacena los repositorios de evaluación que concentran los archivos y se vinculan a los códigos QR.';
 
@@ -163,7 +168,8 @@ CREATE TABLE public.tabla_archivo (
     origen public.origen_documento DEFAULT 'SUBIDO'::public.origen_documento NOT NULL,
     qr_inyectado BOOLEAN DEFAULT FALSE NOT NULL,
     
-    -- CONTROL DE TIEMPO: Si es NULL, el archivo es siempre visible. Si tiene fecha, se libera al cumplirse.
+    -- ESTADO DE VISIBILIDAD: OCULTO (por defecto), VISIBLE (inmediato) o PROGRAMADO (con fecha_disponibilidad)
+    estado_visibilidad public.estado_visibilidad_archivo DEFAULT 'OCULTO'::public.estado_visibilidad_archivo NOT NULL,
     fecha_disponibilidad TIMESTAMPTZ, 
     
     -- ESTRUCTURA EDITABLE: Almacena el borrador JSON por bloques si el origen es PLANTILLA o IA
@@ -383,6 +389,7 @@ CREATE INDEX idx_control_acceso_correo ON public.tabla_control_acceso(correo_aut
 
 -- Acelera los filtros de seguridad y tiempo ejecutados por el FileAccessService
 CREATE INDEX idx_archivos_evaluacion_fecha ON public.tabla_archivo(ref_evaluacion, fecha_disponibilidad);
+CREATE INDEX idx_archivos_evaluacion_visibilidad ON public.tabla_archivo(ref_evaluacion, estado_visibilidad, fecha_disponibilidad);
 
 -- Acelera drásticamente la construcción del panel del estudiante (/estudiante) al buscar su historial
 CREATE INDEX idx_accesos_ref_usuario ON public.tabla_acceso(ref_usuario) WHERE ref_usuario IS NOT NULL;
@@ -461,6 +468,49 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- =========================================================================
+-- TRIGGERS DE SINCRONIZACIÓN BIDIRECCIONAL DE BORRADO DE USUARIOS
+-- =========================================================================
+-- Función para eliminar perfil en public.tabla_usuario al borrar usuario en auth.users
+CREATE OR REPLACE FUNCTION public.handle_user_deleted()
+RETURNS TRIGGER AS $
+BEGIN
+    IF pg_trigger_depth() > 1 THEN
+        RETURN OLD;
+    END IF;
+    DELETE FROM public.tabla_usuario WHERE id = OLD.id;
+    RETURN OLD;
+END;
+$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_auth_user_deleted ON auth.users;
+CREATE TRIGGER on_auth_user_deleted
+    AFTER DELETE ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_user_deleted();
+
+COMMENT ON FUNCTION public.handle_user_deleted() IS 
+'Elimina en cascada el perfil público en tabla_usuario cuando una cuenta es eliminada en auth.users.';
+
+-- Función para eliminar cuenta en auth.users al borrar perfil en public.tabla_usuario
+CREATE OR REPLACE FUNCTION public.handle_tabla_usuario_deleted()
+RETURNS TRIGGER AS $
+BEGIN
+    IF pg_trigger_depth() > 1 THEN
+        RETURN OLD;
+    END IF;
+    DELETE FROM auth.users WHERE id = OLD.id;
+    RETURN OLD;
+END;
+$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_tabla_usuario_deleted ON public.tabla_usuario;
+CREATE TRIGGER on_tabla_usuario_deleted
+    AFTER DELETE ON public.tabla_usuario
+    FOR EACH ROW EXECUTE FUNCTION public.handle_tabla_usuario_deleted();
+
+COMMENT ON FUNCTION public.handle_tabla_usuario_deleted() IS 
+'Elimina en cascada la cuenta en auth.users cuando un registro de usuario es eliminado en tabla_usuario.';
 
 -- =========================================================================
 -- TRIGGERS DE VALIDACIÓN DE ROL DOCENTE EN CREACIÓN DE CURSOS

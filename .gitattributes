@@ -1,0 +1,15 @@
+# Auto-detect text files and perform LF normalization
+* text=auto
+
+# Scripts and container configuration files must always have LF line endings
+*.sh text eol=lf
+*.bash text eol=lf
+*.exs text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sql text eol=lf
+Dockerfile* text eol=lf
+
+# Explicitly ensure backend volumes and docker assets keep LF
+backend/volumes/** text eol=lf
+scripts/** text eol=lf

@@ -27,8 +27,10 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
     const [currentPath, setCurrentPath] = useState(propPath || '');
     const [unreadCount, setUnreadCount] = useState<number>(0);
     const [isPwa, setIsPwa] = useState(false);
+    const [isMounted, setIsMounted] = useState(false);
 
     useEffect(() => {
+        setIsMounted(true);
         if (typeof window !== 'undefined') {
             setCurrentPath(window.location.pathname + window.location.search);
             const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone;
@@ -39,11 +41,11 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
     useEffect(() => {
         if (!user?.id) return;
 
-        let isMounted = true;
+        let active = true;
         const fetchUnread = async () => {
             try {
                 const count = await NotificationService.getUnreadCount(user.id);
-                if (isMounted) setUnreadCount(count);
+                if (active) setUnreadCount(count);
             } catch (err) {
                 // Silencioso
             }
@@ -64,22 +66,23 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
         window.addEventListener('notifications-updated', handleNotifUpdate);
 
         return () => {
-            isMounted = false;
+            active = false;
             unsubscribe();
             window.removeEventListener('notifications-updated', handleNotifUpdate);
         };
     }, [user?.id]);
 
-    const firstName = user?.nombre?.split(' ')[0] || 'Estudiante';
-    const initials = user?.nombre
-        ? user.nombre
-              .split(' ')
-              .map((n) => n[0])
-              .slice(0, 2)
-              .join('')
-              .toUpperCase()
-        : 'ES';
+    const displayName = user?.nombre_completo || (user as any)?.nombre || 'Estudiante';
+    const firstName = displayName.split(' ')[0];
+    const initials = displayName
+        .split(' ')
+        .filter(Boolean)
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase() || 'ES';
 
+    const isAuthenticated = isMounted && !!user;
     const pathname = currentPath.split('?')[0];
     const isInicio = pathname === '/estudiante' || pathname === '/estudiante/';
     const isPublicHome = pathname === '/' || pathname === '';
@@ -90,7 +93,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
 
     const redirectTarget = currentPath || propPath || '/';
     const loginUrl = `/auth?redirect=${encodeURIComponent(redirectTarget)}`;
-    const effectiveBackUrl = (!user && (backUrl === '/estudiante' || backUrl === '/estudiante/')) ? '/' : backUrl;
+    const effectiveBackUrl = (!isAuthenticated && (backUrl === '/estudiante' || backUrl === '/estudiante/')) ? '/' : backUrl;
 
     return (
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-border">
@@ -107,7 +110,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                         </a>
                     ) : (
                         <a
-                            href={user ? '/estudiante' : '/'}
+                            href={isAuthenticated ? '/estudiante' : '/'}
                             className="flex items-center gap-2.5 text-heading no-underline group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xl"
                         >
                             <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all">
@@ -137,7 +140,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                 {/* Navegación Desktop (Oculta en Mobile y en vistas focalizadas como Escáner y Auth) */}
                 {!isEscaner && !isAuth && (
                     <nav className="hidden md:flex items-center gap-1" aria-label="Navegación principal">
-                        {user ? (
+                        {isAuthenticated ? (
                             <>
                                 <a
                                     href="/estudiante"
@@ -214,7 +217,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                         </span>
                     )}
 
-                    {user ? (
+                    {isAuthenticated ? (
                         <>
                             {/* Campana de Notificaciones (Visible en mobile topbar con target >= 44x44px) */}
                             <a

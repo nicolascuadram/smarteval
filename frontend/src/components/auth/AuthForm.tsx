@@ -4,11 +4,13 @@ import { useAuth } from '../../hooks/useAuth';
 import { loadUserProfile } from '../../stores/authStore';
 import { getHomeRouteByRole, isAuthorizedForPath } from '../../utils/auth-helpers';
 import { feedback } from '../../utils/feedback';
+import { EyeIcon, EyeOffIcon } from '../icons/react/Icons';
 
 export const AuthForm = () => {
     const { user, loading: authLoading } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
 
     // Si el usuario ya está autenticado, redirigir automáticamente a su portal
@@ -96,6 +98,8 @@ export const AuthForm = () => {
                 <input
                     type="email"
                     id="email"
+                    name="email"
+                    autoComplete="username"
                     className="bg-white border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="user@alumnos.utalca.cl"
                     value={email}
@@ -114,16 +118,31 @@ export const AuthForm = () => {
                         ¿Olvidaste tu contraseña?
                     </p>
                 </div>
-                <input
-                    type="password"
-                    id="password"
-                    className="bg-white border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-                    placeholder="••••••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={loading}
-                    required
-                />
+                <div className="relative w-full">
+                    <input
+                        type={showPassword ? 'text' : 'password'}
+                        id="password"
+                        name="password"
+                        autoComplete="current-password"
+                        className={`w-full bg-white border border-border rounded-lg pl-4 pr-11 py-2 focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
+                        style={!showPassword ? { WebkitTextSecurity: 'disc' } : undefined}
+                        placeholder="••••••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={loading}
+                        required
+                    />
+                    <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-neutral hover:text-heading transition-colors focus:outline-none rounded cursor-pointer"
+                        title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                        tabIndex={-1}
+                    >
+                        {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                    </button>
+                </div>
             </div>
             <div className="flex justify-between gap-2">
                 <button

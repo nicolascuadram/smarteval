@@ -118,7 +118,20 @@ DROP POLICY IF EXISTS "Permitir crear evaluaciones" ON public.tabla_evaluacion;
 DROP POLICY IF EXISTS "Permitir actualizar evaluaciones" ON public.tabla_evaluacion;
 DROP POLICY IF EXISTS "Permitir eliminar evaluaciones" ON public.tabla_evaluacion;
 
-CREATE POLICY "Permitir lectura de evaluaciones a todos" ON public.tabla_evaluacion FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Permitir lectura de evaluaciones publicas o gestionadas" ON public.tabla_evaluacion;
+CREATE POLICY "Permitir lectura de evaluaciones publicas o gestionadas" 
+ON public.tabla_evaluacion 
+FOR SELECT 
+USING (
+    estado = 'VISIBLE'::public.estado_evaluacion
+    OR (
+        (SELECT auth.uid()) IS NOT NULL AND (
+            ref_gestor = (SELECT auth.uid())
+            OR public.fn_puede_gestionar_evaluacion(id, (SELECT auth.uid()))
+        )
+    )
+    OR CURRENT_USER = 'service_role'
+);
 CREATE POLICY "Permitir crear evaluaciones" ON public.tabla_evaluacion FOR INSERT WITH CHECK (true);
 CREATE POLICY "Permitir actualizar evaluaciones" ON public.tabla_evaluacion FOR UPDATE USING (true);
 CREATE POLICY "Permitir eliminar evaluaciones" ON public.tabla_evaluacion FOR DELETE USING (true);
@@ -181,7 +194,20 @@ ON public.tabla_archivo
 FOR SELECT 
 USING (
     (
-        (fecha_disponibilidad IS NULL OR fecha_disponibilidad <= NOW())
+        (
+            estado_visibilidad = 'VISIBLE'::public.estado_visibilidad_archivo
+            OR (
+                estado_visibilidad = 'PROGRAMADO'::public.estado_visibilidad_archivo
+                AND fecha_disponibilidad IS NOT NULL
+                AND fecha_disponibilidad <= NOW()
+            )
+        )
+        AND EXISTS (
+            SELECT 1 
+            FROM public.tabla_evaluacion e 
+            WHERE e.id = tabla_archivo.ref_evaluacion 
+              AND e.estado = 'VISIBLE'::public.estado_evaluacion
+        )
         AND public.fn_puede_estudiante_acceder_evaluacion(
             ref_evaluacion, 
             (SELECT correo FROM public.tabla_usuario WHERE id = (SELECT auth.uid()))
@@ -189,11 +215,12 @@ USING (
     )
     OR
     (
-        auth.uid() IS NOT NULL AND (
-            ref_gestor = auth.uid()
-            OR public.fn_puede_gestionar_evaluacion(ref_evaluacion, auth.uid())
+        (SELECT auth.uid()) IS NOT NULL AND (
+            ref_gestor = (SELECT auth.uid())
+            OR public.fn_puede_gestionar_evaluacion(ref_evaluacion, (SELECT auth.uid()))
         )
     )
+    OR CURRENT_USER = 'service_role'
 );
 CREATE POLICY "Permitir insertar archivos" ON public.tabla_archivo FOR INSERT WITH CHECK (true);
 CREATE POLICY "Permitir actualizar archivos" ON public.tabla_archivo FOR UPDATE USING (true);

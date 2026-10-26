@@ -104,11 +104,13 @@ export const DocentesList: React.FC = () => {
             {/* Tabla de Docentes */}
             <Table>
                 <TableHeader>
-                    <TableHead>Docente</TableHead>
-                    <TableHead>Correo Institucional</TableHead>
-                    <TableHead>Fecha Registro</TableHead>
-                    <TableHead>Cursos Asignados</TableHead>
-                    <TableHead align="right">Acciones</TableHead>
+                    <TableRow>
+                        <TableHead>Docente</TableHead>
+                        <TableHead>Correo Institucional</TableHead>
+                        <TableHead>Fecha Registro</TableHead>
+                        <TableHead>Cursos Asignados</TableHead>
+                        <TableHead align="right">Acciones</TableHead>
+                    </TableRow>
                 </TableHeader>
                 <TableBody>
                     {loading ? (
