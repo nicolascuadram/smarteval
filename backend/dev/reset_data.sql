@@ -12,23 +12,25 @@ BEGIN;
 TRUNCATE TABLE 
     public.tabla_registro,
     public.tabla_vector,
+    public.tabla_push_subscription,
     public.tabla_notificacion,
     public.tabla_suscripcion,
     public.tabla_acceso,
+    public.tabla_descarga,
+    public.tabla_nivel,
+    public.tabla_criterio,
+    public.tabla_rubrica,
     public.tabla_archivo,
     public.tabla_control_acceso,
     public.tabla_evaluacion,
     public.tabla_gestor_curso,
     public.tabla_curso,
-    public.tabla_usuario,
-    public.tabla_configuracion
+    public.tabla_usuario
 CASCADE;
 
--- 2. Restablecer configuración por defecto del sistema (Modelo LLM activo)
-INSERT INTO public.tabla_configuracion (clave, valor, created_at, updated_at)
-VALUES ('MODELO_LLM_ACTIVO', 'google/gemini-2.5-flash', NOW(), NOW())
-ON CONFLICT (clave) DO UPDATE 
-SET valor = EXCLUDED.valor, updated_at = NOW();
+-- 2. Restablecer configuración por defecto del sistema (Modelo LLM activo en tabla_configuracion_ia)
+INSERT INTO public.tabla_configuracion_ia (id) VALUES (1)
+ON CONFLICT (id) DO NOTHING;
 
 -- 3. Vaciar todas las cuentas y sesiones de Supabase Auth
 -- Al vaciar auth.users en CASCADA, PostgreSQL limpia automáticamente:

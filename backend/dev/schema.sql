@@ -556,12 +556,14 @@ CREATE TRIGGER trg_validar_docente_curso
 -- =========================================================================
 -- FUNCIÓN DE BÚSQUEDA SEMÁNTICA (RPC REQUERIDA POR LANGCHAIN)
 -- =========================================================================
--- LangChain no ejecuta el SQL de búsqueda desde el cliente; llama a una función 
--- almacenada en Postgres mediante RPC (Remote Procedure Call). Esta es la función estándar:
+-- Permite que la búsqueda semántica e híbrida restrinja los fragmentos
+-- exclusivamente a una lista de identificadores de archivos (UUID[])
+-- seleccionados por el docente para una evaluación en específico.
 CREATE OR REPLACE FUNCTION public.match_documents (
-  query_embedding VECTOR(1536),
+  query_embedding VECTOR,
   match_count INT DEFAULT 10,
-  filter JSONB DEFAULT '{}'::jsonb
+  filter JSONB DEFAULT '{}'::jsonb,
+  archivos_filter UUID[] DEFAULT NULL
 )
 RETURNS TABLE (
   id UUID,
@@ -577,9 +579,11 @@ BEGIN
     tabla_vector.id,
     tabla_vector.content,
     tabla_vector.metadata,
-    1 - (tabla_vector.embedding <=> query_embedding) AS similarity
+    (1 - (tabla_vector.embedding <=> query_embedding))::FLOAT AS similarity
   FROM public.tabla_vector
   WHERE tabla_vector.metadata @> filter
+    AND (archivos_filter IS NULL OR tabla_vector.ref_archivo = ANY(archivos_filter))
+    AND tabla_vector.embedding IS NOT NULL
   ORDER BY tabla_vector.embedding <=> query_embedding
   LIMIT match_count;
 END;
@@ -591,7 +595,8 @@ CREATE OR REPLACE FUNCTION public.match_documents_hybrid (
     query_embedding VECTOR,
     match_count INT DEFAULT 10,
     filter JSONB DEFAULT '{}'::jsonb,
-    rrf_k INT DEFAULT 60
+    rrf_k INT DEFAULT 60,
+    archivos_filter UUID[] DEFAULT NULL
 )
 RETURNS TABLE (
     id UUID,
@@ -610,6 +615,7 @@ BEGIN
             (1 - (tv.embedding <=> query_embedding)) AS vector_similarity
         FROM public.tabla_vector tv
         WHERE tv.metadata @> filter
+          AND (archivos_filter IS NULL OR tv.ref_archivo = ANY(archivos_filter))
           AND tv.embedding IS NOT NULL
         ORDER BY tv.embedding <=> query_embedding
         LIMIT GREATEST(match_count * 2, 20)
@@ -620,6 +626,7 @@ BEGIN
             ROW_NUMBER() OVER (ORDER BY ts_rank_cd(tv.tsv, plainto_tsquery('spanish', query_text)) DESC) AS rank
         FROM public.tabla_vector tv
         WHERE tv.metadata @> filter
+          AND (archivos_filter IS NULL OR tv.ref_archivo = ANY(archivos_filter))
           AND query_text IS NOT NULL 
           AND TRIM(query_text) <> ''
           AND tv.tsv @@ plainto_tsquery('spanish', query_text)
@@ -645,6 +652,10 @@ BEGIN
     LIMIT match_count;
 END;
 $$;
+
+-- Otorgar permisos de ejecución para roles de Supabase
+GRANT EXECUTE ON FUNCTION public.match_documents_hybrid(TEXT, VECTOR, INT, JSONB, INT, UUID[]) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.match_documents(VECTOR, INT, JSONB, UUID[]) TO anon, authenticated, service_role;
 
 -- =========================================================================
 -- CONFIGURACIÓN GLOBAL DE IA (SINGLETON ADMINISTRATIVO)
@@ -684,7 +695,8 @@ BEGIN
         CREATE OR REPLACE FUNCTION public.match_documents (
             query_embedding VECTOR(%s),
             match_count INT DEFAULT 10,
-            filter JSONB DEFAULT ''{}''::jsonb
+            filter JSONB DEFAULT ''{}''::jsonb,
+            archivos_filter UUID[] DEFAULT NULL
         )
         RETURNS TABLE (
             id UUID,
@@ -700,9 +712,11 @@ BEGIN
                 tabla_vector.id,
                 tabla_vector.content,
                 tabla_vector.metadata,
-                1 - (tabla_vector.embedding <=> query_embedding) AS similarity
+                (1 - (tabla_vector.embedding <=> query_embedding))::FLOAT AS similarity
             FROM public.tabla_vector
             WHERE tabla_vector.metadata @> filter
+              AND (archivos_filter IS NULL OR tabla_vector.ref_archivo = ANY(archivos_filter))
+              AND tabla_vector.embedding IS NOT NULL
             ORDER BY tabla_vector.embedding <=> query_embedding
             LIMIT match_count;
         END;
