@@ -10,18 +10,22 @@ VALUES (
 ON CONFLICT (id) DO NOTHING;
 
 -- 2. Políticas RLS para storage.objects
+DROP POLICY IF EXISTS "Permitir subida a usuarios autenticados" ON storage.objects;
 CREATE POLICY "Permitir subida a usuarios autenticados"
 ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (bucket_id = 'material-evaluaciones');
 
+DROP POLICY IF EXISTS "Permitir lectura a usuarios autenticados" ON storage.objects;
 CREATE POLICY "Permitir lectura a usuarios autenticados"
 ON storage.objects FOR SELECT TO authenticated
 USING (bucket_id = 'material-evaluaciones');
 
+DROP POLICY IF EXISTS "Permitir eliminacion a usuarios autenticados" ON storage.objects;
 CREATE POLICY "Permitir eliminacion a usuarios autenticados"
 ON storage.objects FOR DELETE TO authenticated
 USING (bucket_id = 'material-evaluaciones');
 
+DROP POLICY IF EXISTS "Permitir actualizacion a usuarios autenticados" ON storage.objects;
 CREATE POLICY "Permitir actualizacion a usuarios autenticados"
 ON storage.objects FOR UPDATE TO authenticated
 USING (bucket_id = 'material-evaluaciones');

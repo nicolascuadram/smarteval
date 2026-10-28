@@ -3,6 +3,8 @@
 -- =========================================================================
 
 -- 1. Tabla Usuario
+ALTER TABLE public.tabla_usuario ENABLE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "Permitir lectura de perfiles a todos" ON public.tabla_usuario;
 DROP POLICY IF EXISTS "Permitir insertar perfil" ON public.tabla_usuario;
 DROP POLICY IF EXISTS "Permitir actualizar perfil" ON public.tabla_usuario;
@@ -14,6 +16,8 @@ CREATE POLICY "Permitir actualizar perfil" ON public.tabla_usuario FOR UPDATE US
 CREATE POLICY "Permitir eliminar perfil" ON public.tabla_usuario FOR DELETE USING (true);
 
 -- 2. Tabla Curso
+ALTER TABLE public.tabla_curso ENABLE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "Permitir lectura de cursos a todos" ON public.tabla_curso;
 DROP POLICY IF EXISTS "Permitir crear cursos" ON public.tabla_curso;
 DROP POLICY IF EXISTS "Permitir actualizar cursos" ON public.tabla_curso;
@@ -25,6 +29,7 @@ CREATE POLICY "Permitir actualizar cursos" ON public.tabla_curso FOR UPDATE USIN
 CREATE POLICY "Permitir eliminar cursos" ON public.tabla_curso FOR DELETE USING (true);
 
 -- 3. Tabla Gestor Curso
+ALTER TABLE public.tabla_gestor_curso ENABLE ROW LEVEL SECURITY;
 -- Funciones auxiliares con SECURITY DEFINER para evitar recursión RLS
 CREATE OR REPLACE FUNCTION public.fn_puede_ver_gestores_curso(p_curso_id UUID, p_user_id UUID)
 RETURNS BOOLEAN
@@ -113,6 +118,8 @@ USING (
 );
 
 -- 4. Tabla Evaluación
+ALTER TABLE public.tabla_evaluacion ENABLE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "Permitir lectura de evaluaciones a todos" ON public.tabla_evaluacion;
 DROP POLICY IF EXISTS "Permitir crear evaluaciones" ON public.tabla_evaluacion;
 DROP POLICY IF EXISTS "Permitir actualizar evaluaciones" ON public.tabla_evaluacion;
@@ -137,6 +144,8 @@ CREATE POLICY "Permitir actualizar evaluaciones" ON public.tabla_evaluacion FOR 
 CREATE POLICY "Permitir eliminar evaluaciones" ON public.tabla_evaluacion FOR DELETE USING (true);
 
 -- 5. Tabla Archivo
+ALTER TABLE public.tabla_archivo ENABLE ROW LEVEL SECURITY;
+
 -- Función de autorización de gestor sobre una evaluación
 CREATE OR REPLACE FUNCTION public.fn_puede_gestionar_evaluacion(p_eval_id UUID, p_user_id UUID)
 RETURNS BOOLEAN
@@ -235,6 +244,8 @@ DROP POLICY IF EXISTS "Acceso a material-evaluaciones" ON storage.objects;
 CREATE POLICY "Acceso a material-evaluaciones" ON storage.objects FOR ALL USING (bucket_id = 'material-evaluaciones');
 
 -- 7. Tabla Acceso
+ALTER TABLE public.tabla_acceso ENABLE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "Insercion de accesos" ON public.tabla_acceso;
 DROP POLICY IF EXISTS "Lectura de accesos propios o del curso" ON public.tabla_acceso;
 
@@ -453,5 +464,28 @@ USING (
 WITH CHECK (
     public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
 );
+
+-- =========================================================================
+-- 10. TABLA CONFIGURACIÓN IA
+-- =========================================================================
+ALTER TABLE public.tabla_configuracion_ia ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS admin_manage_config_ia ON public.tabla_configuracion_ia;
+CREATE POLICY admin_manage_config_ia ON public.tabla_configuracion_ia
+    FOR ALL
+    TO authenticated
+    USING (
+        EXISTS (
+            SELECT 1 FROM public.tabla_usuario
+            WHERE tabla_usuario.id = auth.uid() AND tabla_usuario.rol = 'ADMIN'
+        )
+    )
+    WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.tabla_usuario
+            WHERE tabla_usuario.id = auth.uid() AND tabla_usuario.rol = 'ADMIN'
+        )
+    );
+
 
 
