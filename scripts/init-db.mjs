@@ -49,7 +49,7 @@ for (const file of requiredFiles) {
 // 2. Esperar a que PostgreSQL esté disponible
 console.log("[*] Verificando disponibilidad de PostgreSQL (contenedor 'db')...");
 let dbReady = false;
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < 60; i++) {
   try {
     execSync("docker compose exec -T db pg_isready -U postgres", {
       cwd: rootDir,
@@ -101,7 +101,7 @@ if (fs.existsSync(envFile)) {
 // 4. Esperar que los esquemas internos de Auth y Storage estén inicializados
 console.log("[*] Esperando inicialización de esquemas internos (Auth y Storage)...");
 let schemasReady = false;
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < 60; i++) {
   try {
     const authCheck = execSync(
       "docker compose exec -T db psql -U postgres -d postgres -t -A -c \"SELECT 1 FROM information_schema.tables WHERE table_schema = 'auth' AND table_name = 'users';\"",

@@ -4,7 +4,7 @@
  * 
  * Este script centraliza y automatiza toda la puesta en marcha inicial del sistema:
  *   1. Instalación de dependencias (pnpm install).
- *   2. Generación segura de llaves criptográficas y archivo maestro '.env'.
+ *   2. Generación segura de llaves criptográficas y archivo maestro '.env' (incluye JWT, JWKS y VAPID Push).
  *   3. Inicio de los servicios base de backend en Docker.
  *   4. Inicialización completa de la base de datos (esquemas, storage, RLS y cuenta Admin).
  * 
@@ -12,9 +12,10 @@
  * de los entornos: 'pnpm run dev', 'pnpm run tunnel' o 'pnpm run prod'.
  * 
  * Usage:
- *   pnpm run setup           # Configuración completa del sistema
- *   pnpm run setup -- --test # Modo prueba: solo genera '.env.test' sin tocar BD ni Docker
- *   pnpm run setup -- --force # Sobrescribe '.env' y reinicializa todo
+ *   pnpm run setup                                    # Configuración estándar local
+ *   pnpm run setup -- --domain midominio.com          # Configuración con dominio de producción
+ *   pnpm run setup -- --test                          # Modo prueba: solo genera '.env.test' sin tocar BD ni Docker
+ *   pnpm run setup -- --force                         # Sobrescribe '.env' y reinicializa todo
  */
 
 import fs from "fs";
@@ -30,12 +31,21 @@ const envExamplePath = path.resolve(rootDir, ".env.example");
 
 const isTestMode = process.argv.includes("--test");
 const isForceMode = process.argv.includes("--force");
+const domainArgIndex = process.argv.findIndex((arg) => arg === "--domain" || arg === "--prod");
+let targetDomain =
+  domainArgIndex !== -1 && process.argv[domainArgIndex + 1] && !process.argv[domainArgIndex + 1].startsWith("--")
+    ? process.argv[domainArgIndex + 1].trim()
+    : null;
+
 const targetFile = isTestMode ? path.resolve(rootDir, ".env.test") : envPath;
 const targetFileName = isTestMode ? ".env.test" : ".env";
 
 console.log("\n============================================================");
 console.log("       🛠️  SMARTEVAL - CONFIGURACIÓN INICIAL DEL SISTEMA     ");
 console.log("============================================================");
+if (targetDomain) {
+  console.log(`  🌐 Dominio objetivo configurado: \x1b[36m${targetDomain}\x1b[0m`);
+}
 
 // -------------------------------------------------------------
 // FASE 1: Verificación e Instalación de Dependencias
@@ -79,9 +89,30 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
   console.log("      ℹ️  Ya existe un archivo '.env' configurado.");
   console.log("      Se conservarán tus llaves activas existentes (usa '--force' si deseas regenerarlas).");
 
-  // Garantizar que PUBLIC_SUPABASE_KEY y PUBLIC_SUPABASE_URL existan y estén sincronizadas
   let activeContent = fs.readFileSync(envPath, "utf-8");
   let modified = false;
+
+  // Si se pasó un dominio en CLI, sincronizar variables de red/proxy
+  if (targetDomain) {
+    console.log(`      🌐 Actualizando variables para el dominio de producción: ${targetDomain}`);
+    activeContent = activeContent
+      .replace(/^PROXY_DOMAIN=.*$/m, `PROXY_DOMAIN=${targetDomain}`)
+      .replace(/^API_EXTERNAL_URL=.*$/m, `API_EXTERNAL_URL=https://${targetDomain}`)
+      .replace(/^SITE_URL=.*$/m, `SITE_URL=https://${targetDomain}`)
+      .replace(/^PUBLIC_SUPABASE_URL=.*$/m, `PUBLIC_SUPABASE_URL=https://${targetDomain}`)
+      .replace(/^TLS_CONFIG=.*$/m, `TLS_CONFIG=`);
+
+    const redirectMatch = activeContent.match(/^ADDITIONAL_REDIRECT_URLS=(.*)$/m);
+    if (redirectMatch && !redirectMatch[1].includes(targetDomain)) {
+      activeContent = activeContent.replace(
+        /^ADDITIONAL_REDIRECT_URLS=(.*)$/m,
+        `ADDITIONAL_REDIRECT_URLS=${redirectMatch[1].trim()},https://${targetDomain}/**`
+      );
+    }
+    modified = true;
+  }
+
+  // Garantizar que PUBLIC_SUPABASE_KEY y PUBLIC_SUPABASE_URL existan
   if (!/^PUBLIC_SUPABASE_KEY=.+$/m.test(activeContent)) {
     const pubKeyMatch = activeContent.match(/^SUPABASE_PUBLISHABLE_KEY=(.*)$/m);
     const pubKey = pubKeyMatch ? pubKeyMatch[1].trim() : "";
@@ -93,16 +124,51 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     modified = true;
   }
   if (!/^PUBLIC_SUPABASE_URL=.+$/m.test(activeContent)) {
+    const url = targetDomain ? `https://${targetDomain}` : "http://localhost:8000";
     if (/^PUBLIC_SUPABASE_URL=.*$/m.test(activeContent)) {
-      activeContent = activeContent.replace(/^PUBLIC_SUPABASE_URL=.*$/m, `PUBLIC_SUPABASE_URL=http://localhost:8000`);
+      activeContent = activeContent.replace(/^PUBLIC_SUPABASE_URL=.*$/m, `PUBLIC_SUPABASE_URL=${url}`);
     } else {
-      activeContent += `\nPUBLIC_SUPABASE_URL=http://localhost:8000`;
+      activeContent += `\nPUBLIC_SUPABASE_URL=${url}`;
     }
     modified = true;
   }
+
+  // Generar llaves VAPID si faltan o contienen placeholder
+  const vapidMatch = activeContent.match(/^VAPID_PUBLIC_KEY=(.*)$/m);
+  if (!vapidMatch || !vapidMatch[1].trim() || vapidMatch[1].includes("your-vapid")) {
+    const { publicKey: vapidPubKey, privateKey: vapidPrivKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    const jwkPub = vapidPubKey.export({ format: "jwk" });
+    const jwkPriv = vapidPrivKey.export({ format: "jwk" });
+    const pubKey = Buffer.concat([Buffer.from([4]), Buffer.from(jwkPub.x, "base64url"), Buffer.from(jwkPub.y, "base64url")]).toString("base64url");
+    const privKey = jwkPriv.d;
+
+    if (vapidMatch) {
+      activeContent = activeContent.replace(/^VAPID_PUBLIC_KEY=.*$/m, `VAPID_PUBLIC_KEY=${pubKey}`);
+    } else {
+      activeContent += `\nVAPID_PUBLIC_KEY=${pubKey}`;
+    }
+    if (/^VAPID_PRIVATE_KEY=.*$/m.test(activeContent)) {
+      activeContent = activeContent.replace(/^VAPID_PRIVATE_KEY=.*$/m, `VAPID_PRIVATE_KEY=${privKey}`);
+    } else {
+      activeContent += `\nVAPID_PRIVATE_KEY=${privKey}`;
+    }
+    modified = true;
+    console.log("      ✓ Llaves VAPID (Web Push PWA) generadas e integradas.");
+  }
+
+  // Asegurar que las variables de Azure AD existan en .env
+  if (!/^AZURE_CLIENT_ID=/m.test(activeContent)) {
+    activeContent += `\nAZURE_CLIENT_ID=tu-azure-client-id-aqui`;
+    modified = true;
+  }
+  if (!/^AZURE_SECRET=/m.test(activeContent)) {
+    activeContent += `\nAZURE_SECRET=tu-azure-client-secret-aqui`;
+    modified = true;
+  }
+
   if (modified) {
     fs.writeFileSync(envPath, activeContent, "utf-8");
-    console.log("      ✓ Variables públicas de frontend sincronizadas en '.env'.");
+    console.log("      ✓ Variables de entorno sincronizadas en '.env'.");
   }
 } else {
   if (!fs.existsSync(envExamplePath)) {
@@ -223,9 +289,28 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
   const s3_protocol_access_key_secret = crypto.randomBytes(32).toString("hex");
   const minio_root_password = crypto.randomBytes(16).toString("hex");
 
-  // 6. Cargar plantilla .env.example y sustituir valores
-  // NOTA: DASHBOARD_PASSWORD_HASH se deja vacío porque Caddy calcula el hash dinámicamente
-  // al arrancar el contenedor a partir de DASHBOARD_PASSWORD, evitando advertencias de '$'.
+  // 6. Generación de llaves VAPID nativas para Web Push (P-256)
+  const { publicKey: vapidPubKey, privateKey: vapidPrivKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const jwkPub = vapidPubKey.export({ format: "jwk" });
+  const jwkPriv = vapidPrivKey.export({ format: "jwk" });
+  const vapid_public_key = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(jwPub(jwkPub.x)),
+    Buffer.from(jwPub(jwkPub.y))
+  ]).toString("base64url");
+  function jwPub(str) { return Buffer.from(str, "base64url"); }
+  const vapid_private_key = jwkPriv.d;
+
+  // 7. Enrutamiento y Dominio (Local vs Producción)
+  const proxy_domain = targetDomain || "localhost";
+  const api_external_url = targetDomain ? `https://${targetDomain}` : "https://localhost";
+  const site_url = targetDomain ? `https://${targetDomain}` : "https://localhost";
+  const additional_redirect_urls = targetDomain
+    ? `https://*.trycloudflare.com/**,https://localhost/**,https://${targetDomain}/**`
+    : `https://*.trycloudflare.com/**,https://localhost/**`;
+  const public_supabase_url = targetDomain ? `https://${targetDomain}` : "http://localhost:8000";
+
+  // 8. Cargar plantilla .env.example y sustituir valores
   let content = fs.readFileSync(envExamplePath, "utf-8");
 
   const replacements = {
@@ -236,7 +321,7 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     SUPABASE_PUBLISHABLE_KEY: publishable_key,
     SUPABASE_SECRET_KEY: secret_key,
     PUBLIC_SUPABASE_KEY: publishable_key,
-    PUBLIC_SUPABASE_URL: "http://localhost:8000",
+    PUBLIC_SUPABASE_URL: public_supabase_url,
     JWT_KEYS: JSON.stringify(jwksKeypair.keys),
     JWT_JWKS: JSON.stringify(jwksPublic),
     ANON_KEY_ASYMMETRIC: anon_key_asymmetric,
@@ -255,7 +340,14 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     PGRST_DB_MAX_ROWS: "1000",
     PGRST_DB_EXTRA_SEARCH_PATH: "public,extensions",
     FUNCTIONS_VERIFY_JWT: "false",
-    DOCKER_SOCKET_LOCATION: "/var/run/docker.sock"
+    DOCKER_SOCKET_LOCATION: "/var/run/docker.sock",
+    VAPID_PUBLIC_KEY: vapid_public_key,
+    VAPID_PRIVATE_KEY: vapid_private_key,
+    PROXY_DOMAIN: proxy_domain,
+    API_EXTERNAL_URL: api_external_url,
+    SITE_URL: site_url,
+    ADDITIONAL_REDIRECT_URLS: additional_redirect_urls,
+    TLS_CONFIG: "",
   };
 
   for (const [key, value] of Object.entries(replacements)) {
@@ -267,8 +359,16 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     }
   }
 
+  // Asegurar placeholders de Azure si faltaban
+  if (!/^AZURE_CLIENT_ID=/m.test(content)) {
+    content += `\nAZURE_CLIENT_ID=tu-azure-client-id-aqui`;
+  }
+  if (!/^AZURE_SECRET=/m.test(content)) {
+    content += `\nAZURE_SECRET=tu-azure-client-secret-aqui`;
+  }
+
   fs.writeFileSync(targetFile, content, "utf-8");
-  console.log(`      ✓ Archivo '${targetFileName}' generado con éxito.`);
+  console.log(`      ✓ Archivo '${targetFileName}' generado con éxito con llaves criptográficas completas.`);
 }
 
 // Purgar archivos .env residuales en subdirectorios para asegurar uso exclusivo de /.env
@@ -304,7 +404,7 @@ const storageDir = path.resolve(rootDir, "backend", "volumes", "storage");
 if (!fs.existsSync(dbDataDir)) {
   fs.mkdirSync(dbDataDir, { recursive: true });
 } else {
-  // PostgreSQL initdb falla críticamente si el directorio contiene CUALQUIER archivo, incluido .gitkeep
+  // PostgreSQL initdb falla si el directorio contiene archivos residuales
   const gitkeepFile = path.resolve(dbDataDir, ".gitkeep");
   if (fs.existsSync(gitkeepFile)) {
     try {
@@ -316,7 +416,7 @@ if (!fs.existsSync(storageDir)) {
   fs.mkdirSync(storageDir, { recursive: true });
 }
 
-// 2. Si el contenedor 'supabase-db' quedó previamente en un ciclo de reinicio fallido, removerlo para recrear limpio
+// 2. Si el contenedor 'supabase-db' quedó previamente en un ciclo de reinicio fallido, removerlo
 try {
   const dbStatus = execSync('docker inspect supabase-db --format "{{.State.Status}}"', {
     stdio: ["pipe", "pipe", "pipe"],
@@ -357,15 +457,38 @@ try {
 // -------------------------------------------------------------
 // RESUMEN FINAL
 // -------------------------------------------------------------
-console.log("============================================================");
+const finalEnv = fs.existsSync(envPath) ? fs.readFileSync(envPath, "utf-8") : "";
+const dashPassMatch = finalEnv.match(/^DASHBOARD_PASSWORD=(.*)$/m);
+const dashPass = dashPassMatch ? dashPassMatch[1].trim() : "(en .env)";
+const domainMatch = finalEnv.match(/^PROXY_DOMAIN=(.*)$/m);
+const activeDomain = domainMatch ? domainMatch[1].trim() : "localhost";
+
+console.log("\n============================================================");
 console.log("       🎉  SMARTEVAL - SISTEMA 100% CONFIGURADO Y LISTO     ");
 console.log("============================================================");
-console.log("  La plataforma ya se encuentra completamente inicializada.");
-console.log("  Puedes iniciar ahora cualquiera de los 3 entornos:\n");
-console.log("  1. Desarrollo Local:   \x1b[36mpnpm run dev\x1b[0m       (http://localhost:4321)");
-console.log("  2. Pruebas / Móvil:    \x1b[36mpnpm run tunnel\x1b[0m    (con túnel de Cloudflare)");
-console.log("  3. Producción:         \x1b[36mpnpm run prod\x1b[0m      (stack compilado en puerto 443)\n");
-console.log("  Cuenta de Administrador:");
-console.log("    Correo:              \x1b[32madmin@smarteval.cl\x1b[0m");
-console.log("    Contraseña:          \x1b[33mAdmin1234!\x1b[0m");
+console.log("  La plataforma base ya se encuentra completamente inicializada.\n");
+
+console.log("  📌 Accesos y Credenciales del Sistema:");
+console.log("     • Cuenta Administrador:  \x1b[32madmin@smarteval.cl\x1b[0m");
+console.log("     • Clave Administrador:   \x1b[33mAdmin1234!\x1b[0m");
+console.log(`     • Supabase Studio:       https://studio.${activeDomain} (smartadmin / ${dashPass})`);
+console.log("     • Llaves Web Push PWA:   \x1b[32mGeneradas automáticamente (VAPID P-256)\x1b[0m\n");
+
+console.log("  ⚠️  CONFIGURACIONES EXTERNAS PENDIENTES EN '.env':");
+console.log("     Para completar la puesta en marcha, edita tu '.env' (nano .env) con:");
+console.log("     1. Microsoft Azure AD (OAuth Institucional):");
+console.log("        • AZURE_CLIENT_ID:  ID de la Aplicación en Azure Portal");
+console.log("        • AZURE_SECRET:     Valor del Secreto de Cliente en Azure Portal");
+console.log(`        • Redirect URI:     https://${activeDomain}/auth/v1/callback`);
+console.log("     2. Servidor SMTP Brevo (Recuperación y Confirmación de cuentas):");
+console.log("        • SMTP_ADMIN_EMAIL: Correo verificado en Brevo");
+console.log("        • SMTP_USER:        Usuario de Brevo Relay");
+console.log("        • SMTP_PASS:        Clave Maestra SMTP de Brevo");
+console.log("     3. Inteligencia Artificial (Microservicio FastAPI):");
+console.log("        • OPENROUTER_API_KEY: Clave de OpenRouter para LLM y RAG\n");
+
+console.log("  🚀 Comandos para Iniciar la Plataforma:");
+console.log("     • Producción:            \x1b[36mpnpm run prod\x1b[0m   (docker compose up -d --build)");
+console.log("     • Desarrollo Local:      \x1b[36mpnpm run dev\x1b[0m    (http://localhost:4321)");
+console.log("     • Pruebas Móvil (Túnel): \x1b[36mpnpm run tunnel\x1b[0m (Cloudflare Quick Tunnel)");
 console.log("============================================================\n");
