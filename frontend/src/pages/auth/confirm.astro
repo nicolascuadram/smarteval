@@ -1,0 +1,16 @@
+---
+import EstudianteLayout from "../../layouts/EstudianteLayout.astro";
+import { ConfirmEmailView } from "../../components/auth/ConfirmEmailView";
+---
+
+<EstudianteLayout
+    title="Confirmar Correo"
+    headerTitle="Confirmación de Cuenta"
+    showBack={true}
+    backUrl="/auth"
+    requireAuth={false}
+>
+    <div class="w-full flex flex-col items-center justify-center py-6 sm:py-12 px-4">
+        <ConfirmEmailView client:load />
+    </div>
+</EstudianteLayout>
