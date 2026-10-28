@@ -117,6 +117,7 @@ services:
         caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./backend/volumes/auth/templates:/templates:ro
       - proxy_data:/data
       - proxy_config:/config
 

@@ -58,6 +58,34 @@ export class AuthService {
                     nombre_completo: defaultName,
                     rol: 'ESTUDIANTE',
                 },
+                emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth/confirm` : undefined,
+            },
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        return data;
+    }
+
+    // Reenviar correo de confirmación de cuenta
+    static async resendConfirmation(email: string) {
+        const cleanEmail = email.trim();
+
+        if (!cleanEmail) {
+            throw new Error('Ingresa tu correo para reenviar la confirmación.');
+        }
+
+        if (!this.isInstitutionalEmail(cleanEmail)) {
+            throw new Error('Debes utilizar un correo institucional (@utalca.cl o @alumnos.utalca.cl).');
+        }
+
+        const { data, error } = await supabase.auth.resend({
+            type: 'signup',
+            email: cleanEmail,
+            options: {
+                emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth/confirm` : undefined,
             },
         });
 
