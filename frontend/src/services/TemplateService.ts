@@ -1,8 +1,17 @@
+import '../utils/bufferPolyfill';
 import React from 'react';
 import { supabase } from '../utils/supabase';
 import { QrPdfService } from './QrPdfService';
+import { NotificationService } from './NotificationService';
 import type { DocumentoPlantillaJSON } from '../types/template.types';
-import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../types/database.types';
+import type {
+    Archivo,
+    TipoDocumentoAcademico,
+    QrCornerPosition,
+    OrigenDocumento,
+    EstadoVisibilidadArchivo,
+    NotificationEventType,
+} from '../types/database.types';
 
 const BUCKET_NAME = 'material-evaluaciones';
 
@@ -17,6 +26,7 @@ export interface SaveTemplateParams {
     injectQr?: boolean;
     qrPosition?: QrCornerPosition;
     evalUrl?: string;
+    estado_visibilidad?: EstadoVisibilidadArchivo;
     fecha_disponibilidad?: string | null;
 }
 
@@ -81,18 +91,38 @@ export class TemplateService {
         }
 
         if (params.archivoId) {
+            // Consultar estado previo antes de actualizar
+            const { data: prevFile } = await supabase
+                .from('tabla_archivo')
+                .select('estado_visibilidad, es_contexto_ia')
+                .eq('id', params.archivoId)
+                .maybeSingle();
+
             // Actualizar registro existente
+            const updatePayload: Record<string, any> = {
+                nombre: finalName,
+                storage_path: storagePath,
+                tipo_documento: params.tipo_documento,
+                datos_plantilla: params.documentoJson,
+                qr_inyectado: willInjectQr,
+                updated_at: new Date().toISOString(),
+            };
+            if (params.estado_visibilidad !== undefined) {
+                updatePayload.estado_visibilidad = params.estado_visibilidad;
+                if (
+                    (params.estado_visibilidad === 'OCULTO' || params.estado_visibilidad === 'VISIBLE') &&
+                    params.fecha_disponibilidad === undefined
+                ) {
+                    updatePayload.fecha_disponibilidad = null;
+                }
+            }
+            if (params.fecha_disponibilidad !== undefined) {
+                updatePayload.fecha_disponibilidad = params.fecha_disponibilidad;
+            }
+
             const { data, error: updateError } = await supabase
                 .from('tabla_archivo')
-                .update({
-                    nombre: finalName,
-                    storage_path: storagePath,
-                    tipo_documento: params.tipo_documento,
-                    datos_plantilla: params.documentoJson,
-                    qr_inyectado: willInjectQr,
-                    fecha_disponibilidad: params.fecha_disponibilidad || null,
-                    updated_at: new Date().toISOString(),
-                })
+                .update(updatePayload)
                 .eq('id', params.archivoId)
                 .select(`
                     *,
@@ -104,9 +134,34 @@ export class TemplateService {
                 throw new Error(`Error al actualizar registro de plantilla: ${updateError.message}`);
             }
 
+            if (
+                prevFile &&
+                !data.es_contexto_ia &&
+                prevFile.estado_visibilidad !== 'VISIBLE' &&
+                data.estado_visibilidad === 'VISIBLE'
+            ) {
+                const tipoEvento: NotificationEventType =
+                    data.tipo_documento === 'INSTRUMENTO' || (data.tipo_documento as string) === 'PAUTA'
+                        ? 'PAUTA_PUBLICADA'
+                        : 'MATERIAL_PUBLICADO';
+                NotificationService.dispatch({
+                    tipo_evento: tipoEvento,
+                    payload: {
+                        ref_evaluacion: data.ref_evaluacion,
+                        ref_emisor: data.ref_gestor,
+                        titulo_material: data.nombre,
+                        file_id: data.id,
+                        tipo_documento: data.tipo_documento,
+                    },
+                }).catch((err) => {
+                    console.warn('[TemplateService] Error no bloqueante al despachar notificación:', err);
+                });
+            }
+
             return data as Archivo;
         } else {
             // Insertar nuevo archivo
+            const finalVisibilidad: EstadoVisibilidadArchivo = params.estado_visibilidad || 'OCULTO';
             const { data, error: insertError } = await supabase
                 .from('tabla_archivo')
                 .insert({
@@ -118,7 +173,8 @@ export class TemplateService {
                     tipo_documento: params.tipo_documento,
                     origen: params.origen || 'PLANTILLA',
                     qr_inyectado: willInjectQr,
-                    fecha_disponibilidad: params.fecha_disponibilidad || null,
+                    estado_visibilidad: finalVisibilidad,
+                    fecha_disponibilidad: finalVisibilidad === 'PROGRAMADO' ? (params.fecha_disponibilidad || null) : null,
                     datos_plantilla: params.documentoJson,
                 })
                 .select(`
@@ -130,6 +186,25 @@ export class TemplateService {
             if (insertError) {
                 await supabase.storage.from(BUCKET_NAME).remove([storagePath, rawStoragePath]);
                 throw new Error(`Error al registrar plantilla en base de datos: ${insertError.message}`);
+            }
+
+            if (finalVisibilidad === 'VISIBLE' && !data.es_contexto_ia) {
+                const tipoEvento: NotificationEventType =
+                    data.tipo_documento === 'INSTRUMENTO' || (data.tipo_documento as string) === 'PAUTA'
+                        ? 'PAUTA_PUBLICADA'
+                        : 'MATERIAL_PUBLICADO';
+                NotificationService.dispatch({
+                    tipo_evento: tipoEvento,
+                    payload: {
+                        ref_evaluacion: data.ref_evaluacion,
+                        ref_emisor: data.ref_gestor,
+                        titulo_material: data.nombre,
+                        file_id: data.id,
+                        tipo_documento: data.tipo_documento,
+                    },
+                }).catch((err) => {
+                    console.warn('[TemplateService] Error no bloqueante al despachar notificación:', err);
+                });
             }
 
             return data as Archivo;

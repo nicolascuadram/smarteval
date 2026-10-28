@@ -8,7 +8,7 @@ CREATE TYPE public.rol_usuario AS ENUM ('ADMIN', 'DOCENTE', 'ESTUDIANTE');
 CREATE TYPE public.tipo_evaluacion AS ENUM ('PRUEBA', 'LABORATORIO', 'TAREA', 'PROYECTO', 'QUIZ', 'OTRO');
 
 -- Clasificación del estado de las evaluaciones
-CREATE TYPE public.estado_evaluacion AS ENUM ('PENDIENTE', 'PROGRAMADA', 'ACTIVA', 'FINALIZADA');
+CREATE TYPE public.estado_evaluacion AS ENUM ('OCULTO', 'VISIBLE');
 
 -- Clasificación de los documentos académicos
 CREATE TYPE public.tipo_documento_academico AS ENUM ('DOCUMENTO', 'INSTRUMENTO', 'APOYO');
@@ -21,6 +21,9 @@ CREATE TYPE public.tipo_acceso AS ENUM ('QR_SCAN', 'DIRECT_LINK');
 
 -- Clasificación del estado de indexación de los documentos
 CREATE TYPE public.estado_indexacion AS ENUM ('PROCESSING', 'SUCCESS', 'FAILED', 'NOT_INDEXED');
+
+-- Clasificación del estado de visibilidad de los archivos
+CREATE TYPE public.estado_visibilidad_archivo AS ENUM ('OCULTO', 'VISIBLE', 'PROGRAMADO');
 
 -- =========================================================================
 -- EXTENSIONES Y CONFIGURACIÓN PREVIA
@@ -106,7 +109,7 @@ CREATE TABLE public.tabla_evaluacion (
     titulo VARCHAR(255) NOT NULL, -- Ej: 'Certamen 1' o 'Laboratorio de Redes'
     tipo public.tipo_evaluacion NOT NULL,
     slug_url VARCHAR(100) NOT NULL UNIQUE, -- Código único inyectado en el QR (Ej: 'inf-312-e1')
-    estado public.estado_evaluacion DEFAULT 'PENDIENTE'::public.estado_evaluacion NOT NULL,
+    estado public.estado_evaluacion DEFAULT 'OCULTO'::public.estado_evaluacion NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
@@ -121,6 +124,8 @@ CREATE TABLE public.tabla_evaluacion (
         REFERENCES public.tabla_usuario(id)
         ON DELETE CASCADE
 );
+
+CREATE INDEX IF NOT EXISTS idx_evaluacion_curso_estado ON public.tabla_evaluacion(ref_curso, estado);
 
 COMMENT ON TABLE public.tabla_evaluacion IS 'Almacena los repositorios de evaluación que concentran los archivos y se vinculan a los códigos QR.';
 
@@ -163,7 +168,8 @@ CREATE TABLE public.tabla_archivo (
     origen public.origen_documento DEFAULT 'SUBIDO'::public.origen_documento NOT NULL,
     qr_inyectado BOOLEAN DEFAULT FALSE NOT NULL,
     
-    -- CONTROL DE TIEMPO: Si es NULL, el archivo es siempre visible. Si tiene fecha, se libera al cumplirse.
+    -- ESTADO DE VISIBILIDAD: OCULTO (por defecto), VISIBLE (inmediato) o PROGRAMADO (con fecha_disponibilidad)
+    estado_visibilidad public.estado_visibilidad_archivo DEFAULT 'OCULTO'::public.estado_visibilidad_archivo NOT NULL,
     fecha_disponibilidad TIMESTAMPTZ, 
     
     -- ESTRUCTURA EDITABLE: Almacena el borrador JSON por bloques si el origen es PLANTILLA o IA
@@ -226,8 +232,13 @@ COMMENT ON TABLE public.tabla_acceso IS 'Registra cada escaneo o acceso a una ev
 -- =========================================================================
 CREATE TABLE public.tabla_notificacion (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    ref_usuario UUID NOT NULL,       -- El estudiante registrado que recibe la alerta
-    ref_evaluacion UUID NOT NULL,    -- Permite al /visor o repositorio saber de dónde viene
+    ref_usuario UUID NOT NULL,       -- El usuario registrado que recibe la alerta
+    ref_evaluacion UUID,             -- Opcional: evaluación asociada (si aplica)
+    ref_curso UUID,                  -- Opcional: curso asociado (si aplica)
+    ref_emisor UUID,                 -- Opcional: docente o usuario que disparó el evento
+    tipo_evento VARCHAR(50) NOT NULL DEFAULT 'AVISO_DOCENTE',
+    url_destino TEXT NOT NULL DEFAULT '/',
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
     titulo VARCHAR(150) NOT NULL,    -- Ej: '¡Nuevo material disponible!'
     mensaje TEXT NOT NULL,           -- Ej: 'El docente ha liberado el Solucionario del Certamen 1.'
     leido BOOLEAN DEFAULT FALSE NOT NULL,
@@ -243,10 +254,20 @@ CREATE TABLE public.tabla_notificacion (
     CONSTRAINT fk_notificacion_evaluacion
         FOREIGN KEY (ref_evaluacion) 
         REFERENCES public.tabla_evaluacion(id) 
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_notificacion_curso
+        FOREIGN KEY (ref_curso) 
+        REFERENCES public.tabla_curso(id) 
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_notificacion_emisor
+        FOREIGN KEY (ref_emisor) 
+        REFERENCES public.tabla_usuario(id) 
+        ON DELETE SET NULL
 );
 
-COMMENT ON TABLE public.tabla_notificacion IS 'Almacena el historial de alertas generadas para los estudiantes registrados en el sistema.';
+COMMENT ON TABLE public.tabla_notificacion IS 'Almacena el historial de alertas generadas para los usuarios registrados en el sistema.';
 
 -- Habilitar el motor de réplica Realtime de Supabase específicamente para esta tabla
 ALTER PUBLICATION supabase_realtime ADD TABLE public.tabla_notificacion;
@@ -278,6 +299,23 @@ CREATE TABLE public.tabla_suscripcion (
 );
 
 COMMENT ON TABLE public.tabla_suscripcion IS 'Registra qué estudiantes registrados desean recibir alertas en tiempo real de una evaluación específica.';
+
+-- =========================================================================
+-- TABLA PUSH SUBSCRIPTION
+-- =========================================================================
+CREATE TABLE public.tabla_push_subscription (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    ref_usuario UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT,
+    last_used_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+COMMENT ON TABLE public.tabla_push_subscription IS 'Endpoints criptográficos de Web Push PWA registrados por dispositivo y usuario.';
 
 -- =========================================================================
 -- TABLA REGISTRO
@@ -351,6 +389,7 @@ CREATE INDEX idx_control_acceso_correo ON public.tabla_control_acceso(correo_aut
 
 -- Acelera los filtros de seguridad y tiempo ejecutados por el FileAccessService
 CREATE INDEX idx_archivos_evaluacion_fecha ON public.tabla_archivo(ref_evaluacion, fecha_disponibilidad);
+CREATE INDEX idx_archivos_evaluacion_visibilidad ON public.tabla_archivo(ref_evaluacion, estado_visibilidad, fecha_disponibilidad);
 
 -- Acelera drásticamente la construcción del panel del estudiante (/estudiante) al buscar su historial
 CREATE INDEX idx_accesos_ref_usuario ON public.tabla_acceso(ref_usuario) WHERE ref_usuario IS NOT NULL;
@@ -360,6 +399,12 @@ CREATE INDEX idx_accesos_evaluacion_fecha ON public.tabla_acceso(ref_evaluacion,
 
 -- Acelera la carga de la bandeja de entrada del estudiante
 CREATE INDEX idx_notificaciones_ref_usuario_leido ON public.tabla_notificacion(ref_usuario, leido);
+CREATE INDEX idx_notif_ref_curso ON public.tabla_notificacion(ref_curso);
+CREATE INDEX idx_notif_usuario_no_leidas ON public.tabla_notificacion(ref_usuario) WHERE leido = FALSE;
+CREATE INDEX idx_notif_usuario_cronologico ON public.tabla_notificacion(ref_usuario, created_at DESC);
+
+-- Acelera la búsqueda de suscripciones push por usuario
+CREATE INDEX idx_push_sub_usuario ON public.tabla_push_subscription(ref_usuario);
 
 -- Acelera el proceso de envío masivo de alertas cuando el NotificationService gatilla una actualización
 CREATE INDEX idx_suscripciones_evaluacion ON public.tabla_suscripcion(ref_evaluacion);
@@ -394,26 +439,45 @@ DECLARE
     default_rol public.rol_usuario;
     user_nombre_completo VARCHAR(255);
 BEGIN
-    -- 1. Intentar capturar el nombre completo desde los metadatos del registro (si se provee en el registro)
-    user_nombre_completo := COALESCE(new.raw_user_meta_data->>'nombre_completo', 'Usuario Registrado');
+    -- 1. Capturar nombre completo con prioridad:
+    --    - metadata explícita (nombre_completo)
+    --    - claims de Microsoft Entra ID / Graph (full_name o name)
+    --    - fallback al alias del correo electrónico
+    user_nombre_completo := COALESCE(
+        NULLIF(TRIM(new.raw_user_meta_data->>'nombre_completo'), ''),
+        NULLIF(TRIM(new.raw_user_meta_data->>'full_name'), ''),
+        NULLIF(TRIM(new.raw_user_meta_data->>'name'), ''),
+        split_part(new.email, '@', 1)
+    );
 
-    -- 2. Decidir el rol inicial. 
-    -- Si el administrador registra una cuenta desde el backend o la API con metadata explícita, la respetamos.
-    -- En caso contrario (un registro público de la PWA), por defecto siempre es ESTUDIANTE.
+    -- 2. Decidir el rol inicial:
+    --    - Si viene definido explícitamente en metadata (ej. creado por admin con API), se respeta.
+    --    - Si el correo pertenece a estudiantes (@alumnos.utalca.cl), rol ESTUDIANTE.
+    --    - Si el correo pertenece a docentes/funcionarios (@utalca.cl), rol DOCENTE.
+    --    - Por defecto para cualquier otro caso, ESTUDIANTE.
     default_rol := CASE 
         WHEN new.raw_user_meta_data->>'rol' IN ('ADMIN', 'DOCENTE', 'ESTUDIANTE') 
         THEN (new.raw_user_meta_data->>'rol')::public.rol_usuario
+        WHEN new.email ILIKE '%@alumnos.utalca.cl' THEN 'ESTUDIANTE'::public.rol_usuario
+        WHEN new.email ILIKE '%@utalca.cl' THEN 'DOCENTE'::public.rol_usuario
         ELSE 'ESTUDIANTE'::public.rol_usuario
     END;
 
-    -- 3. Insertar el espejo en nuestra tabla pública de perfiles
+    -- 3. Insertar o actualizar el registro en tabla_usuario
     INSERT INTO public.tabla_usuario (id, nombre_completo, correo, rol)
     VALUES (
         new.id,
         user_nombre_completo,
         new.email,
         default_rol
-    );
+    )
+    ON CONFLICT (id) DO UPDATE SET
+        nombre_completo = CASE 
+            WHEN public.tabla_usuario.nombre_completo = 'Usuario Registrado' OR public.tabla_usuario.nombre_completo = split_part(EXCLUDED.correo, '@', 1)
+            THEN EXCLUDED.nombre_completo
+            ELSE public.tabla_usuario.nombre_completo
+        END,
+        updated_at = NOW();
     
     RETURN NEW;
 END;
@@ -423,6 +487,49 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- =========================================================================
+-- TRIGGERS DE SINCRONIZACIÓN BIDIRECCIONAL DE BORRADO DE USUARIOS
+-- =========================================================================
+-- Función para eliminar perfil en public.tabla_usuario al borrar usuario en auth.users
+CREATE OR REPLACE FUNCTION public.handle_user_deleted()
+RETURNS TRIGGER AS $
+BEGIN
+    IF pg_trigger_depth() > 1 THEN
+        RETURN OLD;
+    END IF;
+    DELETE FROM public.tabla_usuario WHERE id = OLD.id;
+    RETURN OLD;
+END;
+$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_auth_user_deleted ON auth.users;
+CREATE TRIGGER on_auth_user_deleted
+    AFTER DELETE ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION public.handle_user_deleted();
+
+COMMENT ON FUNCTION public.handle_user_deleted() IS 
+'Elimina en cascada el perfil público en tabla_usuario cuando una cuenta es eliminada en auth.users.';
+
+-- Función para eliminar cuenta en auth.users al borrar perfil en public.tabla_usuario
+CREATE OR REPLACE FUNCTION public.handle_tabla_usuario_deleted()
+RETURNS TRIGGER AS $
+BEGIN
+    IF pg_trigger_depth() > 1 THEN
+        RETURN OLD;
+    END IF;
+    DELETE FROM auth.users WHERE id = OLD.id;
+    RETURN OLD;
+END;
+$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_tabla_usuario_deleted ON public.tabla_usuario;
+CREATE TRIGGER on_tabla_usuario_deleted
+    AFTER DELETE ON public.tabla_usuario
+    FOR EACH ROW EXECUTE FUNCTION public.handle_tabla_usuario_deleted();
+
+COMMENT ON FUNCTION public.handle_tabla_usuario_deleted() IS 
+'Elimina en cascada la cuenta en auth.users cuando un registro de usuario es eliminado en tabla_usuario.';
 
 -- =========================================================================
 -- TRIGGERS DE VALIDACIÓN DE ROL DOCENTE EN CREACIÓN DE CURSOS

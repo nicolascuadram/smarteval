@@ -13,11 +13,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
+  security: {
+    checkOrigin: false
+  },
   vite: {
     envDir: path.resolve(__dirname, '..'),
     plugins: [tailwindcss()],
     optimizeDeps: {
-      include: ['html5-qrcode', 'pdf-lib', 'qrcode']
+      include: ['html5-qrcode', 'pdf-lib', 'qrcode', 'buffer']
     }
   },
   integrations: [

@@ -173,3 +173,8 @@
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.7);
 }
+
+/* Ocultamiento instantáneo de caracteres en campos de contraseña (elimina el eco temporal del SO) */
+.secure-password-mask {
+  -webkit-text-security: disc !important;
+}

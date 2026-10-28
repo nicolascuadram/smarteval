@@ -118,7 +118,20 @@ DROP POLICY IF EXISTS "Permitir crear evaluaciones" ON public.tabla_evaluacion;
 DROP POLICY IF EXISTS "Permitir actualizar evaluaciones" ON public.tabla_evaluacion;
 DROP POLICY IF EXISTS "Permitir eliminar evaluaciones" ON public.tabla_evaluacion;
 
-CREATE POLICY "Permitir lectura de evaluaciones a todos" ON public.tabla_evaluacion FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Permitir lectura de evaluaciones publicas o gestionadas" ON public.tabla_evaluacion;
+CREATE POLICY "Permitir lectura de evaluaciones publicas o gestionadas" 
+ON public.tabla_evaluacion 
+FOR SELECT 
+USING (
+    estado = 'VISIBLE'::public.estado_evaluacion
+    OR (
+        (SELECT auth.uid()) IS NOT NULL AND (
+            ref_gestor = (SELECT auth.uid())
+            OR public.fn_puede_gestionar_evaluacion(id, (SELECT auth.uid()))
+        )
+    )
+    OR CURRENT_USER = 'service_role'
+);
 CREATE POLICY "Permitir crear evaluaciones" ON public.tabla_evaluacion FOR INSERT WITH CHECK (true);
 CREATE POLICY "Permitir actualizar evaluaciones" ON public.tabla_evaluacion FOR UPDATE USING (true);
 CREATE POLICY "Permitir eliminar evaluaciones" ON public.tabla_evaluacion FOR DELETE USING (true);
@@ -181,7 +194,20 @@ ON public.tabla_archivo
 FOR SELECT 
 USING (
     (
-        (fecha_disponibilidad IS NULL OR fecha_disponibilidad <= NOW())
+        (
+            estado_visibilidad = 'VISIBLE'::public.estado_visibilidad_archivo
+            OR (
+                estado_visibilidad = 'PROGRAMADO'::public.estado_visibilidad_archivo
+                AND fecha_disponibilidad IS NOT NULL
+                AND fecha_disponibilidad <= NOW()
+            )
+        )
+        AND EXISTS (
+            SELECT 1 
+            FROM public.tabla_evaluacion e 
+            WHERE e.id = tabla_archivo.ref_evaluacion 
+              AND e.estado = 'VISIBLE'::public.estado_evaluacion
+        )
         AND public.fn_puede_estudiante_acceder_evaluacion(
             ref_evaluacion, 
             (SELECT correo FROM public.tabla_usuario WHERE id = (SELECT auth.uid()))
@@ -189,11 +215,12 @@ USING (
     )
     OR
     (
-        auth.uid() IS NOT NULL AND (
-            ref_gestor = auth.uid()
-            OR public.fn_puede_gestionar_evaluacion(ref_evaluacion, auth.uid())
+        (SELECT auth.uid()) IS NOT NULL AND (
+            ref_gestor = (SELECT auth.uid())
+            OR public.fn_puede_gestionar_evaluacion(ref_evaluacion, (SELECT auth.uid()))
         )
     )
+    OR CURRENT_USER = 'service_role'
 );
 CREATE POLICY "Permitir insertar archivos" ON public.tabla_archivo FOR INSERT WITH CHECK (true);
 CREATE POLICY "Permitir actualizar archivos" ON public.tabla_archivo FOR UPDATE USING (true);
@@ -242,10 +269,13 @@ USING (
 );
 
 -- 8. Tabla Notificación
+ALTER TABLE public.tabla_notificacion ENABLE ROW LEVEL SECURITY;
+
 DROP POLICY IF EXISTS "Lectura de notificaciones propias" ON public.tabla_notificacion;
 DROP POLICY IF EXISTS "Actualizacion de notificaciones propias" ON public.tabla_notificacion;
-DROP POLICY IF EXISTS "Eliminacion de notificaciones propias" ON public.tabla_notificacion;
 DROP POLICY IF EXISTS "Insercion de notificaciones" ON public.tabla_notificacion;
+DROP POLICY IF EXISTS "Insercion de notificaciones segura" ON public.tabla_notificacion;
+DROP POLICY IF EXISTS "Eliminacion de notificaciones propias" ON public.tabla_notificacion;
 
 CREATE POLICY "Lectura de notificaciones propias"
 ON public.tabla_notificacion
@@ -253,18 +283,9 @@ FOR SELECT
 USING (
     (SELECT auth.uid()) IS NOT NULL AND (
         ref_usuario = (SELECT auth.uid())
+        OR CURRENT_USER = 'service_role'
         OR EXISTS (
-            SELECT 1 
-            FROM public.tabla_evaluacion e
-            WHERE e.id = tabla_notificacion.ref_evaluacion 
-              AND (
-                  e.ref_gestor = (SELECT auth.uid()) 
-                  OR public.fn_es_titular_o_admin_curso(e.ref_curso, (SELECT auth.uid()))
-              )
-        )
-        OR EXISTS (
-            SELECT 1 
-            FROM public.tabla_usuario 
+            SELECT 1 FROM public.tabla_usuario 
             WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
         )
     )
@@ -274,30 +295,23 @@ CREATE POLICY "Actualizacion de notificaciones propias"
 ON public.tabla_notificacion
 FOR UPDATE
 USING (
-    (SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid())
+    ((SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
 )
 WITH CHECK (
-    (SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid())
+    ((SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
 );
 
-CREATE POLICY "Insercion de notificaciones"
+CREATE POLICY "Insercion de notificaciones segura"
 ON public.tabla_notificacion
 FOR INSERT
 WITH CHECK (
-    (SELECT auth.uid()) IS NOT NULL AND (
-        EXISTS (
-            SELECT 1 
-            FROM public.tabla_evaluacion e
-            WHERE e.id = tabla_notificacion.ref_evaluacion 
-              AND (
-                  e.ref_gestor = (SELECT auth.uid()) 
-                  OR public.fn_es_titular_o_admin_curso(e.ref_curso, (SELECT auth.uid()))
-              )
-        )
-        OR EXISTS (
-            SELECT 1 
-            FROM public.tabla_usuario 
-            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+    CURRENT_USER = 'service_role'
+    OR (
+        (SELECT auth.uid()) IS NOT NULL AND EXISTS (
+            SELECT 1 FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol IN ('DOCENTE', 'ADMIN')
         )
     )
 );
@@ -308,12 +322,81 @@ FOR DELETE
 USING (
     (SELECT auth.uid()) IS NOT NULL AND (
         ref_usuario = (SELECT auth.uid())
+        OR CURRENT_USER = 'service_role'
         OR EXISTS (
-            SELECT 1 
-            FROM public.tabla_usuario 
+            SELECT 1 FROM public.tabla_usuario 
             WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
         )
     )
+);
+
+-- Tabla Push Subscription
+ALTER TABLE public.tabla_push_subscription ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Gestion de suscripciones push propias" ON public.tabla_push_subscription;
+CREATE POLICY "Gestion de suscripciones push propias"
+ON public.tabla_push_subscription
+FOR ALL
+USING (
+    ((SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+    OR EXISTS (
+        SELECT 1 FROM public.tabla_usuario 
+        WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+    )
+)
+WITH CHECK (
+    ((SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+    OR EXISTS (
+        SELECT 1 FROM public.tabla_usuario 
+        WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+    )
+);
+
+-- Tabla Suscripción
+ALTER TABLE public.tabla_suscripcion ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Lectura de suscripciones" ON public.tabla_suscripcion;
+DROP POLICY IF EXISTS "Auto-suscripcion de estudiantes" ON public.tabla_suscripcion;
+DROP POLICY IF EXISTS "Desuscripcion de estudiantes" ON public.tabla_suscripcion;
+
+CREATE POLICY "Lectura de suscripciones"
+ON public.tabla_suscripcion
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR CURRENT_USER = 'service_role'
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_evaluacion e
+            WHERE e.id = tabla_suscripcion.ref_evaluacion 
+              AND (
+                  e.ref_gestor = (SELECT auth.uid()) 
+                  OR public.fn_puede_ver_gestores_curso(e.ref_curso, (SELECT auth.uid()))
+              )
+        )
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario 
+            WHERE id = (SELECT auth.uid()) AND rol = 'ADMIN'
+        )
+    )
+);
+
+CREATE POLICY "Auto-suscripcion de estudiantes"
+ON public.tabla_suscripcion
+FOR INSERT
+WITH CHECK (
+    ((SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+);
+
+CREATE POLICY "Desuscripcion de estudiantes"
+ON public.tabla_suscripcion
+FOR DELETE
+USING (
+    ((SELECT auth.uid()) IS NOT NULL AND ref_usuario = (SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
 );
 
 -- =========================================================================

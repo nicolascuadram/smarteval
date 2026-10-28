@@ -15,6 +15,13 @@
         max_size 100MB
     }
 
+    # Plantillas de correo para Supabase Auth (GoTrue)
+    handle /templates/* {
+        root * /templates
+        uri strip_prefix /templates
+        file_server
+    }
+
     # Supabase API Gateway (Kong)
     @supabase_api path /auth/v1/* /rest/v1/* /graphql/v1 /realtime/v1/* /storage/v1/* /functions/v1/* /sso/*
 
@@ -53,4 +60,13 @@
     reverse_proxy studio:3000
 
     header -Server
+}
+
+# Endpoint HTTP interno para plantillas de GoTrue (Supabase Auth)
+http://proxy, http://proxy:80 {
+    handle /templates/* {
+        root * /templates
+        uri strip_prefix /templates
+        file_server
+    }
 }

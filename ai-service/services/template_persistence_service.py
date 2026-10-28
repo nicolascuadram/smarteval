@@ -124,6 +124,7 @@ class TemplatePersistenceService:
             "tipo_documento": tipo_documento,  # 'DOCUMENTO' o 'INSTRUMENTO'
             "origen": "IA",
             "qr_inyectado": False,
+            "estado_visibilidad": "OCULTO",
             "datos_plantilla": doc_dump,
         }
 

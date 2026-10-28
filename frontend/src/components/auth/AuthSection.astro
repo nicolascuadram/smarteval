@@ -1,6 +1,7 @@
 ---
 import GraduationCapIcon from "../icons/GraduationCapIcon.astro";
 import { AuthForm } from "./AuthForm.tsx";
+import InstitutionalLoginButton from "./InstitutionalLoginButton.tsx";
 ---
 
 <section class="w-full p-0 lg:py-8 lg:px-0">
@@ -26,7 +27,7 @@ import { AuthForm } from "./AuthForm.tsx";
                     Usa tu correo institucional @utalca.cl o @alumnos.utalca.cl
                 </p>
                 <!-- Botón acceso institucional -->
-                <button class="btn btn-primary"> Acceso institucional </button>
+                <InstitutionalLoginButton client:load />
             </div>
         </div>
 

@@ -1,0 +1,16 @@
+---
+import DocenteLayout from "../../layouts/DocenteLayout.astro";
+import { DocenteNotificationsView } from "../../components/docente/notificaciones/DocenteNotificationsView";
+---
+
+<DocenteLayout
+    title="Notificaciones"
+    context="global"
+    activeTab="notificaciones"
+    breadcrumbs={[
+        { label: "Inicio", href: "/docente/cursos" },
+        { label: "Notificaciones", href: "/docente/notificaciones" },
+    ]}
+>
+    <DocenteNotificationsView client:load />
+</DocenteLayout>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AdminService } from '../../services/AdminService';
 import { feedback } from '../../utils/feedback';
 import { Modal } from '../ui';
+import { EyeIcon, EyeOffIcon } from '../icons/react/Icons';
 
 interface CreateDocenteModalProps {
     isOpen: boolean;
@@ -17,6 +18,7 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
     const [nombreCompleto, setNombreCompleto] = useState('');
     const [correo, setCorreo] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -31,6 +33,7 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
             setNombreCompleto('');
             setCorreo('');
             setPassword('');
+            setShowPassword(false);
         } catch (err: any) {
             feedback.error('Error al registrar docente', err.message || 'Error al registrar la cuenta del docente.');
         } finally {
@@ -55,6 +58,8 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                     <input
                         type="text"
                         id="docente-nombre"
+                        name="nombreCompleto"
+                        autoComplete="name"
                         placeholder="Nombre del docente"
                         className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                         value={nombreCompleto}
@@ -72,6 +77,8 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                     <input
                         type="email"
                         id="docente-correo"
+                        name="email"
+                        autoComplete="email"
                         placeholder="Correo institucional del docente"
                         className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                         value={correo}
@@ -89,17 +96,32 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                         Contraseña Inicial
                         <span className="text-error"> *</span>
                     </label>
-                    <input
-                        type="password"
-                        id="docente-pass"
-                        placeholder="••••••••••••"
-                        className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={6}
-                        disabled={loading}
-                    />
+                    <div className="relative w-full">
+                        <input
+                            type={showPassword ? 'text' : 'password'}
+                            id="docente-pass"
+                            name="password"
+                            autoComplete="new-password"
+                            placeholder="••••••••••••"
+                            className={`w-full bg-white border border-border rounded-lg pl-3.5 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary ${!showPassword ? 'secure-password-mask' : ''}`}
+                            style={!showPassword ? { WebkitTextSecurity: 'disc' } : undefined}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            minLength={6}
+                            disabled={loading}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-neutral hover:text-heading transition-colors focus:outline-none rounded cursor-pointer"
+                            title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                            aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                            tabIndex={-1}
+                        >
+                            {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                        </button>
+                    </div>
                 </div>
 
                 {/* Botones */}

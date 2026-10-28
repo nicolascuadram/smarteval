@@ -1,6 +1,14 @@
 import { supabase } from '../utils/supabase';
 import { QrPdfService } from './QrPdfService';
-import type { Archivo, TipoDocumentoAcademico, UpdateFileDTO, QrCornerPosition } from '../types/database.types';
+import { NotificationService } from './NotificationService';
+import type {
+    Archivo,
+    TipoDocumentoAcademico,
+    UpdateFileDTO,
+    QrCornerPosition,
+    EstadoVisibilidadArchivo,
+    NotificationEventType,
+} from '../types/database.types';
 
 const BUCKET_NAME = 'material-evaluaciones';
 
@@ -37,6 +45,7 @@ export class FileService {
             ref_gestor: string;
             tipo_documento: TipoDocumentoAcademico;
             customName?: string;
+            estado_visibilidad?: EstadoVisibilidadArchivo;
             fecha_disponibilidad?: string | null;
             qr_inyectado?: boolean;
             qr_position?: QrCornerPosition;
@@ -46,6 +55,22 @@ export class FileService {
     ): Promise<Archivo> {
         if (!file) {
             throw new Error('Debes seleccionar un archivo para subir.');
+        }
+
+        const finalVisibilidad: EstadoVisibilidadArchivo =
+            params.estado_visibilidad || (params.fecha_disponibilidad ? 'PROGRAMADO' : 'OCULTO');
+
+        // Validación de dependencia: No se puede publicar un archivo como VISIBLE si la evaluación está en OCULTO
+        if (finalVisibilidad === 'VISIBLE') {
+            const { data: evalData } = await supabase
+                .from('tabla_evaluacion')
+                .select('estado')
+                .eq('id', params.ref_evaluacion)
+                .maybeSingle();
+
+            if (evalData && evalData.estado === 'OCULTO') {
+                throw new Error('No es posible publicar un archivo como VISIBLE si la evaluación asociada se encuentra en estado OCULTO.');
+            }
         }
 
         const sanitizedFileName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
@@ -104,7 +129,8 @@ export class FileService {
                 tipo_documento: params.tipo_documento,
                 origen: 'SUBIDO',
                 qr_inyectado: willInjectQr,
-                fecha_disponibilidad: params.fecha_disponibilidad || null,
+                estado_visibilidad: finalVisibilidad,
+                fecha_disponibilidad: finalVisibilidad === 'PROGRAMADO' ? (params.fecha_disponibilidad || null) : null,
                 es_contexto_ia: params.es_contexto_ia ?? false,
                 estado_indexacion: params.es_contexto_ia ? 'PROCESSING' : 'NOT_INDEXED',
             })
@@ -120,6 +146,16 @@ export class FileService {
             throw new Error(`Error al registrar el archivo en la base de datos: ${dbError.message}`);
         }
 
+        if (!params.es_contexto_ia && finalVisibilidad === 'VISIBLE') {
+            FileService.dispatchFileNotification({
+                ref_evaluacion: params.ref_evaluacion,
+                ref_gestor: params.ref_gestor,
+                nombre: finalName,
+                tipo_documento: params.tipo_documento,
+                file_id: data.id,
+            });
+        }
+
         return data as Archivo;
     }
 
@@ -130,6 +166,7 @@ export class FileService {
         nombre: string;
         url: string;
         tipo_documento?: TipoDocumentoAcademico;
+        estado_visibilidad?: EstadoVisibilidadArchivo;
         fecha_disponibilidad?: string | null;
         es_contexto_ia?: boolean;
     }): Promise<Archivo> {
@@ -147,6 +184,22 @@ export class FileService {
             mimeType = 'video/vimeo';
         }
 
+        const finalVisibilidad: EstadoVisibilidadArchivo =
+            params.estado_visibilidad || (params.fecha_disponibilidad ? 'PROGRAMADO' : 'OCULTO');
+
+        // Validación de dependencia: No se puede registrar un enlace como VISIBLE si la evaluación está en OCULTO
+        if (finalVisibilidad === 'VISIBLE') {
+            const { data: evalData } = await supabase
+                .from('tabla_evaluacion')
+                .select('estado')
+                .eq('id', params.ref_evaluacion)
+                .maybeSingle();
+
+            if (evalData && evalData.estado === 'OCULTO') {
+                throw new Error('No es posible registrar un enlace como VISIBLE si la evaluación asociada se encuentra en estado OCULTO.');
+            }
+        }
+
         const { data, error } = await supabase
             .from('tabla_archivo')
             .insert({
@@ -158,7 +211,8 @@ export class FileService {
                 tipo_documento: params.tipo_documento || 'APOYO',
                 origen: 'MANUAL',
                 qr_inyectado: false,
-                fecha_disponibilidad: params.fecha_disponibilidad || null,
+                estado_visibilidad: finalVisibilidad,
+                fecha_disponibilidad: finalVisibilidad === 'PROGRAMADO' ? (params.fecha_disponibilidad || null) : null,
                 es_contexto_ia: params.es_contexto_ia ?? false,
                 estado_indexacion: params.es_contexto_ia ? 'PROCESSING' : 'NOT_INDEXED',
             })
@@ -172,7 +226,45 @@ export class FileService {
             throw new Error(`Error al registrar el enlace externo: ${error.message}`);
         }
 
+        if (!params.es_contexto_ia && finalVisibilidad === 'VISIBLE') {
+            FileService.dispatchFileNotification({
+                ref_evaluacion: params.ref_evaluacion,
+                ref_gestor: params.ref_gestor,
+                nombre: cleanNombre,
+                tipo_documento: params.tipo_documento || 'APOYO',
+                file_id: data.id,
+            });
+        }
+
         return data as Archivo;
+    }
+
+    private static dispatchFileNotification(params: {
+        ref_evaluacion: string;
+        ref_gestor: string;
+        nombre: string;
+        tipo_documento?: TipoDocumentoAcademico;
+        file_id: string;
+    }): void {
+        if (typeof window === 'undefined') return;
+
+        const tipoEvento: NotificationEventType =
+            params.tipo_documento === 'INSTRUMENTO' || (params.tipo_documento as string) === 'PAUTA'
+                ? 'PAUTA_PUBLICADA'
+                : 'MATERIAL_PUBLICADO';
+
+        NotificationService.dispatch({
+            tipo_evento: tipoEvento,
+            payload: {
+                ref_evaluacion: params.ref_evaluacion,
+                ref_emisor: params.ref_gestor,
+                titulo_material: params.nombre,
+                file_id: params.file_id,
+                tipo_documento: params.tipo_documento,
+            },
+        }).catch((err) => {
+            console.warn('[FileService] Error no bloqueante al despachar notificación:', err);
+        });
     }
 
     // Retorna la URL pública de previsualización (sujeta a disponibilidad)
@@ -310,9 +402,40 @@ export class FileService {
 
     // Actualiza metadatos o disponibilidad de un archivo
     static async updateFile(fileId: string, dto: UpdateFileDTO): Promise<Archivo> {
-        const updates: any = {};
+        const { data: prevFile } = await supabase
+            .from('tabla_archivo')
+            .select('estado_visibilidad, fecha_disponibilidad, tipo_documento, nombre, ref_evaluacion, ref_gestor, es_contexto_ia')
+            .eq('id', fileId)
+            .maybeSingle();
+
+        // Validación de dependencia: No se puede cambiar a VISIBLE si la evaluación está en OCULTO
+        if (dto.estado_visibilidad === 'VISIBLE') {
+            const targetEvalId = prevFile?.ref_evaluacion;
+            if (targetEvalId) {
+                const { data: evalData } = await supabase
+                    .from('tabla_evaluacion')
+                    .select('estado')
+                    .eq('id', targetEvalId)
+                    .maybeSingle();
+
+                if (evalData && evalData.estado === 'OCULTO') {
+                    throw new Error('No es posible cambiar la visibilidad a VISIBLE porque la evaluación asociada se encuentra en estado OCULTO.');
+                }
+            }
+        }
+
+        const updates: Record<string, any> = {};
         if (dto.nombre !== undefined) updates.nombre = dto.nombre.trim();
         if (dto.tipo_documento !== undefined) updates.tipo_documento = dto.tipo_documento;
+        if (dto.estado_visibilidad !== undefined) {
+            updates.estado_visibilidad = dto.estado_visibilidad;
+            if (
+                (dto.estado_visibilidad === 'OCULTO' || dto.estado_visibilidad === 'VISIBLE') &&
+                dto.fecha_disponibilidad === undefined
+            ) {
+                updates.fecha_disponibilidad = null;
+            }
+        }
         if (dto.fecha_disponibilidad !== undefined) updates.fecha_disponibilidad = dto.fecha_disponibilidad;
         if (dto.qr_inyectado !== undefined) updates.qr_inyectado = dto.qr_inyectado;
         if (dto.es_contexto_ia !== undefined) updates.es_contexto_ia = dto.es_contexto_ia;
@@ -331,6 +454,22 @@ export class FileService {
 
         if (error) {
             throw new Error(error.message);
+        }
+
+        const prevEstado =
+            prevFile?.estado_visibilidad ||
+            (prevFile?.fecha_disponibilidad && new Date(prevFile.fecha_disponibilidad) > new Date()
+                ? 'PROGRAMADO'
+                : 'OCULTO');
+
+        if (prevFile && !data.es_contexto_ia && prevEstado !== 'VISIBLE' && data.estado_visibilidad === 'VISIBLE') {
+            FileService.dispatchFileNotification({
+                ref_evaluacion: data.ref_evaluacion,
+                ref_gestor: data.ref_gestor,
+                nombre: data.nombre,
+                tipo_documento: data.tipo_documento,
+                file_id: data.id,
+            });
         }
 
         return data as Archivo;

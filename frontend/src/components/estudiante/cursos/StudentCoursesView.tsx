@@ -95,6 +95,8 @@ export const StudentCoursesView: React.FC = () => {
                     <div className="relative w-full sm:w-64">
                         <input
                             type="text"
+                            id="search-student-courses"
+                            name="search"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Buscar asignatura..."

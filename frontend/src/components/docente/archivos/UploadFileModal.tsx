@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
 import { FileService } from '../../../services/FileService';
+import { EvaluationService } from '../../../services/EvaluationService';
 import { AuthService } from '../../../services/AuthService';
 import { feedback } from '../../../utils/feedback';
-import type { Archivo, TipoDocumentoAcademico, QrCornerPosition } from '../../../types/database.types';
-import { PDFIcon, VideoIcon } from '../../icons/react/Icons';
+import type {
+    Archivo,
+    Evaluacion,
+    EstadoEvaluacion,
+    TipoDocumentoAcademico,
+    QrCornerPosition,
+    EstadoVisibilidadArchivo,
+} from '../../../types/database.types';
+import { PDFIcon, VideoIcon, EyeOffIcon, EyeIcon, ClockIcon, AlertCircleIcon } from '../../icons/react/Icons';
 import { Modal } from '../../ui/Modal';
 import { FileMetadataForm } from './FileMetadataForm';
+import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
 
 interface UploadFileModalProps {
     evalId: string;
@@ -13,6 +22,8 @@ interface UploadFileModalProps {
     isOpen: boolean;
     onClose: () => void;
     onUploaded: (newFile: Archivo) => void;
+    evaluationEstado?: EstadoEvaluacion;
+    onEvaluationPublished?: (updatedEval: Evaluacion) => void;
 }
 
 export const UploadFileModal: React.FC<UploadFileModalProps> = ({
@@ -21,14 +32,16 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
     isOpen,
     onClose,
     onUploaded,
+    evaluationEstado,
+    onEvaluationPublished,
 }) => {
     const [tab, setTab] = useState<'file' | 'link'>('file');
 
-    // Estado para Archivo físico
+    // Estado para Archivo físico y visibilidad compartida
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [customName, setCustomName] = useState('');
     const [tipoDoc, setTipoDoc] = useState<TipoDocumentoAcademico>('DOCUMENTO');
-    const [isScheduled, setIsScheduled] = useState(false);
+    const [visibilidad, setVisibilidad] = useState<EstadoVisibilidadArchivo>('OCULTO');
     const [scheduledDate, setScheduledDate] = useState('');
     const [injectQr, setInjectQr] = useState(false);
     const [qrPosition, setQrPosition] = useState<QrCornerPosition>('TOP_RIGHT');
@@ -38,15 +51,12 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
     const [linkUrl, setLinkUrl] = useState('');
 
     const [loading, setLoading] = useState(false);
+    const [showEvalPrompt, setShowEvalPrompt] = useState(false);
 
     const isPdf = selectedFile ? (selectedFile.type === 'application/pdf' || selectedFile.name.toLowerCase().endsWith('.pdf')) : false;
 
-    const handleFileSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!selectedFile) {
-            feedback.error('Archivo no seleccionado', 'Por favor selecciona un archivo para subir.');
-            return;
-        }
+    const executeFileUpload = async (publishEvaluationFirst: boolean) => {
+        if (!selectedFile) return;
 
         setLoading(true);
 
@@ -63,7 +73,12 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 }
             }
 
-            const fechaDisponibilidad = isScheduled && scheduledDate ? new Date(scheduledDate).toISOString() : null;
+            if (publishEvaluationFirst) {
+                const updatedEval = await EvaluationService.setEvaluationVisibility(evalId, 'VISIBLE', 'DOCENTE_MANUAL');
+                onEvaluationPublished?.(updatedEval);
+            }
+
+            const fechaDisponibilidad = visibilidad === 'PROGRAMADO' && scheduledDate ? new Date(scheduledDate).toISOString() : null;
             const evalUrl = `${window.location.origin}/e/${evalId}`;
 
             const newFile = await FileService.uploadPhysicalFile(selectedFile, {
@@ -71,24 +86,33 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 ref_gestor: activeUserId,
                 tipo_documento: tipoDoc,
                 customName: customName.trim() || undefined,
+                estado_visibilidad: visibilidad,
                 fecha_disponibilidad: fechaDisponibilidad,
                 qr_inyectado: injectQr,
                 qr_position: qrPosition,
                 evalUrl,
             });
 
+            const estadoMsg =
+                visibilidad === 'OCULTO'
+                    ? 'guardado como oculto (privado).'
+                    : visibilidad === 'PROGRAMADO'
+                    ? 'programado para su liberación automática.'
+                    : 'publicado y visible para los estudiantes.';
+
             if (injectQr) {
-                feedback.success('¡Archivo subido con éxito!', `"${newFile.nombre}" subido con código QR inyectado.`);
+                feedback.success('¡Archivo subido con éxito!', `"${newFile.nombre}" subido con código QR inyectado y ${estadoMsg}`);
             } else {
-                feedback.success('¡Archivo subido con éxito!', `"${newFile.nombre}" ya está disponible en la evaluación.`);
+                feedback.success('¡Archivo subido con éxito!', `"${newFile.nombre}" fue ${estadoMsg}`);
             }
 
+            setShowEvalPrompt(false);
             onUploaded(newFile);
             onClose();
             // Reset
             setSelectedFile(null);
             setCustomName('');
-            setIsScheduled(false);
+            setVisibilidad('OCULTO');
             setScheduledDate('');
             setInjectQr(false);
             setQrPosition('TOP_RIGHT');
@@ -99,8 +123,27 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
         }
     };
 
-    const handleLinkSubmit = async (e: React.FormEvent) => {
+    const handleFileSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!selectedFile) {
+            feedback.error('Archivo no seleccionado', 'Por favor selecciona un archivo para subir.');
+            return;
+        }
+
+        if (visibilidad === 'PROGRAMADO' && !scheduledDate) {
+            feedback.error('Fecha requerida', 'Debes seleccionar una fecha y hora para programar la publicación del archivo.');
+            return;
+        }
+
+        if (visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO') {
+            setShowEvalPrompt(true);
+            return;
+        }
+
+        await executeFileUpload(false);
+    };
+
+    const executeLinkUpload = async (publishEvaluationFirst: boolean) => {
         setLoading(true);
 
         try {
@@ -116,7 +159,12 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 }
             }
 
-            const fechaDisponibilidad = isScheduled && scheduledDate ? new Date(scheduledDate).toISOString() : null;
+            if (publishEvaluationFirst) {
+                const updatedEval = await EvaluationService.setEvaluationVisibility(evalId, 'VISIBLE', 'DOCENTE_MANUAL');
+                onEvaluationPublished?.(updatedEval);
+            }
+
+            const fechaDisponibilidad = visibilidad === 'PROGRAMADO' && scheduledDate ? new Date(scheduledDate).toISOString() : null;
 
             const newFile = await FileService.registerExternalMedia({
                 ref_evaluacion: evalId,
@@ -124,15 +172,24 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 nombre: linkName,
                 url: linkUrl,
                 tipo_documento: 'APOYO',
+                estado_visibilidad: visibilidad,
                 fecha_disponibilidad: fechaDisponibilidad,
             });
 
-            feedback.success('Enlace registrado', `El recurso multimedia "${newFile.nombre}" se agregó correctamente.`);
+            const estadoMsg =
+                visibilidad === 'OCULTO'
+                    ? 'se guardó como oculto.'
+                    : visibilidad === 'PROGRAMADO'
+                    ? 'se programó correctamente.'
+                    : 'ya está visible para los estudiantes.';
+
+            feedback.success('Enlace registrado', `El recurso multimedia "${newFile.nombre}" ${estadoMsg}`);
+            setShowEvalPrompt(false);
             onUploaded(newFile);
             onClose();
             setLinkName('');
             setLinkUrl('');
-            setIsScheduled(false);
+            setVisibilidad('OCULTO');
             setScheduledDate('');
         } catch (err: any) {
             feedback.error('Error al registrar enlace', err.message || 'Error al registrar el enlace.');
@@ -141,13 +198,38 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
         }
     };
 
+    const handleLinkSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (visibilidad === 'PROGRAMADO' && !scheduledDate) {
+            feedback.error('Fecha requerida', 'Debes seleccionar una fecha y hora para programar la publicación del enlace.');
+            return;
+        }
+
+        if (visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO') {
+            setShowEvalPrompt(true);
+            return;
+        }
+
+        await executeLinkUpload(false);
+    };
+
+    const handleConfirmPublishBoth = async () => {
+        if (tab === 'file') {
+            await executeFileUpload(true);
+        } else {
+            await executeLinkUpload(true);
+        }
+    };
+
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={onClose}
-            title="Nuevo Archivo"
-            maxWidth="lg"
-        >
+        <>
+            <Modal
+                isOpen={isOpen}
+                onClose={onClose}
+                title="Nuevo Archivo"
+                maxWidth="lg"
+            >
             <div className="flex flex-col">
                 {/* Tabs */}
                 <div className="flex p-1 border-b border-border bg-white">
@@ -231,8 +313,8 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                         <FileMetadataForm
                             tipoDoc={tipoDoc}
                             onTipoDocChange={setTipoDoc}
-                            isScheduled={isScheduled}
-                            onIsScheduledChange={setIsScheduled}
+                            visibilidad={visibilidad}
+                            onVisibilidadChange={setVisibilidad}
                             scheduledDate={scheduledDate}
                             onScheduledDateChange={setScheduledDate}
                             isPdf={isPdf}
@@ -242,6 +324,15 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                             onQrPositionChange={setQrPosition}
                             disabled={loading}
                         />
+
+                        {visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO' && (
+                            <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
+                                <AlertCircleIcon size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                                <span>
+                                    La evaluación está actualmente <strong>Oculta</strong>. Al guardar el archivo como visible, se solicitará hacer visible la evaluación.
+                                </span>
+                            </div>
+                        )}
 
                         {/* Botones */}
                         <div className="flex justify-end items-center gap-3 pt-4 border-t border-border/60">
@@ -298,38 +389,93 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                             />
                         </div>
 
-                        {/* Programación de disponibilidad */}
-                        <div className="flex flex-col gap-2 pt-4 border-t border-border/60">
-                            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-heading">
-                                <input
-                                    type="checkbox"
-                                    checked={isScheduled}
-                                    onChange={(e) => setIsScheduled(e.target.checked)}
-                                    className="rounded border-border text-primary focus:ring-primary w-4 h-4 cursor-pointer"
-                                    disabled={loading}
-                                />
-                                <span>Configurar Disponibilidad</span>
+                        {/* Visibilidad para Estudiantes */}
+                        <div className="flex flex-col gap-2.5 pt-4 border-t border-border/60">
+                            <label className="text-sm font-semibold text-heading">
+                                Visibilidad para Estudiantes
                             </label>
 
-                            {isScheduled && (
-                                <input
-                                    type="datetime-local"
-                                    value={scheduledDate}
-                                    onChange={(e) => setScheduledDate(e.target.value)}
-                                    className="bg-white border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                                    required={isScheduled}
+                            <div className="grid grid-cols-3 gap-1.5 p-1 bg-tertiary/80 border border-border rounded-xl">
+                                <button
+                                    type="button"
                                     disabled={loading}
-                                />
-                            )}
-                            {!isScheduled && (
-                                <span className="text-[11px] text-placeholder">
-                                    El enlace será inmediatamente visible para los estudiantes.
+                                    onClick={() => setVisibilidad('OCULTO')}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                                        visibilidad === 'OCULTO'
+                                            ? 'bg-white text-slate-800 shadow-2xs border border-slate-200 font-bold'
+                                            : 'text-neutral hover:text-heading border border-transparent'
+                                    }`}
+                                >
+                                    <EyeOffIcon size={14} />
+                                    <span>Oculto</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    onClick={() => setVisibilidad('VISIBLE')}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                                        visibilidad === 'VISIBLE'
+                                            ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200 font-bold'
+                                            : 'text-neutral hover:text-heading border border-transparent'
+                                    }`}
+                                >
+                                    <EyeIcon size={14} />
+                                    <span>Visible</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    onClick={() => setVisibilidad('PROGRAMADO')}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                                        visibilidad === 'PROGRAMADO'
+                                            ? 'bg-amber-50 text-amber-700 shadow-2xs border border-amber-200 font-bold'
+                                            : 'text-neutral hover:text-heading border border-transparent'
+                                    }`}
+                                >
+                                    <ClockIcon size={14} />
+                                    <span>Programado</span>
+                                </button>
+                            </div>
+
+                            {visibilidad === 'OCULTO' && (
+                                <span className="text-[11px] text-placeholder leading-relaxed">
+                                    El archivo permanecerá privado y oculto para los estudiantes hasta que decidas publicarlo.
                                 </span>
                             )}
+
+                            {visibilidad === 'VISIBLE' && (
+                                <span className="text-[11px] text-emerald-700 leading-relaxed font-medium">
+                                    El archivo estará disponible de inmediato para los estudiantes y se enviará una notificación.
+                                </span>
+                            )}
+
+                            {visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO' && (
+                                <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
+                                    <AlertCircleIcon size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                                    <span>
+                                        La evaluación está actualmente <strong>Oculta</strong>. Al guardar el enlace como visible, se solicitará hacer visible la evaluación.
+                                    </span>
+                                </div>
+                            )}
+
+                            {visibilidad === 'PROGRAMADO' && (
+                                <div className="flex flex-col gap-2 animate-in fade-in duration-100">
+                                    <input
+                                        type="datetime-local"
+                                        value={scheduledDate}
+                                        onChange={(e) => setScheduledDate(e.target.value)}
+                                        className="bg-white border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                        required
+                                        disabled={loading}
+                                    />
+                                    <span className="text-[11px] text-placeholder leading-relaxed">
+                                        El archivo permanecerá oculto y se revelará automáticamente en la fecha y hora indicadas.
+                                    </span>
+                                </div>
+                            )}
                         </div>
-
-                        {/* Contexto IA para enlace */}
-
 
                         {/* Botones */}
                         <div className="flex justify-end items-center gap-3 pt-4 border-t border-border/60">
@@ -352,6 +498,15 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                     </form>
                 )}
             </div>
-        </Modal>
+            </Modal>
+
+            <EvaluationVisibilityPromptModal
+                isOpen={showEvalPrompt}
+                fileName={tab === 'file' ? (customName.trim() || selectedFile?.name) : linkName.trim()}
+                isLoading={loading}
+                onConfirmPublishBoth={handleConfirmPublishBoth}
+                onCancel={() => setShowEvalPrompt(false)}
+            />
+        </>
     );
 };

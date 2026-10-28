@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
 import { NotificationService } from '../../../services/NotificationService';
+import { NotificationRealtimeClient } from '../../../services/NotificationRealtimeClient';
 import {
     HouseIcon,
     BookOpenIcon,
@@ -18,30 +19,40 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
     const { user } = useAuth();
     const [currentPath, setCurrentPath] = useState(propPath || '');
     const [unreadCount, setUnreadCount] = useState<number>(0);
+    const [isMounted, setIsMounted] = useState(false);
 
     // Sincronizar ruta en cliente
     useEffect(() => {
+        setIsMounted(true);
         if (typeof window !== 'undefined') {
             setCurrentPath(window.location.pathname + window.location.search);
         }
     }, [propPath]);
 
-    // Consultar notificaciones no leídas periódicamente y tras eventos
+    // Consultar notificaciones no leídas de forma reactiva en tiempo real
     useEffect(() => {
         if (!user?.id) return;
 
-        let isMounted = true;
+        let active = true;
         const fetchUnread = async () => {
             try {
                 const count = await NotificationService.getUnreadCount(user.id);
-                if (isMounted) setUnreadCount(count);
+                if (active) setUnreadCount(count);
             } catch (err) {
                 // Silencioso para no romper la navegación
             }
         };
 
+        // Carga inicial
         fetchUnread();
-        const interval = setInterval(fetchUnread, 30000);
+
+        // Suscripción reactiva WebSocket en tiempo real
+        const unsubscribe = NotificationRealtimeClient.subscribe({
+            userId: user.id,
+            onInsert: () => fetchUnread(),
+            onUpdate: () => fetchUnread(),
+            onDelete: () => fetchUnread(),
+        });
 
         const handleNotifUpdate = () => {
             fetchUnread();
@@ -49,12 +60,13 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
         window.addEventListener('notifications-updated', handleNotifUpdate);
 
         return () => {
-            isMounted = false;
-            clearInterval(interval);
+            active = false;
+            unsubscribe();
             window.removeEventListener('notifications-updated', handleNotifUpdate);
         };
     }, [user?.id]);
 
+    const isAuthenticated = isMounted && !!user;
     const pathname = currentPath.split('?')[0];
     const isInicio = pathname === '/estudiante' || pathname === '/estudiante/';
     const isPublicHome = pathname === '/' || pathname === '';
@@ -73,7 +85,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
             className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white/95 backdrop-blur-md border-t border-border shadow-[0_-4px_25px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom,0px)]"
         >
             <div className="flex items-center justify-around h-16 max-w-md mx-auto px-2 relative">
-                {user ? (
+                {isAuthenticated ? (
                     <>
                         {/* 1. Inicio */}
                         <a

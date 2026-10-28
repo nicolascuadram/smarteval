@@ -1,5 +1,7 @@
 import { supabase } from '../utils/supabase';
-import type { Evaluacion, CreateEvaluationDTO, UpdateEvaluationDTO } from '../types/database.types';
+import type { Evaluacion, CreateEvaluationDTO, UpdateEvaluationDTO, EstadoEvaluacion, UpdateFileDTO, Archivo } from '../types/database.types';
+import { NotificationService } from './NotificationService';
+import { FileService } from './FileService';
 
 export class EvaluationService {
     // Genera un slug único amigable a partir del título o código
@@ -45,10 +47,10 @@ export class EvaluationService {
     }
 
     // Obtiene una evaluación específica por su ID
-    static async getEvaluationById(evalId: string): Promise<Evaluacion | null> {
+    static async getEvaluationById(evalId: string, client = supabase): Promise<Evaluacion | null> {
         if (!evalId) return null;
 
-        const { data, error } = await supabase
+        const { data, error } = await client
             .from('tabla_evaluacion')
             .select(`
                 *,
@@ -72,10 +74,10 @@ export class EvaluationService {
     }
 
     // Obtiene una evaluación por su slug_url (para acceso público/QR)
-    static async getEvaluationBySlug(slug: string): Promise<Evaluacion | null> {
+    static async getEvaluationBySlug(slug: string, client = supabase): Promise<Evaluacion | null> {
         if (!slug) return null;
 
-        const { data, error } = await supabase
+        const { data, error } = await client
             .from('tabla_evaluacion')
             .select(`
                 *,
@@ -117,7 +119,7 @@ export class EvaluationService {
                 titulo: cleanTitulo,
                 tipo: dto.tipo,
                 slug_url: newId,
-                estado: dto.estado || 'PENDIENTE',
+                estado: dto.estado || 'OCULTO',
             })
             .select(`
                 *,
@@ -134,7 +136,24 @@ export class EvaluationService {
     }
 
     // Actualiza los metadatos o estado de una evaluación
-    static async updateEvaluation(evalId: string, dto: UpdateEvaluationDTO): Promise<Evaluacion> {
+    static async updateEvaluation(
+        evalId: string,
+        dto: UpdateEvaluationDTO & { motivo?: 'DOCENTE_MANUAL' | 'REVELACION_PROGRAMADA' }
+    ): Promise<Evaluacion> {
+        let prevEstado: EstadoEvaluacion | undefined;
+        if (dto.estado === 'VISIBLE') {
+            try {
+                const { data: prevEval } = await supabase
+                    .from('tabla_evaluacion')
+                    .select('estado')
+                    .eq('id', evalId)
+                    .single();
+                prevEstado = prevEval?.estado;
+            } catch {
+                // Continuar si no se pudo consultar el estado previo
+            }
+        }
+
         const updates: any = {};
         if (dto.titulo !== undefined) updates.titulo = dto.titulo.trim();
         if (dto.tipo !== undefined) updates.tipo = dto.tipo;
@@ -157,7 +176,54 @@ export class EvaluationService {
             throw new Error(error.message);
         }
 
+        // Si transicionó a VISIBLE desde un estado no VISIBLE, despachar notificación al curso
+        if (dto.estado === 'VISIBLE' && prevEstado !== 'VISIBLE' && data) {
+            try {
+                await NotificationService.dispatch({
+                    tipo_evento: 'EVALUACION_INICIADA',
+                    payload: {
+                        ref_evaluacion: data.id,
+                        ref_curso: data.ref_curso,
+                        ref_emisor: data.ref_gestor,
+                        titulo: 'Evaluación disponible: ' + data.titulo,
+                        metadata: {
+                            origen: dto.motivo || 'DOCENTE_MANUAL',
+                        },
+                    },
+                });
+            } catch (notifErr) {
+                console.warn('[EvaluationService.updateEvaluation] Error no bloqueante al despachar EVALUACION_INICIADA:', notifErr);
+            }
+        }
+
         return data as Evaluacion;
+    }
+
+    // Alterna o establece explícitamente el estado de visibilidad de la evaluación
+    static async setEvaluationVisibility(
+        evalId: string,
+        estado: EstadoEvaluacion,
+        motivo: 'DOCENTE_MANUAL' | 'REVELACION_PROGRAMADA' = 'DOCENTE_MANUAL'
+    ): Promise<Evaluacion> {
+        return await this.updateEvaluation(evalId, { estado, motivo });
+    }
+
+    // Publica la evaluación a VISIBLE y a su vez publica un archivo a VISIBLE de forma atómica/coordinada
+    static async publishEvaluationWithFile(
+        evalId: string,
+        fileId: string,
+        fileUpdates?: UpdateFileDTO
+    ): Promise<{ evaluacion: Evaluacion; archivo: Archivo }> {
+        // 1. Establecer primero la evaluación como VISIBLE
+        const evaluacion = await this.setEvaluationVisibility(evalId, 'VISIBLE', 'DOCENTE_MANUAL');
+
+        // 2. Con la evaluación ya VISIBLE, actualizar el archivo a VISIBLE (superando la guarda de dependencia)
+        const archivo = await FileService.updateFile(fileId, {
+            ...fileUpdates,
+            estado_visibilidad: 'VISIBLE',
+        });
+
+        return { evaluacion, archivo };
     }
 
     // Elimina una evaluación

@@ -8,8 +8,9 @@ const getSupabaseUrl = () => {
   if (isServer) {
     return (
       process.env.INTERNAL_SUPABASE_URL ||
-      import.meta.env.INTERNAL_SUPABASE_URL ||
-      import.meta.env.PUBLIC_SUPABASE_URL ||
+      import.meta.env?.INTERNAL_SUPABASE_URL ||
+      process.env.PUBLIC_SUPABASE_URL ||
+      import.meta.env?.PUBLIC_SUPABASE_URL ||
       "http://localhost:8000"
     );
   }
@@ -23,7 +24,7 @@ const getSupabaseUrl = () => {
       return window.location.origin;
     }
   }
-  const publicUrl = import.meta.env.PUBLIC_SUPABASE_URL;
+  const publicUrl = import.meta.env?.PUBLIC_SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;
   if (publicUrl && !publicUrl.includes("kong:8000")) {
     return publicUrl;
   }
@@ -32,9 +33,9 @@ const getSupabaseUrl = () => {
 
 const supabaseUrl = getSupabaseUrl();
 const supabaseKey =
-  import.meta.env.PUBLIC_SUPABASE_KEY ||
-  import.meta.env.SUPABASE_PUBLISHABLE_KEY ||
-  import.meta.env.PUBLIC_SUPABASE_ANON_KEY ||
+  import.meta.env?.PUBLIC_SUPABASE_KEY ||
+  import.meta.env?.SUPABASE_PUBLISHABLE_KEY ||
+  import.meta.env?.PUBLIC_SUPABASE_ANON_KEY ||
   (isServer
     ? process.env.PUBLIC_SUPABASE_KEY ||
       process.env.SUPABASE_PUBLISHABLE_KEY ||
@@ -67,8 +68,8 @@ export const getAdminClient = () => {
     process.env.SERVICE_ROLE_KEY ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_SERVICE_KEY ||
-    import.meta.env.SERVICE_ROLE_KEY ||
-    import.meta.env.SUPABASE_SERVICE_ROLE_KEY ||
+    import.meta.env?.SERVICE_ROLE_KEY ||
+    import.meta.env?.SUPABASE_SERVICE_ROLE_KEY ||
     supabaseKey;
 
   return createClient(supabaseUrl, key, {

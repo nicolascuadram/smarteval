@@ -3,6 +3,8 @@ import EstudianteLayout from "../../layouts/EstudianteLayout.astro";
 import { EvaluationService } from "../../services/EvaluationService";
 import { FileService } from "../../services/FileService";
 import { StudentAccessService } from "../../services/StudentAccessService";
+import { NotificationDispatcherService } from "../../services/NotificationDispatcherService";
+import { getAdminClient } from "../../utils/supabase";
 import { EvaluationAccessGuard } from "../../components/estudiante/evaluaciones/EvaluationAccessGuard";
 import GraduationCapIcon from "../../components/icons/GraduationCapIcon.astro";
 import ArrowRightIcon from "../../components/icons/ArrowRightIcon.astro";
@@ -19,10 +21,27 @@ if (!id) {
 	error = "Identificador de evaluación no proporcionado.";
 } else {
 	try {
-		// Buscar por ID o por slug_url
-		evaluacion = await EvaluationService.getEvaluationById(id);
+		const adminClient = getAdminClient();
+
+		// Buscar por ID o por slug_url usando adminClient para distinguir 404 de estado OCULTO
+		evaluacion = await EvaluationService.getEvaluationById(id, adminClient);
 		if (!evaluacion) {
-			evaluacion = await EvaluationService.getEvaluationBySlug(id);
+			evaluacion = await EvaluationService.getEvaluationBySlug(id, adminClient);
+		}
+
+		// Soporte de Cascada Just-In-Time: si la evaluación está OCULTO y hay archivos programados vencidos, procesarlos
+		if (evaluacion && evaluacion.estado === "OCULTO") {
+			try {
+				const res = await NotificationDispatcherService.processScheduledFiles();
+				if (res.processed > 0) {
+					const refreshed = await EvaluationService.getEvaluationById(evaluacion.id, adminClient);
+					if (refreshed) {
+						evaluacion = refreshed;
+					}
+				}
+			} catch (schedErr) {
+				console.warn("[e/[id].astro] Error procesando archivos programados JIT:", schedErr);
+			}
 		}
 
 		if (evaluacion) {
@@ -31,10 +50,10 @@ if (!id) {
 				isPublic = await StudentAccessService.isCoursePublic(evaluacion.ref_curso);
 			}
 
-			// Pre-cargar archivos en SSR solo si el curso es público.
-			// Si es restringido, se cargarán de forma segura tras verificar la autorización del estudiante.
-			if (isPublic) {
-				archivos = await FileService.getFilesByEvaluation(evaluacion.id);
+			// Pre-cargar archivos en SSR solo si el curso es público y la evaluación es VISIBLE.
+			if (isPublic && evaluacion.estado === "VISIBLE") {
+				const allFiles = await FileService.getFilesByEvaluation(evaluacion.id, adminClient);
+				archivos = allFiles.filter((f) => f.estado_visibilidad !== "OCULTO");
 			}
 		} else {
 			error = "La evaluación solicitada no existe o no se encuentra disponible.";

@@ -3,6 +3,7 @@ import { EvaluationService } from '../../../services/EvaluationService';
 import { AuthService } from '../../../services/AuthService';
 import { feedback } from '../../../utils/feedback';
 import { Modal } from '../../ui';
+import { EyeIcon, EyeOffIcon } from '../../icons/react/Icons';
 import type { Evaluacion, TipoEvaluacion, EstadoEvaluacion } from '../../../types/database.types';
 
 interface CreateEvalModalProps {
@@ -22,7 +23,7 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
 }) => {
     const [titulo, setTitulo] = useState('');
     const [tipo, setTipo] = useState<TipoEvaluacion>('PRUEBA');
-    const [estado, setEstado] = useState<EstadoEvaluacion>('PENDIENTE');
+    const [estado, setEstado] = useState<EstadoEvaluacion>('OCULTO');
     const [loading, setLoading] = useState(false);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -55,7 +56,7 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
             onClose();
             setTitulo('');
             setTipo('PRUEBA');
-            setEstado('PENDIENTE');
+            setEstado('OCULTO');
         } catch (err: any) {
             feedback.error('Error al crear evaluación', err.message || 'No se pudo crear la evaluación.');
         } finally {
@@ -121,24 +122,50 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                         </div>
 
                         <div className="flex flex-col gap-1.5">
-                            <label htmlFor="eval-estado" className="text-sm font-semibold text-heading">
-                                Estado Inicial
+                            <label className="text-sm font-semibold text-heading">
+                                Visibilidad Inicial
                                 <span className="text-error"> *</span>
                             </label>
-                            <select
-                                id="eval-estado"
-                                value={estado}
-                                onChange={(e) => setEstado(e.target.value as EstadoEvaluacion)}
-                                className="bg-white border border-border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-                                disabled={loading}
-                            >
-                                <option value="PENDIENTE">Pendiente</option>
-                                <option value="PROGRAMADA">Programada</option>
-                                <option value="ACTIVA">Activa</option>
-                                <option value="FINALIZADA">Finalizada</option>
-                            </select>
+                            <div className="grid grid-cols-2 gap-1.5 p-1 bg-tertiary/80 border border-border rounded-xl">
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    onClick={() => setEstado('OCULTO')}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                                        estado === 'OCULTO'
+                                            ? 'bg-white text-slate-800 shadow-2xs border border-slate-200 font-bold'
+                                            : 'text-neutral hover:text-heading border border-transparent'
+                                    }`}
+                                >
+                                    <EyeOffIcon size={14} />
+                                    <span>Oculto</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={loading}
+                                    onClick={() => setEstado('VISIBLE')}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                                        estado === 'VISIBLE'
+                                            ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200 font-bold'
+                                            : 'text-neutral hover:text-heading border border-transparent'
+                                    }`}
+                                >
+                                    <EyeIcon size={14} />
+                                    <span>Visible</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
+
+                    {estado === 'OCULTO' ? (
+                        <span className="text-[11px] text-placeholder leading-relaxed -mt-1">
+                            La evaluación permanecerá oculta para los estudiantes mientras preparas sus archivos.
+                        </span>
+                    ) : (
+                        <span className="text-[11px] text-emerald-700 leading-relaxed font-medium -mt-1">
+                            La evaluación será visible de inmediato en el curso y mediante su código QR.
+                        </span>
+                    )}
 
                     {/* Botones */}
                     <div className="flex justify-end items-center gap-3 pt-2">

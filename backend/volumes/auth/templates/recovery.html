@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restablece tu contraseña - SmartEval</title>
+</head>
+<body style="margin: 0; padding: 24px; background-color: #F1F5F9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 560px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; border: 1px solid #E2E8F0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
+    <!-- Cabecera Institucional -->
+    <tr>
+      <td style="padding: 28px 32px; background-color: #0F172A; text-align: center;">
+        <span style="font-size: 24px; font-weight: 700; color: #FFFFFF; letter-spacing: -0.5px; display: block;">SmartEval</span>
+        <div style="font-size: 13px; color: #94A3B8; margin-top: 4px; font-weight: 400;">Plataforma de Evaluación y Retroalimentación</div>
+      </td>
+    </tr>
+    <!-- Contenido Principal -->
+    <tr>
+      <td style="padding: 36px 32px;">
+        <h2 style="margin: 0 0 16px 0; color: #0F172A; font-size: 20px; font-weight: 600; line-height: 28px;">Recuperación de contraseña</h2>
+        <p style="margin: 0 0 16px 0; color: #475569; font-size: 15px; line-height: 24px;">
+          Hola, hemos recibido una solicitud para restablecer la contraseña asociada a tu cuenta institucional en <strong>SmartEval</strong>.
+        </p>
+        <p style="margin: 0 0 28px 0; color: #475569; font-size: 15px; line-height: 24px;">
+          Para definir una nueva contraseña y recuperar tu acceso, haz clic en el siguiente botón:
+        </p>
+        <!-- Botón CTA -->
+        <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 auto 28px auto;">
+          <tr>
+            <td style="border-radius: 8px; background-color: #004AC6; text-align: center;">
+              <a href="{{ .ConfirmationURL }}" target="_blank" style="background-color: #004AC6; color: #ffffff; padding: 14px 28px; font-size: 15px; font-weight: 600; text-decoration: none; border-radius: 8px; display: inline-block; box-shadow: 0 2px 4px rgba(0, 74, 198, 0.25);">
+                Restablecer mi contraseña
+              </a>
+            </td>
+          </tr>
+        </table>
+        <!-- Aviso de seguridad -->
+        <div style="background-color: #F8FAFC; border-left: 4px solid #004AC6; padding: 14px 16px; border-radius: 4px; margin-bottom: 24px;">
+          <p style="margin: 0; color: #64748B; font-size: 13px; line-height: 20px;">
+            <strong>Nota de seguridad:</strong> Este enlace expirará en 1 hora y sólo puede usarse una vez.<br>
+            Si tú no solicitaste este cambio, puedes ignorar este correo de forma segura. Tu contraseña actual permanecerá protegida y no cambiará sin tu autorización.
+          </p>
+        </div>
+        <!-- Enlace alternativo de respaldo -->
+        <p style="margin: 0; color: #94A3B8; font-size: 12px; line-height: 18px; word-break: break-all;">
+          Si el botón no funciona, copia y pega el siguiente enlace directo en tu navegador web:<br>
+          <a href="{{ .ConfirmationURL }}" style="color: #004AC6; text-decoration: underline;">{{ .ConfirmationURL }}</a>
+        </p>
+      </td>
+    </tr>
+    <!-- Pie Institucional -->
+    <tr>
+      <td style="padding: 20px 32px; background-color: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: center;">
+        <p style="margin: 0; color: #94A3B8; font-size: 12px; line-height: 18px;">
+          SmartEval • Sistema de Evaluación y Retroalimentación Universitaria<br>
+          Este es un correo automático generado por el sistema, por favor no respondas a este mensaje.
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

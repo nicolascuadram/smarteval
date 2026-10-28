@@ -1,4 +1,5 @@
 import { supabase } from '../utils/supabase';
+import { NotificationService } from './NotificationService';
 import type { Usuario, Curso, GestorCurso } from '../types/database.types';
 
 export interface CourseTeam {
@@ -120,7 +121,7 @@ export class GestorService {
         // 2. Verificar que no sea el titular del curso
         const { data: curso, error: cursoError } = await supabase
             .from('tabla_curso')
-            .select('ref_docente')
+            .select('ref_docente, nombre, codigo')
             .eq('id', courseId)
             .single();
 
@@ -162,6 +163,20 @@ export class GestorService {
         if (insertError) {
             throw new Error(`Error al asignar gestor: ${insertError.message}`);
         }
+
+        const roleLabel = usuario.rol === 'DOCENTE' ? 'co-docente' : 'ayudante';
+        NotificationService.dispatch({
+            tipo_evento: 'GESTOR_ASIGNADO',
+            payload: {
+                gestorId: usuario.id,
+                ref_curso: courseId,
+                titulo: `Asignado como ${roleLabel}: ${curso.nombre}`,
+                mensaje: `Has sido incorporado al equipo docente como ${roleLabel} en el curso "${curso.nombre}" (${curso.codigo}). Ya puedes gestionar sus evaluaciones y material.`,
+                url_destino: `/docente/curso/${courseId}/evaluaciones`,
+            },
+        }).catch((err) => {
+            console.warn('[GestorService] Error no bloqueante al despachar notificación de gestor:', err);
+        });
 
         return inserted as GestorCurso;
     }

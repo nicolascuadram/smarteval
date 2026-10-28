@@ -55,13 +55,16 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
             </div>
 
             <div className="flex flex-col gap-3">
-                <label className="text-xs font-semibold text-headline">
+                <label htmlFor="openrouter-api-key" className="text-xs font-semibold text-headline">
                     {hasKey ? 'Modificar o ingresar nueva API Key:' : 'Ingresar API Key:'}
                 </label>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <form onSubmit={(e) => { e.preventDefault(); onSave(); }} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <div className="relative flex-1">
                         <input
                             type={showKey ? 'text' : 'password'}
+                            id="openrouter-api-key"
+                            name="apiKey"
+                            autoComplete="off"
                             value={apiKeyInput}
                             onChange={(e) => onApiKeyChange(e.target.value)}
                             placeholder={hasKey ? `Actual: ${maskedKey || '••••••••'}` : 'sk-or-v1-••••••••••••••••'}
@@ -91,7 +94,7 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
                             'Probar Conexión'
                         )}
                     </button>
-                </div>
+                </form>
                 {hasKey && !apiKeyInput && (
                     <span className="text-[11px] text-neutral/60">
                         La clave actual está activa y protegida en el servidor. Deja este campo vacío si no deseas cambiarla.

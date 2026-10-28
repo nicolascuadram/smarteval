@@ -1,11 +1,13 @@
 import React from 'react';
+import type { EstadoVisibilidadArchivo } from '../../../../types/database.types';
 import {
     ArrowLeftIcon,
     EyeIcon,
+    EyeOffIcon,
+    ClockIcon,
     DownloadIcon,
     CheckIcon,
     SplitIcon,
-    SparklesIcon,
 } from '../../../icons/react/Icons';
 
 interface TemplateHeaderProps {
@@ -15,6 +17,8 @@ interface TemplateHeaderProps {
     isDirty: boolean;
     isInitialSaving: boolean;
     saving: boolean;
+    estadoVisibilidad: EstadoVisibilidadArchivo;
+    onEstadoVisibilidadChange: (val: EstadoVisibilidadArchivo) => void;
     isEvaluationDoc?: boolean;
     onGenerateInstrument?: () => void;
     onNavigateBack: () => void;
@@ -31,14 +35,20 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
     isDirty,
     isInitialSaving,
     saving,
-    isEvaluationDoc = false,
-    onGenerateInstrument,
+    estadoVisibilidad,
+    onEstadoVisibilidadChange,
     onNavigateBack,
     onTituloChange,
     onViewModeChange,
     onDownload,
     onSave,
 }) => {
+    const handleToggleVisibility = () => {
+        const next: EstadoVisibilidadArchivo =
+            estadoVisibilidad === 'VISIBLE' ? 'OCULTO' : 'VISIBLE';
+        onEstadoVisibilidadChange(next);
+    };
+
     return (
         <div className="bg-white border border-border rounded-2xl shadow-xs px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0 z-20">
             <div className="flex items-center gap-3">
@@ -70,6 +80,44 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
 
             {/* Controles de vista y acciones */}
             <div className="flex flex-wrap items-center gap-2.5">
+                {/* Selector compacto de visibilidad */}
+                <button
+                    type="button"
+                    onClick={handleToggleVisibility}
+                    disabled={saving || isInitialSaving}
+                    title={
+                        estadoVisibilidad === 'VISIBLE'
+                            ? 'Actualmente Visible para estudiantes. Haz clic para cambiar a Oculto (recuerda Guardar).'
+                            : estadoVisibilidad === 'PROGRAMADO'
+                            ? 'Actualmente Programado. Haz clic para cambiar a Visible (recuerda Guardar).'
+                            : 'Actualmente Oculto (privado). Haz clic para cambiar a Visible (recuerda Guardar).'
+                    }
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer disabled:opacity-50 ${
+                        estadoVisibilidad === 'VISIBLE'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            : estadoVisibilidad === 'PROGRAMADO'
+                            ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                            : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                    }`}
+                >
+                    {estadoVisibilidad === 'VISIBLE' ? (
+                        <>
+                            <EyeIcon size={14} />
+                            <span>Visible</span>
+                        </>
+                    ) : estadoVisibilidad === 'PROGRAMADO' ? (
+                        <>
+                            <ClockIcon size={14} />
+                            <span>Programado</span>
+                        </>
+                    ) : (
+                        <>
+                            <EyeOffIcon size={14} />
+                            <span>Oculto</span>
+                        </>
+                    )}
+                </button>
+
                 {/* Selector de modo de vista */}
                 <div className="flex items-center bg-tertiary/60 p-1 rounded-xl border border-border/70 text-xs font-medium">
                     <button
