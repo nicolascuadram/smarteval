@@ -96,8 +96,10 @@ export const RecentEvaluationsList: React.FC = () => {
         );
     }
 
+    const visibleRecentItems = recentItems.filter((item) => item.evaluacion?.estado === 'VISIBLE');
+
     // Estado Vacío (Sin historial previo)
-    if (recentItems.length === 0) {
+    if (visibleRecentItems.length === 0) {
         return (
             <div className="bg-white border border-dashed border-border rounded-2xl p-6 sm:p-8 text-center flex flex-col items-center justify-center gap-4 shadow-2xs">
                 <div className="w-14 h-14 rounded-2xl bg-secondary/50 text-primary flex items-center justify-center">
@@ -132,7 +134,7 @@ export const RecentEvaluationsList: React.FC = () => {
                             Acceso Rápido
                         </h1>
                         <span className="bg-primary/10 text-primary border border-primary/20 text-xs font-bold px-2 py-0.5 rounded-full">
-                            {recentItems.length}
+                            {visibleRecentItems.length}
                         </span>
                     </div>
                     <p className="text-xs sm:text-sm text-neutral mt-0.5">
@@ -147,15 +149,11 @@ export const RecentEvaluationsList: React.FC = () => {
 
             {/* Listado de evaluaciones a todo el ancho */}
             <div className="flex flex-col gap-3 w-full">
-                {recentItems.map((item) => {
+                {visibleRecentItems.map((item) => {
                     const evalObj = item.evaluacion;
                     const curso = (evalObj as any)?.curso;
                     const evalSlug = evalObj.slug_url || evalObj.id;
                     const targetUrl = `/e/${evalSlug}`;
-
-                    // Determinación del estado visual
-                    const isActiva = evalObj.estado === 'ACTIVA';
-                    const isProgramada = evalObj.estado === 'PROGRAMADA';
 
                     return (
                         <article
@@ -174,21 +172,10 @@ export const RecentEvaluationsList: React.FC = () => {
                                 </div>
 
                                 <div className="shrink-0">
-                                    {isActiva ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            <CircleCheckIcon size={11} className="stroke-[2.5]" />
-                                            Activa
-                                        </span>
-                                    ) : isProgramada ? (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                            <AlertCircleIcon size={11} className="stroke-[2.5]" />
-                                            Programada
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
-                                            Finalizada
-                                        </span>
-                                    )}
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <CircleCheckIcon size={11} className="stroke-[2.5]" />
+                                        Disponible
+                                    </span>
                                 </div>
                             </div>
 

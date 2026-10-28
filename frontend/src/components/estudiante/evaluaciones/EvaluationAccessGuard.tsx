@@ -3,6 +3,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { StudentAccessService } from '../../../services/StudentAccessService';
 import { StudentService } from '../../../services/StudentService';
 import { FileService } from '../../../services/FileService';
+import { NotificationService } from '../../../services/NotificationService';
 import type { Evaluacion, Archivo } from '../../../types/database.types';
 import {
     GraduationCapIcon,
@@ -17,7 +18,9 @@ import {
     InfoIcon,
     CircleCheckIcon,
     EyeIcon,
+    EyeOffIcon,
 } from '../../icons/react/Icons';
+import { NotificationPermissionPrompt } from '../notificaciones/NotificationPermissionPrompt';
 
 interface EvaluationAccessGuardProps {
     evaluacion: Evaluacion;
@@ -91,15 +94,17 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                 setHasAccess(authorized);
 
                 if (authorized) {
-                    // Cargar archivos protegidos
-                    setLoadingFiles(true);
-                    try {
-                        const loadedFiles = await FileService.getFilesByEvaluation(evaluacion.id);
-                        setFiles(loadedFiles);
-                    } catch (fe) {
-                        console.error('Error cargando archivos:', fe);
-                    } finally {
-                        setLoadingFiles(false);
+                    // Cargar archivos protegidos solo si la evaluación está VISIBLE
+                    if (evaluacion.estado === 'VISIBLE') {
+                        setLoadingFiles(true);
+                        try {
+                            const loadedFiles = await FileService.getFilesByEvaluation(evaluacion.id);
+                            setFiles(loadedFiles);
+                        } catch (fe) {
+                            console.error('Error cargando archivos:', fe);
+                        } finally {
+                            setLoadingFiles(false);
+                        }
                     }
 
                     // Registrar acceso
@@ -114,7 +119,20 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
         };
 
         verifyAccess();
-    }, [isPublic, authLoading, user?.id, evaluacion.id, evaluacion.ref_curso]);
+    }, [isPublic, authLoading, user?.id, evaluacion.id, evaluacion.ref_curso, evaluacion.estado]);
+
+    // Revelar en segundo plano cualquier archivo PROGRAMADO cuya fecha ya venció
+    useEffect(() => {
+        const hasDueScheduled = files.some(
+            (f) =>
+                f.estado_visibilidad === 'PROGRAMADO' &&
+                f.fecha_disponibilidad &&
+                Date.now() >= new Date(f.fecha_disponibilidad).getTime()
+        );
+        if (hasDueScheduled) {
+            NotificationService.triggerScheduledCheck();
+        }
+    }, [files]);
 
     const formatTipoDoc = (tipo: string) => {
         const map: Record<string, string> = {
@@ -127,13 +145,18 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
 
     const now = Date.now();
     const visibleFiles = files.filter((f) => {
-        if (!f.fecha_disponibilidad) return true;
-        return now >= new Date(f.fecha_disponibilidad).getTime();
+        if (f.estado_visibilidad === 'OCULTO') return false;
+        const vis = f.estado_visibilidad || (f.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
+        return (
+            vis === 'VISIBLE' ||
+            (vis === 'PROGRAMADO' && (!f.fecha_disponibilidad || now >= new Date(f.fecha_disponibilidad).getTime()))
+        );
     });
 
     const scheduledFiles = files.filter((f) => {
-        if (!f.fecha_disponibilidad) return false;
-        return now < new Date(f.fecha_disponibilidad).getTime();
+        if (f.estado_visibilidad === 'OCULTO') return false;
+        const vis = f.estado_visibilidad || (f.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
+        return vis === 'PROGRAMADO' && !!f.fecha_disponibilidad && now < new Date(f.fecha_disponibilidad).getTime();
     });
 
     // 1. Estado de carga / comprobación
@@ -242,7 +265,46 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
         );
     }
 
-    // 4. Estado: Acceso concedido (público o autorizado)
+    // 4. Estado: Evaluación en estado OCULTO (En preparación por el docente)
+    if (evaluacion.estado === 'OCULTO') {
+        return (
+            <div className="bg-white rounded-3xl border border-border p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <EyeOffIcon size={30} />
+                </div>
+
+                <div className="flex flex-col gap-2">
+                    <span className="px-3 py-1 text-[11px] font-bold uppercase rounded-full bg-slate-100 text-slate-700 border border-slate-200 self-center">
+                        EVALUACIÓN EN PREPARACIÓN
+                    </span>
+                    <h1 className="text-xl sm:text-2xl font-bold text-heading">
+                        Evaluación aún no disponible
+                    </h1>
+                    <p className="text-neutral text-xs sm:text-sm leading-relaxed">
+                        La evaluación <strong>&ldquo;{evaluacion.titulo}&rdquo;</strong>
+                        {evaluacion.curso?.nombre ? ` de la asignatura ${evaluacion.curso.nombre}` : ''} aún no se encuentra habilitada por el equipo docente. Podrás acceder a sus documentos una vez que sea publicada.
+                    </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto mt-2">
+                    <a
+                        href="/estudiante/cursos"
+                        className="btn btn-primary min-h-[44px] w-full sm:w-auto flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        <span>Ir a Mis Cursos</span>
+                    </a>
+                    <a
+                        href="/"
+                        className="btn btn-secondary min-h-[44px] w-full sm:w-auto flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    >
+                        <span>Volver al Inicio</span>
+                    </a>
+                </div>
+            </div>
+        );
+    }
+
+    // 5. Estado: Acceso concedido y evaluación VISIBLE
     return (
         <div className="flex flex-col gap-6 sm:gap-8 w-full">
             {/* Aviso de acceso restringido pero autorizado */}
@@ -260,6 +322,9 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                 </div>
             )}
 
+            {/* Soft Prompt de Permiso de Notificaciones Push Web */}
+            <NotificationPermissionPrompt />
+
             {/* Cabecera del Repositorio de la Evaluación */}
             <div
                 className="bg-white rounded-3xl border border-border p-5 sm:p-7 shadow-xs flex flex-col gap-5 sm:gap-6"
@@ -270,16 +335,8 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                         <span className="px-2.5 py-1 text-xs font-bold uppercase rounded-full bg-primary/10 text-primary border border-primary/20">
                             {evaluacion.tipo}
                         </span>
-                        <span
-                            className={`px-2.5 py-1 text-xs font-bold uppercase rounded-full ${
-                                evaluacion.estado === 'ACTIVA'
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : evaluacion.estado === 'PROGRAMADA'
-                                    ? 'bg-blue-100 text-blue-800'
-                                    : 'bg-neutral/10 text-neutral font-semibold'
-                            }`}
-                        >
-                            {evaluacion.estado}
+                        <span className="px-2.5 py-1 text-xs font-bold uppercase rounded-full bg-emerald-100 text-emerald-800">
+                            Disponible
                         </span>
                     </div>
 

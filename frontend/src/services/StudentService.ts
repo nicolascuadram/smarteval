@@ -37,6 +37,24 @@ export class StudentService {
             if (error) {
                 console.warn('[StudentService] No se pudo registrar acceso:', error.message);
             }
+
+            // Si es un estudiante registrado, auto-suscribir de forma silenciosa para recibir alertas
+            if (userId) {
+                supabase
+                    .from('tabla_suscripcion')
+                    .upsert(
+                        { ref_usuario: userId, ref_evaluacion: evalId },
+                        { onConflict: 'ref_usuario,ref_evaluacion', ignoreDuplicates: true }
+                    )
+                    .then(({ error: subError }) => {
+                        if (subError && subError.code !== '23505') {
+                            console.warn('[StudentService] No se pudo auto-suscribir:', subError.message);
+                        }
+                    })
+                    .catch((err) => {
+                        console.warn('[StudentService] Error inesperado en auto-suscripción:', err);
+                    });
+            }
         } catch (e) {
             console.warn('[StudentService] Error inesperado registrando acceso:', e);
         }
@@ -89,6 +107,7 @@ export class StudentService {
             for (const row of data) {
                 const evalData = row.evaluacion as any;
                 if (!evalData || !evalData.id) continue;
+                if (evalData.estado === 'OCULTO') continue;
 
                 if (!seenEvals.has(evalData.id)) {
                     seenEvals.add(evalData.id);
@@ -327,7 +346,7 @@ export class StudentService {
                 return null;
             }
 
-            // 4. Obtener evaluaciones del curso
+            // 4. Obtener evaluaciones visibles del curso
             const { data: evalsData } = await supabase
                 .from('tabla_evaluacion')
                 .select(`
@@ -335,6 +354,7 @@ export class StudentService {
                     archivos:tabla_archivo!fk_archivo_evaluacion(count)
                 `)
                 .eq('ref_curso', courseId)
+                .eq('estado', 'VISIBLE')
                 .order('created_at', { ascending: false });
 
             const cleanEvals = (evalsData || []).map((ev: any) => {

@@ -5,6 +5,7 @@ import {
 } from './AiService';
 import { ContextService } from './ContextService';
 import { FileService } from './FileService';
+import { NotificationService } from './NotificationService';
 import { loadUserProfile } from '../stores/authStore';
 import { feedback } from '../utils/feedback';
 import { generarNombrePorDefecto } from '../utils/templateNaming';
@@ -141,6 +142,15 @@ export class AiGenerationManager {
 
                         completeAiGeneration(jobId, data.archivo_id, urlEditor, nombreFinal);
 
+                        AiGenerationManager.dispatchAiNotification({
+                            tipo: 'IA_GENERACION_COMPLETA',
+                            gestorId: user?.id,
+                            evalId: params.evalId,
+                            courseId: params.courseId,
+                            docName: nombreFinal,
+                            urlEditor,
+                        });
+
                         feedback.success(
                             'Documento Generado',
                             `"${nombreFinal}" ha sido generado y persistido exitosamente.`
@@ -158,6 +168,16 @@ export class AiGenerationManager {
                             unsubscribeSse = null;
                         }
                         failAiGeneration(jobId, data.error);
+
+                        AiGenerationManager.dispatchAiNotification({
+                            tipo: 'IA_GENERACION_ERROR',
+                            gestorId: user?.id,
+                            evalId: params.evalId,
+                            courseId: params.courseId,
+                            docName: nombreDocumento,
+                            errorReason: data.error,
+                        });
+
                         feedback.error('Error de Generación', data.error);
                     },
                 });
@@ -307,6 +327,15 @@ export class AiGenerationManager {
 
                         completeAiGeneration(jobId, data.archivo_id, urlEditor, nombreFinal);
 
+                        AiGenerationManager.dispatchAiNotification({
+                            tipo: 'IA_GENERACION_COMPLETA',
+                            gestorId: user?.id,
+                            evalId: params.evalId,
+                            courseId: params.courseId,
+                            docName: nombreFinal,
+                            urlEditor,
+                        });
+
                         feedback.success(
                             'Instrumento Generado',
                             `"${nombreFinal}" ha sido generado y guardado exitosamente.`
@@ -324,6 +353,16 @@ export class AiGenerationManager {
                             unsubscribeSse = null;
                         }
                         failAiGeneration(jobId, data.error);
+
+                        AiGenerationManager.dispatchAiNotification({
+                            tipo: 'IA_GENERACION_ERROR',
+                            gestorId: user?.id,
+                            evalId: params.evalId,
+                            courseId: params.courseId,
+                            docName: nombreInstrumento,
+                            errorReason: data.error,
+                        });
+
                         feedback.error('Error de Generación', data.error);
                     },
                 });
@@ -360,5 +399,32 @@ export class AiGenerationManager {
         })();
 
         return jobId;
+    }
+
+    private static dispatchAiNotification(params: {
+        tipo: 'IA_GENERACION_COMPLETA' | 'IA_GENERACION_ERROR';
+        gestorId?: string;
+        evalId?: string;
+        courseId?: string;
+        docName?: string;
+        urlEditor?: string;
+        errorReason?: string;
+    }): void {
+        if (typeof window === 'undefined') return;
+
+        NotificationService.dispatch({
+            tipo_evento: params.tipo,
+            payload: {
+                gestorId: params.gestorId,
+                ref_emisor: params.gestorId,
+                ref_evaluacion: params.evalId,
+                ref_curso: params.courseId,
+                docName: params.docName,
+                urlEditor: params.urlEditor,
+                errorReason: params.errorReason,
+            },
+        }).catch((err) => {
+            console.warn('[AiGenerationManager] Error no bloqueante al despachar notificación de IA:', err);
+        });
     }
 }

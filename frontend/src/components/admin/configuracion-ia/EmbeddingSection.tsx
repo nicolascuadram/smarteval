@@ -144,6 +144,8 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <input
                         type="text"
+                        id="embedding-model"
+                        name="embeddingModel"
                         value={currentModel}
                         onChange={(e) => onModelChange(e.target.value)}
                         placeholder="ej: openai/text-embedding-3-small"

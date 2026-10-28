@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NotificationService } from '../../../services/NotificationService';
 import { useAuth } from '../../../hooks/useAuth';
+import { NotificationRealtimeClient } from '../../../services/NotificationRealtimeClient';
 import type { Notificacion } from '../../../types/database.types';
 import {
     BellIcon,
@@ -64,6 +65,19 @@ export const StudentNotificationsView: React.FC = () => {
         }
 
         fetchNotifications();
+
+        const unsubscribe = NotificationRealtimeClient.subscribe({
+            userId: user.id,
+            onInsert: (newNotif) => {
+                setNotifications((prev) => [newNotif, ...prev.filter((n) => n.id !== newNotif.id)]);
+            },
+            onUpdate: () => fetchNotifications(),
+            onDelete: () => fetchNotifications(),
+        });
+
+        return () => {
+            unsubscribe();
+        };
     }, [authLoading, user?.id]);
 
     const handleMarkAllAsRead = async () => {
@@ -94,11 +108,17 @@ export const StudentNotificationsView: React.FC = () => {
             window.dispatchEvent(new CustomEvent('notifications-updated'));
         }
 
-        // Navegar a la evaluación asociada
-        const evalRef = notif.evaluacion?.slug_url || notif.ref_evaluacion;
-        if (evalRef) {
-            window.location.href = `/e/${evalRef}`;
-        }
+        // Navegar al destino de la notificación o a la evaluación asociada
+        const destination =
+            (notif.url_destino && notif.url_destino !== '/')
+                ? notif.url_destino
+                : (notif.evaluacion?.slug_url
+                      ? `/e/${notif.evaluacion.slug_url}`
+                      : notif.ref_evaluacion
+                        ? `/e/${notif.ref_evaluacion}`
+                        : '/estudiante');
+
+        window.location.href = destination;
     };
 
     const unreadCount = notifications.filter((n) => !n.leido).length;
@@ -219,7 +239,7 @@ export const StudentNotificationsView: React.FC = () => {
             ) : (
                 <div className="flex flex-col gap-2.5">
                     {displayedNotifications.map((notif) => {
-                        const curso = (notif.evaluacion as any)?.curso;
+                        const curso = (notif.evaluacion as any)?.curso || (notif as any)?.curso;
                         const isUnread = !notif.leido;
 
                         return (
@@ -243,7 +263,9 @@ export const StudentNotificationsView: React.FC = () => {
                                             </span>
                                         )}
                                         <span className="text-xs text-neutral font-medium truncate">
-                                            {notif.evaluacion?.titulo || 'Evaluación'}
+                                            {notif.evaluacion?.titulo ||
+                                                curso?.nombre ||
+                                                (notif.tipo_evento === 'GESTOR_ASIGNADO' ? 'Equipo Docente' : 'Aviso')}
                                         </span>
                                     </div>
 
@@ -264,7 +286,11 @@ export const StudentNotificationsView: React.FC = () => {
 
                                 <div className="flex items-center justify-between pt-2 border-t border-border/40 text-[11px]">
                                     <span className="text-primary font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                                        <span>Ver evaluación</span>
+                                        <span>
+                                            {notif.tipo_evento === 'GESTOR_ASIGNADO'
+                                                ? 'Ir al panel del curso'
+                                                : 'Ver evaluación'}
+                                        </span>
                                         <ArrowRightIcon size={12} />
                                     </span>
 

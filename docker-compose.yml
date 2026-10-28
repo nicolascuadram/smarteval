@@ -51,6 +51,9 @@ services:
       PUBLIC_SUPABASE_KEY: ${PUBLIC_SUPABASE_KEY:-${SUPABASE_PUBLISHABLE_KEY:-${ANON_KEY}}}
       SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY:-}
       AI_SERVICE_URL: "http://ai-service:8001"
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:soporte@smarteval.utalca.cl}
     depends_on:
       kong:
         condition: service_healthy
@@ -114,6 +117,7 @@ services:
         caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./backend/volumes/auth/templates:/templates:ro
       - proxy_data:/data
       - proxy_config:/config
 

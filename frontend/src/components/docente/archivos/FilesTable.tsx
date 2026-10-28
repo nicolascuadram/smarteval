@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { FileService } from '../../../services/FileService';
+import { EvaluationService } from '../../../services/EvaluationService';
+import { NotificationService } from '../../../services/NotificationService';
 import { useAuth } from '../../../hooks/useAuth';
 import { feedback } from '../../../utils/feedback';
-import type { Archivo, TipoDocumentoAcademico } from '../../../types/database.types';
+import type {
+    Archivo,
+    Evaluacion,
+    EstadoEvaluacion,
+    TipoDocumentoAcademico,
+    EstadoVisibilidadArchivo,
+} from '../../../types/database.types';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
+import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
 import {
     ListFilterIcon,
     PlusIcon,
@@ -15,6 +24,8 @@ import {
     VideoIcon,
     FileTextIcon,
     FileSlidersIcon,
+    EyeIcon,
+    EyeOffIcon,
 } from '../../icons/react/Icons';
 import { supabase } from '../../../utils/supabase';
 import {
@@ -39,6 +50,7 @@ interface FilesTableProps {
 export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     const { user } = useAuth();
     const [files, setFiles] = useState<Archivo[]>([]);
+    const [evaluation, setEvaluation] = useState<Evaluacion | null>(null);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [tipoFilter, setTipoFilter] = useState<string>('ALL');
@@ -51,12 +63,30 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     const [deletingFile, setDeletingFile] = useState<Archivo | null>(null);
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
+    const [togglingId, setTogglingId] = useState<string | null>(null);
+    const [pendingPublishFile, setPendingPublishFile] = useState<Archivo | null>(null);
+    const [publishingBoth, setPublishingBoth] = useState(false);
+    const [togglingEvalVisibility, setTogglingEvalVisibility] = useState(false);
 
     const loadData = async () => {
         try {
             setLoading(true);
-            const fileList = await FileService.getFilesByEvaluation(evalId);
+            const [fileList, evalData] = await Promise.all([
+                FileService.getFilesByEvaluation(evalId),
+                EvaluationService.getEvaluationById(evalId),
+            ]);
             setFiles(fileList);
+            setEvaluation(evalData);
+
+            const hasDueScheduled = fileList.some(
+                (f) =>
+                    f.estado_visibilidad === 'PROGRAMADO' &&
+                    f.fecha_disponibilidad &&
+                    Date.now() >= new Date(f.fecha_disponibilidad).getTime()
+            );
+            if (hasDueScheduled) {
+                NotificationService.triggerScheduledCheck();
+            }
         } catch (error) {
             console.error('Error cargando archivos:', error);
         } finally {
@@ -78,7 +108,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             };
         }
 
-        // Suscripción reactiva en tiempo real a cambios en tabla_archivo para esta evaluación
+        // Suscripción reactiva en tiempo real a cambios en tabla_archivo y tabla_evaluacion
         const channel = supabase
             .channel(`realtime_archivos_${evalId}`)
             .on(
@@ -96,6 +126,19 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                     );
                 }
             )
+            .on(
+                'postgres_changes',
+                {
+                    event: 'UPDATE',
+                    schema: 'public',
+                    table: 'tabla_evaluacion',
+                    filter: `id=eq.${evalId}`,
+                },
+                (payload) => {
+                    const updatedEval = payload.new as Evaluacion;
+                    setEvaluation((prev) => (prev ? { ...prev, ...updatedEval } : updatedEval));
+                }
+            )
             .subscribe();
 
         return () => {
@@ -104,27 +147,125 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         };
     }, [evalId]);
 
-    // Función para formatear fechas de disponibilidad
-    const formatDisponibilidad = (fechaIso: string | null) => {
-        if (!fechaIso) return 'Inmediata';
-        const d = new Date(fechaIso);
-        if (isNaN(d.getTime())) return '-';
+    // Función para formatear fechas de disponibilidad según estado_visibilidad
+    const formatDisponibilidad = (file: Archivo) => {
+        const estadoVisibilidad =
+            file.estado_visibilidad || (file.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
 
-        const day = String(d.getDate()).padStart(2, '0');
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const year = String(d.getFullYear()).slice(2);
-        const hours = String(d.getHours()).padStart(2, '0');
-        const minutes = String(d.getMinutes()).padStart(2, '0');
+        if (estadoVisibilidad === 'OCULTO') return 'Privado (Oculto)';
+        if (estadoVisibilidad === 'VISIBLE') return 'Inmediata';
 
-        return `${day}/${month}/${year} ${hours}:${minutes}`;
+        if (estadoVisibilidad === 'PROGRAMADO' && file.fecha_disponibilidad) {
+            const d = new Date(file.fecha_disponibilidad);
+            if (isNaN(d.getTime())) return '-';
+
+            const day = String(d.getDate()).padStart(2, '0');
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const year = String(d.getFullYear()).slice(2);
+            const hours = String(d.getHours()).padStart(2, '0');
+            const minutes = String(d.getMinutes()).padStart(2, '0');
+
+            return `${day}/${month}/${year} ${hours}:${minutes}`;
+        }
+
+        return '-';
     };
 
-    // Calcular estado: Visible u Oculto
-    const getFileEstado = (fechaIso: string | null): 'Visible' | 'Oculto' => {
-        if (!fechaIso) return 'Visible';
-        const target = new Date(fechaIso).getTime();
-        const now = Date.now();
-        return now >= target ? 'Visible' : 'Oculto';
+    // Calcular estado efectivo: Visible, Oculto o Programado
+    const getFileEstado = (file: Archivo): 'Visible' | 'Oculto' | 'Programado' => {
+        const estadoVisibilidad =
+            file.estado_visibilidad || (file.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
+
+        if (estadoVisibilidad === 'OCULTO') return 'Oculto';
+        if (estadoVisibilidad === 'PROGRAMADO') {
+            if (file.fecha_disponibilidad && Date.now() < new Date(file.fecha_disponibilidad).getTime()) {
+                return 'Programado';
+            }
+            return 'Visible';
+        }
+        return 'Visible';
+    };
+
+    // Alternar rápidamente la visibilidad de la evaluación completa desde el badge superior
+    const handleToggleEvaluationVisibility = async () => {
+        if (!evaluation) return;
+        const nextEvalEstado: EstadoEvaluacion = evaluation.estado === 'VISIBLE' ? 'OCULTO' : 'VISIBLE';
+        try {
+            setTogglingEvalVisibility(true);
+            const updatedEval = await EvaluationService.setEvaluationVisibility(
+                evalId,
+                nextEvalEstado,
+                'DOCENTE_MANUAL'
+            );
+            setEvaluation(updatedEval);
+            if (nextEvalEstado === 'VISIBLE') {
+                feedback.success('Evaluación publicada', `"${updatedEval.titulo}" ahora es visible para los estudiantes.`);
+            } else {
+                feedback.success('Evaluación ocultada', `"${updatedEval.titulo}" ahora está oculta para los estudiantes.`);
+            }
+        } catch (err: any) {
+            feedback.error('Error al cambiar estado de evaluación', err.message || 'No se pudo actualizar la evaluación.');
+        } finally {
+            setTogglingEvalVisibility(false);
+        }
+    };
+
+    // Alternar rápidamente entre OCULTO y VISIBLE desde la tabla
+    const handleToggleVisibility = async (file: Archivo, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const currentEstado = getFileEstado(file);
+        const nextEstado: EstadoVisibilidadArchivo = currentEstado === 'Visible' ? 'OCULTO' : 'VISIBLE';
+
+        if (nextEstado === 'VISIBLE' && evaluation?.estado === 'OCULTO') {
+            setPendingPublishFile(file);
+            return;
+        }
+
+        try {
+            setTogglingId(file.id);
+            const updated = await FileService.updateFile(file.id, {
+                estado_visibilidad: nextEstado,
+                fecha_disponibilidad: null,
+            });
+            setFiles((prev) => prev.map((f) => (f.id === updated.id ? { ...f, ...updated } : f)));
+            if (nextEstado === 'VISIBLE') {
+                feedback.success('Archivo publicado', `"${file.nombre}" ahora es visible para los estudiantes.`);
+            } else {
+                feedback.success('Archivo ocultado', `"${file.nombre}" ahora está oculto para los estudiantes.`);
+            }
+        } catch (err: any) {
+            feedback.error('Error al cambiar visibilidad', err.message || 'No se pudo actualizar la visibilidad.');
+        } finally {
+            setTogglingId(null);
+        }
+    };
+
+    // Confirmar publicación conjunta de evaluación + archivo
+    const handleConfirmPublishBoth = async () => {
+        if (!pendingPublishFile) return;
+        try {
+            setPublishingBoth(true);
+            const { evaluacion: updatedEval, archivo: updatedFile } =
+                await EvaluationService.publishEvaluationWithFile(evalId, pendingPublishFile.id, {
+                    fecha_disponibilidad: null,
+                });
+            setEvaluation(updatedEval);
+            setFiles((prev) =>
+                prev.map((f) => (f.id === updatedFile.id ? { ...f, ...updatedFile } : f))
+            );
+            feedback.success(
+                'Evaluación y archivo publicados',
+                'La evaluación y el archivo ahora son visibles para los estudiantes.'
+            );
+            setPendingPublishFile(null);
+        } catch (err: any) {
+            feedback.error(
+                'Error al publicar',
+                err.message || 'No se pudo publicar la evaluación y el archivo.'
+            );
+        } finally {
+            setPublishingBoth(false);
+        }
     };
 
     // Mapeo amigable de Tipo de Documento
@@ -170,8 +311,6 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             </div>
         );
     };
-
-
 
     // Apertura segura para previsualización en nueva pestaña mediante el API proxy exclusivo de gestores
     const handleOpenFile = async (file: Archivo) => {
@@ -219,7 +358,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     const filteredFiles = files.filter((f) => {
         const matchesSearch = f.nombre.toLowerCase().includes(search.toLowerCase());
         const matchesTipo = tipoFilter === 'ALL' || f.tipo_documento === tipoFilter;
-        const estado = getFileEstado(f.fecha_disponibilidad);
+        const estado = getFileEstado(f);
         const matchesEstado = estadoFilter === 'ALL' || estado === estadoFilter;
         return matchesSearch && matchesTipo && matchesEstado;
     });
@@ -237,7 +376,38 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             {/* Header de la sección */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-heading tracking-tight">Archivos</h1>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-heading tracking-tight">Archivos</h1>
+                        {evaluation && (
+                            <button
+                                type="button"
+                                onClick={handleToggleEvaluationVisibility}
+                                disabled={togglingEvalVisibility}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+                                    evaluation.estado === 'VISIBLE'
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                        : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
+                                }`}
+                                title={
+                                    evaluation.estado === 'VISIBLE'
+                                        ? 'La evaluación es visible para estudiantes. Haz clic para ocultarla.'
+                                        : 'La evaluación está oculta para estudiantes. Haz clic para hacerla visible.'
+                                }
+                            >
+                                {evaluation.estado === 'VISIBLE' ? (
+                                    <>
+                                        <EyeIcon size={13} />
+                                        <span>Evaluación: Visible</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <EyeOffIcon size={13} />
+                                        <span>Evaluación: Oculta</span>
+                                    </>
+                                )}
+                            </button>
+                        )}
+                    </div>
                     <p className="text-sm text-neutral mt-1">Gestiona el material académico de tu evaluación.</p>
                 </div>
 
@@ -297,7 +467,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                     Estado
                                 </p>
                                 <div className="flex flex-col gap-0.5">
-                                    {['ALL', 'Visible', 'Oculto'].map((st) => (
+                                    {['ALL', 'Visible', 'Oculto', 'Programado'].map((st) => (
                                         <button
                                             key={st}
                                             onClick={() => {
@@ -320,13 +490,15 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             {/* Tabla de Archivos */}
             <Table>
                 <TableHeader>
-                    <TableHead>Nombre</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Creador</TableHead>
-                    <TableHead>Origen</TableHead>
-                    <TableHead>Disponibilidad</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead align="right">Acciones</TableHead>
+                    <TableRow>
+                        <TableHead>Nombre</TableHead>
+                        <TableHead>Tipo</TableHead>
+                        <TableHead>Creador</TableHead>
+                        <TableHead>Origen</TableHead>
+                        <TableHead>Disponibilidad</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead align="right">Acciones</TableHead>
+                    </TableRow>
                 </TableHeader>
                 <TableBody>
                     {loading ? (
@@ -334,7 +506,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                     ) : filteredFiles.length > 0 ? (
                         filteredFiles.map((file) => {
                             const creatorName = file.gestor?.nombre_completo || 'Jhon Doe';
-                            const estado = getFileEstado(file.fecha_disponibilidad);
+                            const estado = getFileEstado(file);
                             const isExternalVideo = file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
 
                             return (
@@ -380,28 +552,68 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
 
                                     {/* Disponibilidad */}
                                     <TableCell className="text-neutral font-medium text-xs">
-                                        {formatDisponibilidad(file.fecha_disponibilidad)}
+                                        {formatDisponibilidad(file)}
                                     </TableCell>
 
                                     {/* Estado */}
-                                    <TableCell>
-                                        {estado === 'Visible' ? (
-                                            <span className="font-semibold text-xs text-neutral">
+                                    <TableCell onClick={(e) => e.stopPropagation()}>
+                                        {estado === 'Visible' && (
+                                            <button
+                                                type="button"
+                                                disabled={togglingId === file.id}
+                                                onClick={(e) => handleToggleVisibility(file, e)}
+                                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50"
+                                                title="Visible para estudiantes. Haz clic para ocultar."
+                                            >
                                                 Visible
-                                            </span>
-                                        ) : (
-                                            <span
-                                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs"
-                                                title="Oculto para estudiantes hasta la fecha fijada. Como gestor tienes acceso total a su previsualización y descarga."
+                                            </button>
+                                        )}
+                                        {estado === 'Programado' && (
+                                            <button
+                                                type="button"
+                                                disabled={togglingId === file.id}
+                                                onClick={(e) => handleToggleVisibility(file, e)}
+                                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
+                                                title="Programado para liberarse automáticamente. Haz clic para publicar ahora."
+                                            >
+                                                Programado
+                                            </button>
+                                        )}
+                                        {estado === 'Oculto' && (
+                                            <button
+                                                type="button"
+                                                disabled={togglingId === file.id}
+                                                onClick={(e) => handleToggleVisibility(file, e)}
+                                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shadow-2xs hover:bg-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+                                                title="Oculto para estudiantes. Haz clic para publicar."
                                             >
                                                 Oculto
-                                            </span>
+                                            </button>
                                         )}
                                     </TableCell>
 
                                     {/* Acciones */}
                                     <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                                         <div className="flex items-center justify-end gap-2">
+                                            {/* Botón Rápido Alternar Visibilidad */}
+                                            <button
+                                                type="button"
+                                                onClick={(e) => handleToggleVisibility(file, e)}
+                                                disabled={togglingId === file.id}
+                                                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+                                                    estado === 'Visible'
+                                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                                        : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                                                }`}
+                                                title={
+                                                    estado === 'Visible'
+                                                        ? 'Ocultar archivo a estudiantes'
+                                                        : 'Hacer visible inmediatamente para estudiantes'
+                                                }
+                                            >
+                                                {estado === 'Visible' ? <EyeIcon size={16} /> : <EyeOffIcon size={16} />}
+                                            </button>
+
                                             {/* Botón Editar Plantilla (si origen === 'PLANTILLA' o 'IA' o tiene datos_plantilla) */}
                                             {(file.origen === 'PLANTILLA' || file.origen === 'IA' || !!file.datos_plantilla) && (
                                                 <a
@@ -489,6 +701,8 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 isOpen={isUploadOpen}
                 onClose={() => setIsUploadOpen(false)}
                 onUploaded={handleUploaded}
+                evaluationEstado={evaluation?.estado || 'OCULTO'}
+                onEvaluationPublished={(updatedEval) => setEvaluation(updatedEval)}
             />
 
             <FileSettingsModal
@@ -496,6 +710,17 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 isOpen={!!settingsFile}
                 onClose={() => setSettingsFile(null)}
                 onUpdated={handleUpdated}
+                evaluationEstado={evaluation?.estado || 'OCULTO'}
+                onEvaluationPublished={(updatedEval) => setEvaluation(updatedEval)}
+            />
+
+            <EvaluationVisibilityPromptModal
+                isOpen={!!pendingPublishFile}
+                evalTitle={evaluation?.titulo}
+                fileName={pendingPublishFile?.nombre}
+                isLoading={publishingBoth}
+                onConfirmPublishBoth={handleConfirmPublishBoth}
+                onCancel={() => setPendingPublishFile(null)}
             />
 
             {/* Modal de confirmación de borrado */}

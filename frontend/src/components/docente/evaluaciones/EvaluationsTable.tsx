@@ -10,11 +10,10 @@ import {
     PlusIcon,
     Link2Icon,
     FileTextIcon,
-    CircleDotIcon,
-    ClockIcon,
-    CircleCheckIcon,
     FolderIcon,
     SettingsIcon,
+    EyeIcon,
+    EyeOffIcon,
 } from '../../icons/react/Icons';
 import {
     Table,
@@ -43,6 +42,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
     const [estadoFilter, setEstadoFilter] = useState<string>('ALL');
     const [showFilterMenu, setShowFilterMenu] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [togglingId, setTogglingId] = useState<string | null>(null);
 
     // Modales
     const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -74,38 +74,64 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
         setTimeout(() => setCopiedId(null), 2000);
     };
 
-    // Renderizado de badge de estado idéntico al mockup
-    const renderEstadoBadge = (estado: EstadoEvaluacion) => {
-        switch (estado) {
-            case 'ACTIVA':
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary text-white shadow-xs">
-                        <CircleDotIcon size={13} className="text-white shrink-0" />
-                        <span>Activa</span>
-                    </span>
+    // Alternar rápidamente la visibilidad de la evaluación
+    const handleToggleEstado = async (ev: Evaluacion, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const nextEstado: EstadoEvaluacion = ev.estado === 'VISIBLE' ? 'OCULTO' : 'VISIBLE';
+
+        try {
+            setTogglingId(ev.id);
+            const updated = await EvaluationService.setEvaluationVisibility(
+                ev.id,
+                nextEstado,
+                'DOCENTE_MANUAL'
+            );
+            setEvaluations((prev) => prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+            if (nextEstado === 'VISIBLE') {
+                feedback.success('Evaluación publicada', `"${ev.titulo}" ahora es visible para los estudiantes.`);
+            } else {
+                feedback.success(
+                    'Evaluación ocultada',
+                    `"${ev.titulo}" y sus archivos ahora están ocultos para los estudiantes.`
                 );
-            case 'PROGRAMADA':
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-secondary text-primary">
-                        <ClockIcon size={13} className="text-primary shrink-0" />
-                        <span>Programada</span>
-                    </span>
-                );
-            case 'FINALIZADA':
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#E2E8F0] text-[#475569]">
-                        <CircleCheckIcon size={13} className="text-[#475569] shrink-0" />
-                        <span>Completada</span>
-                    </span>
-                );
-            case 'PENDIENTE':
-            default:
-                return (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-neutral/10 text-neutral">
-                        <span>Pendiente</span>
-                    </span>
-                );
+            }
+        } catch (err: any) {
+            feedback.error('Error al cambiar visibilidad', err.message || 'No se pudo actualizar el estado de la evaluación.');
+        } finally {
+            setTogglingId(null);
         }
+    };
+
+    // Renderizado de badge interactivo de estado (Visible / Oculto)
+    const renderEstadoBadge = (ev: Evaluacion) => {
+        const isVisible = ev.estado === 'VISIBLE';
+        if (isVisible) {
+            return (
+                <button
+                    type="button"
+                    disabled={togglingId === ev.id}
+                    onClick={(e) => handleToggleEstado(ev, e)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50"
+                    title="Visible para estudiantes. Haz clic para ocultar."
+                >
+                    <EyeIcon size={13} className="shrink-0" />
+                    <span>Visible</span>
+                </button>
+            );
+        }
+
+        return (
+            <button
+                type="button"
+                disabled={togglingId === ev.id}
+                onClick={(e) => handleToggleEstado(ev, e)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shadow-2xs hover:bg-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+                title="Oculto para estudiantes. Haz clic para hacer visible."
+            >
+                <EyeOffIcon size={13} className="shrink-0" />
+                <span>Oculto</span>
+            </button>
+        );
     };
 
     // Mapeo amigable de tipos
@@ -139,6 +165,12 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
 
     const handleDeleted = (deletedId: string) => {
         setEvaluations((prev) => prev.filter((ev) => ev.id !== deletedId));
+    };
+
+    const filterLabels: Record<string, string> = {
+        ALL: 'Todos los estados',
+        VISIBLE: 'Visible',
+        OCULTO: 'Oculto',
     };
 
     return (
@@ -185,7 +217,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                     Estado
                                 </p>
                                 <div className="flex flex-col gap-0.5">
-                                    {['ALL', 'ACTIVA', 'PROGRAMADA', 'FINALIZADA'].map((st) => (
+                                    {['ALL', 'VISIBLE', 'OCULTO'].map((st) => (
                                         <button
                                             key={st}
                                             onClick={() => {
@@ -195,7 +227,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                             className={`w-full text-left px-2 py-1 text-xs rounded-lg font-medium cursor-pointer ${estadoFilter === st ? 'bg-primary/10 text-primary font-bold' : 'text-neutral hover:bg-tertiary'
                                                 }`}
                                         >
-                                            {st === 'ALL' ? 'Todos los estados' : st}
+                                            {filterLabels[st] || st}
                                         </button>
                                     ))}
                                 </div>
@@ -224,6 +256,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                         filteredEvaluations.map((ev) => {
                             const creatorName = ev.gestor?.nombre_completo || 'Docente';
                             const isCopied = copiedId === ev.id;
+                            const isVisible = ev.estado === 'VISIBLE';
 
                             return (
                                 <TableRow
@@ -268,13 +301,32 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                     </TableCell>
 
                                     {/* Estado */}
-                                    <TableCell>
-                                        {renderEstadoBadge(ev.estado)}
+                                    <TableCell onClick={(e) => e.stopPropagation()}>
+                                        {renderEstadoBadge(ev)}
                                     </TableCell>
 
                                     {/* Acciones */}
                                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                                        <div className="flex items-center justify-end">
+                                        <div className="flex items-center justify-end gap-2">
+                                            {/* Botón Rápido Alternar Visibilidad */}
+                                            <button
+                                                type="button"
+                                                onClick={(e) => handleToggleEstado(ev, e)}
+                                                disabled={togglingId === ev.id}
+                                                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+                                                    isVisible
+                                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                                        : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                                                }`}
+                                                title={
+                                                    isVisible
+                                                        ? 'Ocultar evaluación a estudiantes'
+                                                        : 'Hacer evaluación visible para estudiantes'
+                                                }
+                                            >
+                                                {isVisible ? <EyeIcon size={16} /> : <EyeOffIcon size={16} />}
+                                            </button>
+
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
