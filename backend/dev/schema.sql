@@ -1,29 +1,32 @@
 -- =========================================================================
--- TIPOS DE DATOS
+-- TIPOS DE DATOS (IDEMPOTENTES)
 -- =========================================================================
--- Clasificación de los roles del sistema
-CREATE TYPE public.rol_usuario AS ENUM ('ADMIN', 'DOCENTE', 'ESTUDIANTE');
-
--- Clasificación de los tipos de evaluaciones
-CREATE TYPE public.tipo_evaluacion AS ENUM ('PRUEBA', 'LABORATORIO', 'TAREA', 'PROYECTO', 'QUIZ', 'OTRO');
-
--- Clasificación del estado de las evaluaciones
-CREATE TYPE public.estado_evaluacion AS ENUM ('OCULTO', 'VISIBLE');
-
--- Clasificación de los documentos académicos
-CREATE TYPE public.tipo_documento_academico AS ENUM ('DOCUMENTO', 'INSTRUMENTO', 'APOYO');
-
--- Clasificación del origen del documento
-CREATE TYPE public.origen_documento AS ENUM ('SUBIDO', 'PLANTILLA', 'IA', 'MANUAL');
-
--- Clasificación del tipo de acceso a la evaluación
-CREATE TYPE public.tipo_acceso AS ENUM ('QR_SCAN', 'DIRECT_LINK');
-
--- Clasificación del estado de indexación de los documentos
-CREATE TYPE public.estado_indexacion AS ENUM ('PROCESSING', 'SUCCESS', 'FAILED', 'NOT_INDEXED');
-
--- Clasificación del estado de visibilidad de los archivos
-CREATE TYPE public.estado_visibilidad_archivo AS ENUM ('OCULTO', 'VISIBLE', 'PROGRAMADO');
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'rol_usuario') THEN
+        CREATE TYPE public.rol_usuario AS ENUM ('ADMIN', 'DOCENTE', 'ESTUDIANTE');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tipo_evaluacion') THEN
+        CREATE TYPE public.tipo_evaluacion AS ENUM ('PRUEBA', 'LABORATORIO', 'TAREA', 'PROYECTO', 'QUIZ', 'OTRO');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'estado_evaluacion') THEN
+        CREATE TYPE public.estado_evaluacion AS ENUM ('OCULTO', 'VISIBLE');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tipo_documento_academico') THEN
+        CREATE TYPE public.tipo_documento_academico AS ENUM ('DOCUMENTO', 'INSTRUMENTO', 'APOYO');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'origen_documento') THEN
+        CREATE TYPE public.origen_documento AS ENUM ('SUBIDO', 'PLANTILLA', 'IA', 'MANUAL');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tipo_acceso') THEN
+        CREATE TYPE public.tipo_acceso AS ENUM ('QR_SCAN', 'DIRECT_LINK');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'estado_indexacion') THEN
+        CREATE TYPE public.estado_indexacion AS ENUM ('PROCESSING', 'SUCCESS', 'FAILED', 'NOT_INDEXED');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'estado_visibilidad_archivo') THEN
+        CREATE TYPE public.estado_visibilidad_archivo AS ENUM ('OCULTO', 'VISIBLE', 'PROGRAMADO');
+    END IF;
+END $$;
 
 -- =========================================================================
 -- EXTENSIONES Y CONFIGURACIÓN PREVIA
@@ -34,7 +37,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 -- =========================================================================
 -- TABLA USUARIO
 -- =========================================================================
-CREATE TABLE public.tabla_usuario (
+CREATE TABLE IF NOT EXISTS public.tabla_usuario (
     id UUID PRIMARY KEY,
     nombre_completo VARCHAR(255) NOT NULL,
     correo VARCHAR(255) NOT NULL UNIQUE,
@@ -51,7 +54,7 @@ COMMENT ON TABLE public.tabla_usuario IS 'Almacena la información de perfil pú
 -- =========================================================================
 -- TABLA CURSO
 -- =========================================================================
-CREATE TABLE public.tabla_curso (
+CREATE TABLE IF NOT EXISTS public.tabla_curso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,      -- Ej: 'Estructuras de Datos'
     descripcion VARCHAR(200) NOT NULL, -- Ej: 'Curso de estructuras de datos'
@@ -78,7 +81,7 @@ COMMENT ON TABLE public.tabla_curso IS 'Almacena las asignaturas creadas por los
 -- =========================================================================
 -- Los gestores de curso incluyen al docente creador del curso, a los ayudantes que tienen ciertos
 -- permisos de gestión del material, y a los docentes invitados con todos los permisos.
-CREATE TABLE public.tabla_gestor_curso (
+CREATE TABLE IF NOT EXISTS public.tabla_gestor_curso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_usuario UUID NOT NULL, -- A traves del rol del usuario sabemos si es un ayudante (estudiante) o un docente.
     ref_curso UUID NOT NULL,
@@ -102,7 +105,7 @@ COMMENT ON TABLE public.tabla_gestor_curso IS 'Tabla pivote que asigna permisos 
 -- =========================================================================
 -- TABLA EVALUACION
 -- =========================================================================
-CREATE TABLE public.tabla_evaluacion (
+CREATE TABLE IF NOT EXISTS public.tabla_evaluacion (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_curso UUID NOT NULL,
     ref_gestor UUID NOT NULL,
@@ -133,7 +136,7 @@ COMMENT ON TABLE public.tabla_evaluacion IS 'Almacena los repositorios de evalua
 -- TABLA CONTROL DE ACCESO
 -- =========================================================================
 -- Sostiene la lista blanca de estudiantes autorizados para acceder a un curso
-CREATE TABLE public.tabla_control_acceso (
+CREATE TABLE IF NOT EXISTS public.tabla_control_acceso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_curso UUID NOT NULL,
     correo_autorizado VARCHAR(255) NOT NULL, -- Correo del alumno que puede entrar (registrado o pendiente)
@@ -157,7 +160,7 @@ COMMENT ON TABLE public.tabla_control_acceso IS 'Lista blanca de correos institu
 -- =========================================================================
 -- TABLA ARCHIVO
 -- =========================================================================
-CREATE TABLE public.tabla_archivo (
+CREATE TABLE IF NOT EXISTS public.tabla_archivo (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_evaluacion UUID NOT NULL,
     ref_gestor UUID NOT NULL,
@@ -206,7 +209,7 @@ COMMENT ON COLUMN public.tabla_archivo.datos_plantilla IS 'Estructura JSON con l
 -- =========================================================================
 -- TABLA ACCESO
 -- =========================================================================
-CREATE TABLE public.tabla_acceso (
+CREATE TABLE IF NOT EXISTS public.tabla_acceso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_evaluacion UUID NOT NULL,
     ref_usuario UUID, -- NULL si accede como usuario Invitado (anónimo), UUID si es Estudiante Registrado
@@ -230,7 +233,7 @@ COMMENT ON TABLE public.tabla_acceso IS 'Registra cada escaneo o acceso a una ev
 -- =========================================================================
 -- TABLA NOTIFICACION
 -- =========================================================================
-CREATE TABLE public.tabla_notificacion (
+CREATE TABLE IF NOT EXISTS public.tabla_notificacion (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_usuario UUID NOT NULL,       -- El usuario registrado que recibe la alerta
     ref_evaluacion UUID,             -- Opcional: evaluación asociada (si aplica)
@@ -270,13 +273,20 @@ CREATE TABLE public.tabla_notificacion (
 COMMENT ON TABLE public.tabla_notificacion IS 'Almacena el historial de alertas generadas para los usuarios registrados en el sistema.';
 
 -- Habilitar el motor de réplica Realtime de Supabase específicamente para esta tabla
-ALTER PUBLICATION supabase_realtime ADD TABLE public.tabla_notificacion;
+DO $$ BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_publication_tables 
+        WHERE pubname = 'supabase_realtime' AND tablename = 'tabla_notificacion'
+    ) THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE public.tabla_notificacion;
+    END IF;
+END $$;
 
 -- =========================================================================
 -- TABLA SUSCRIPCION
 -- =========================================================================
 -- Resuelve a qué usuarios registrados notificar cuando cambie el estado de un archivo
-CREATE TABLE public.tabla_suscripcion (
+CREATE TABLE IF NOT EXISTS public.tabla_suscripcion (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_usuario UUID NOT NULL,
     ref_evaluacion UUID NOT NULL,
@@ -303,7 +313,7 @@ COMMENT ON TABLE public.tabla_suscripcion IS 'Registra qué estudiantes registra
 -- =========================================================================
 -- TABLA PUSH SUBSCRIPTION
 -- =========================================================================
-CREATE TABLE public.tabla_push_subscription (
+CREATE TABLE IF NOT EXISTS public.tabla_push_subscription (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_usuario UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE CASCADE,
     endpoint TEXT NOT NULL UNIQUE,
@@ -320,7 +330,7 @@ COMMENT ON TABLE public.tabla_push_subscription IS 'Endpoints criptográficos de
 -- =========================================================================
 -- TABLA REGISTRO
 -- =========================================================================
-CREATE TABLE public.tabla_registro (
+CREATE TABLE IF NOT EXISTS public.tabla_registro (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     contenedor_origen VARCHAR(100) NOT NULL, -- Identifica si el log viene de 'astro-frontend' o 'caddy-proxy'
     mensaje TEXT NOT NULL,                   -- El string o salida de consola exacta (stdout/stderr)
@@ -335,7 +345,7 @@ COMMENT ON TABLE public.tabla_registro IS 'Sumidero de logs automatizado que alm
 -- =========================================================================
 -- Esta estructura mapea exactamente lo que el SupabaseVectorStore de LangChain
 -- espera encontrar para insertar y consultar fragmentos de texto automáticamente.
-CREATE TABLE public.tabla_vector (
+CREATE TABLE IF NOT EXISTS public.tabla_vector (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_archivo UUID NOT NULL, -- Relación directa con el archivo origen
     
@@ -356,7 +366,7 @@ COMMENT ON TABLE public.tabla_vector IS 'Fila por fragmento vectorizado. Estruct
 -- =========================================================================
 -- TABLA CONFIGURACIÓN DEL MODELO DE IA
 -- =========================================================================
-CREATE TABLE public.tabla_configuracion (
+CREATE TABLE IF NOT EXISTS public.tabla_configuracion (
     clave VARCHAR(50) PRIMARY KEY, -- Ej: 'MODELO_LLM_ACTIVO'
     valor TEXT NOT NULL,           -- Ej: 'google/gemini-2.5-flash' o 'meta/llama-3-70b'
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
@@ -371,60 +381,60 @@ VALUES ('MODELO_LLM_ACTIVO', 'google/gemini-2.5-flash')
 ON CONFLICT (clave) DO NOTHING;
 
 -- =========================================================================
--- ÍNDICES DE OPTIMIZACIÓN
+-- ÍNDICES DE OPTIMIZACIÓN (IDEMPOTENTES)
 -- =========================================================================
 -- Acelera las búsquedas por rol para los paneles de administración y las uniones en consultas relacionales
-CREATE INDEX idx_usuarios_rol ON public.tabla_usuario(rol);
+CREATE INDEX IF NOT EXISTS idx_usuarios_rol ON public.tabla_usuario(rol);
 
 -- Acelera el renderizado del Dashboard del Docente (/docente) al filtrar por su ID
-CREATE INDEX idx_cursos_ref_docente ON public.tabla_curso(ref_docente);
+CREATE INDEX IF NOT EXISTS idx_cursos_ref_docente ON public.tabla_curso(ref_docente);
 
 -- Acelera la verificación de permisos en las tablas pivote durante las consultas relacionales
-CREATE INDEX idx_gestores_ref_curso ON public.tabla_gestor_curso(ref_curso);
-CREATE INDEX idx_gestores_ref_usuario ON public.tabla_gestor_curso(ref_usuario);
+CREATE INDEX IF NOT EXISTS idx_gestores_ref_curso ON public.tabla_gestor_curso(ref_curso);
+CREATE INDEX IF NOT EXISTS idx_gestores_ref_usuario ON public.tabla_gestor_curso(ref_usuario);
 
 -- Acelera la búsqueda de listas blancas de acceso a cursos
-CREATE INDEX idx_control_acceso_curso ON public.tabla_control_acceso(ref_curso);
-CREATE INDEX idx_control_acceso_correo ON public.tabla_control_acceso(correo_autorizado);
+CREATE INDEX IF NOT EXISTS idx_control_acceso_curso ON public.tabla_control_acceso(ref_curso);
+CREATE INDEX IF NOT EXISTS idx_control_acceso_correo ON public.tabla_control_acceso(correo_autorizado);
 
 -- Acelera los filtros de seguridad y tiempo ejecutados por el FileAccessService
-CREATE INDEX idx_archivos_evaluacion_fecha ON public.tabla_archivo(ref_evaluacion, fecha_disponibilidad);
-CREATE INDEX idx_archivos_evaluacion_visibilidad ON public.tabla_archivo(ref_evaluacion, estado_visibilidad, fecha_disponibilidad);
+CREATE INDEX IF NOT EXISTS idx_archivos_evaluacion_fecha ON public.tabla_archivo(ref_evaluacion, fecha_disponibilidad);
+CREATE INDEX IF NOT EXISTS idx_archivos_evaluacion_visibilidad ON public.tabla_archivo(ref_evaluacion, estado_visibilidad, fecha_disponibilidad);
 
 -- Acelera drásticamente la construcción del panel del estudiante (/estudiante) al buscar su historial
-CREATE INDEX idx_accesos_ref_usuario ON public.tabla_acceso(ref_usuario) WHERE ref_usuario IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_accesos_ref_usuario ON public.tabla_acceso(ref_usuario) WHERE ref_usuario IS NOT NULL;
 
 -- Acelera la carga de las evaluaciones en el panel del estudiante al aplicar filtros de disponibilidad y fecha
-CREATE INDEX idx_accesos_evaluacion_fecha ON public.tabla_acceso(ref_evaluacion, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_accesos_evaluacion_fecha ON public.tabla_acceso(ref_evaluacion, created_at DESC);
 
 -- Acelera la carga de la bandeja de entrada del estudiante
-CREATE INDEX idx_notificaciones_ref_usuario_leido ON public.tabla_notificacion(ref_usuario, leido);
-CREATE INDEX idx_notif_ref_curso ON public.tabla_notificacion(ref_curso);
-CREATE INDEX idx_notif_usuario_no_leidas ON public.tabla_notificacion(ref_usuario) WHERE leido = FALSE;
-CREATE INDEX idx_notif_usuario_cronologico ON public.tabla_notificacion(ref_usuario, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notificaciones_ref_usuario_leido ON public.tabla_notificacion(ref_usuario, leido);
+CREATE INDEX IF NOT EXISTS idx_notif_ref_curso ON public.tabla_notificacion(ref_curso);
+CREATE INDEX IF NOT EXISTS idx_notif_usuario_no_leidas ON public.tabla_notificacion(ref_usuario) WHERE leido = FALSE;
+CREATE INDEX IF NOT EXISTS idx_notif_usuario_cronologico ON public.tabla_notificacion(ref_usuario, created_at DESC);
 
 -- Acelera la búsqueda de suscripciones push por usuario
-CREATE INDEX idx_push_sub_usuario ON public.tabla_push_subscription(ref_usuario);
+CREATE INDEX IF NOT EXISTS idx_push_sub_usuario ON public.tabla_push_subscription(ref_usuario);
 
 -- Acelera el proceso de envío masivo de alertas cuando el NotificationService gatilla una actualización
-CREATE INDEX idx_suscripciones_evaluacion ON public.tabla_suscripcion(ref_evaluacion);
+CREATE INDEX IF NOT EXISTS idx_suscripciones_evaluacion ON public.tabla_suscripcion(ref_evaluacion);
 
 -- Creamos un índice HNSW (Hierarchical Navigable Small World) que es el más eficiente 
 -- en pgvector para búsquedas rápidas por similitud coseno (<=>).
-CREATE INDEX idx_contexto_embeddings_hnsw 
+CREATE INDEX IF NOT EXISTS idx_contexto_embeddings_hnsw 
 ON public.tabla_vector 
 USING hnsw (embedding vector_cosine_ops);
 
 -- Índice GIN para acelerar búsquedas Full Text Search en español
-CREATE INDEX idx_tabla_vector_tsv 
+CREATE INDEX IF NOT EXISTS idx_tabla_vector_tsv 
 ON public.tabla_vector 
 USING gin(tsv);
 
 -- Mantenemos el índice cronológico para que el administrador vea siempre lo más reciente al entrar a /admin/logs
-CREATE INDEX idx_registros_created_at ON public.tabla_registro(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_registros_created_at ON public.tabla_registro(created_at DESC);
 
 -- Aceleración de consultas de archivos marcados como contexto
-CREATE INDEX idx_archivos_contexto_ia ON public.tabla_archivo(ref_evaluacion, es_contexto_ia, estado_indexacion);
+CREATE INDEX IF NOT EXISTS idx_archivos_contexto_ia ON public.tabla_archivo(ref_evaluacion, es_contexto_ia, estado_indexacion);
 
 -- =========================================================================
 -- TRIGGER DE USUARIOS
@@ -549,6 +559,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_validar_docente_curso ON public.tabla_curso;
 CREATE TRIGGER trg_validar_docente_curso
     BEFORE INSERT OR UPDATE OF ref_docente ON public.tabla_curso
     FOR EACH ROW EXECUTE FUNCTION public.validar_rol_docente();
