@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { AuthService } from '../../services/AuthService';
-import { feedback } from '../../utils/feedback';
-import { RotateCwIcon } from '../icons/react/Icons';
+import { AuthService } from '@services/AuthService';
+import { feedback } from '@core/utils/feedback';
+import { RotateCwIcon } from '@components/icons/react/Icons';
 
 export interface InstitutionalLoginButtonProps {
     className?: string;

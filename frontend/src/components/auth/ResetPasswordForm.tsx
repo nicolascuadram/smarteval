@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../../utils/supabase';
-import { feedback } from '../../utils/feedback';
+import { supabase } from '@core/utils/supabase';
+import { feedback } from '@core/utils/feedback';
 import {
     EyeIcon,
     EyeOffIcon,
@@ -9,7 +9,7 @@ import {
     CircleCheckIcon,
     AlertCircleIcon,
     LogInIcon,
-} from '../icons/react/Icons';
+} from '@components/icons/react/Icons';
 
 type RecoveryStatus = 'verifying' | 'valid' | 'invalid' | 'success';
 

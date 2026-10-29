@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '../../utils/supabase';
-import { loadUserProfile } from '../../stores/authStore';
-import { CircleCheckIcon, AlertCircleIcon, RotateCwIcon, LogInIcon } from '../icons/react/Icons';
+import { supabase } from '@core/utils/supabase';
+import { loadUserProfile } from '@core/stores/authStore';
+import { CircleCheckIcon, AlertCircleIcon, RotateCwIcon, LogInIcon } from '@components/icons/react/Icons';
 
 type ConfirmStatus = 'verifying' | 'success' | 'error';
 

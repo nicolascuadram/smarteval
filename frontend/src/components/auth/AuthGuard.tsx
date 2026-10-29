@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '../../hooks/useAuth';
-import { getHomeRouteByRole } from '../../utils/auth-helpers';
-import { supabase } from '../../utils/supabase';
-import type { RolUsuario } from '../../types/database.types';
+import { useAuth } from '@core/hooks/useAuth';
+import { getHomeRouteByRole } from '@core/utils/auth-helpers';
+import { supabase } from '@core/utils/supabase';
+import type { RolUsuario } from '@core/types/database.types';
 
 interface AuthGuardProps {
     allowedRoles: RolUsuario[];

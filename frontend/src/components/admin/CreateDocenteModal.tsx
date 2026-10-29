@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { AdminService } from '../../services/AdminService';
-import { feedback } from '../../utils/feedback';
-import { Modal } from '../ui';
-import { EyeIcon, EyeOffIcon } from '../icons/react/Icons';
+import { AdminService } from '@services/AdminService';
+import { feedback } from '@core/utils/feedback';
+import { Modal } from '@components/ui';
+import { EyeIcon, EyeOffIcon } from '@components/icons/react/Icons';
 
 interface CreateDocenteModalProps {
     isOpen: boolean;

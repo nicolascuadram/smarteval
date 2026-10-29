@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { AdminService, type DocenteWithStats } from '../../services/AdminService';
-import { feedback } from '../../utils/feedback';
+import { AdminService, type DocenteWithStats } from '@services/AdminService';
+import { feedback } from '@core/utils/feedback';
 import { CreateDocenteModal } from './CreateDocenteModal';
 import {
     PlusIcon,
     UsersIcon,
     Trash2Icon,
-} from '../icons/react/Icons';
+} from '@components/icons/react/Icons';
 import {
     Table,
     TableHeader,
@@ -19,7 +19,7 @@ import {
     TableFooter,
     SearchInput,
     ConfirmDialog,
-} from '../ui';
+} from '@components/ui';
 
 export const DocentesList: React.FC = () => {
     const [docentes, setDocentes] = useState<DocenteWithStats[]>([]);

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
-import { FlashlightIcon, SwitchCameraIcon, XIcon, ArrowRightIcon } from '../icons/react/Icons';
-import { feedback } from '../../utils/feedback';
+import { FlashlightIcon, SwitchCameraIcon, XIcon, ArrowRightIcon } from '@components/icons/react/Icons';
+import { feedback } from '@core/utils/feedback';
 
 export const QrScanner: React.FC = () => {
     const scannerId = 'smarteval-qr-reader';

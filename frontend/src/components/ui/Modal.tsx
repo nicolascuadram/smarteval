@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { XIcon } from '../icons/react/Icons';
+import { XIcon } from '@components/icons/react/Icons';
 
 export interface ModalProps {
     isOpen: boolean;

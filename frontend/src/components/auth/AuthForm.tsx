@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { AuthService } from '../../services/AuthService';
-import { useAuth } from '../../hooks/useAuth';
-import { loadUserProfile } from '../../stores/authStore';
-import { getHomeRouteByRole, isAuthorizedForPath } from '../../utils/auth-helpers';
-import { feedback } from '../../utils/feedback';
-import { EyeIcon, EyeOffIcon, MailIcon, RotateCwIcon, AlertCircleIcon } from '../icons/react/Icons';
-import { Modal } from '../ui';
+import { AuthService } from '@services/AuthService';
+import { useAuth } from '@core/hooks/useAuth';
+import { loadUserProfile } from '@core/stores/authStore';
+import { getHomeRouteByRole, isAuthorizedForPath } from '@core/utils/auth-helpers';
+import { feedback } from '@core/utils/feedback';
+import { EyeIcon, EyeOffIcon, MailIcon, RotateCwIcon, AlertCircleIcon } from '@components/icons/react/Icons';
+import { Modal } from '@components/ui';
 
 export const AuthForm = () => {
     const { user, loading: authLoading } = useAuth();
