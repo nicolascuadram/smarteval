@@ -1,10 +1,16 @@
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
-from openai import AuthenticationError, RateLimitError, APIConnectionError, APITimeoutError
-from services.generation_service import generation_service
-from services.trace_service import GenerationTracer
 from fastapi.testclient import TestClient
 from main import app
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    RateLimitError,
+)
+from services.generation_service import generation_service
+from services.trace_service import GenerationTracer
 
 client = TestClient(app)
 

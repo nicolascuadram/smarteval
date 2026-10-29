@@ -1,8 +1,8 @@
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 
-def _format_chunks_for_prompt(chunks: List[Dict[str, Any]]) -> str:
+def _format_chunks_for_prompt(chunks: list[dict[str, Any]]) -> str:
     """Formatea la lista de chunks recuperados en una sección legible para el LLM."""
     if not chunks:
         return "No se proporcionó contexto documental específico. Utilice sus conocimientos disciplinares fundamentales."
@@ -17,7 +17,7 @@ def _format_chunks_for_prompt(chunks: List[Dict[str, Any]]) -> str:
     return "\n\n".join(parts)
 
 
-def _extract_questions_summary_from_template(prueba_json: Dict[str, Any]) -> str:
+def _extract_questions_summary_from_template(prueba_json: dict[str, Any]) -> str:
     """Extrae un resumen limpio de las preguntas y secciones de una prueba en formato JSON."""
     bloques = prueba_json.get("bloques", [])
     extracted = []
@@ -52,13 +52,13 @@ class PromptService:
     def build_evaluation_prompt(
         self,
         instrucciones: str,
-        chunks: List[Dict[str, Any]],
+        chunks: list[dict[str, Any]],
         tipo_evaluacion: str = "PRUEBA",
-        num_preguntas: Optional[int] = None,
-        modalidad_preferida: Optional[str] = None,
-        contexto_adicional: Optional[Dict[str, Any]] = None,
-        dynamic_schema: Optional[Dict[str, Any]] = None,
-    ) -> Tuple[str, str]:
+        num_preguntas: int | None = None,
+        modalidad_preferida: str | None = None,
+        contexto_adicional: dict[str, Any] | None = None,
+        dynamic_schema: dict[str, Any] | None = None,
+    ) -> tuple[str, str]:
         """
         Construye (System Prompt, User Prompt) para la Ruta 1 (Generación de Evaluación con RAG).
         Soporta diversos tipos de evaluación (PRUEBA, LABORATORIO, TAREA, PROYECTO) e inferencia
@@ -175,12 +175,12 @@ Por favor, genera el documento de evaluación completo en formato JSON siguiendo
     def build_instrument_prompt(
         self,
         tipo_instrumento: str,
-        prueba_json: Dict[str, Any],
+        prueba_json: dict[str, Any],
         instrucciones: str = "",
-        contexto_adicional: Optional[Dict[str, Any]] = None,
-        dynamic_schema: Optional[Dict[str, Any]] = None,
-        resumen_preguntas: Optional[str] = None,
-    ) -> Tuple[str, str]:
+        contexto_adicional: dict[str, Any] | None = None,
+        dynamic_schema: dict[str, Any] | None = None,
+        resumen_preguntas: str | None = None,
+    ) -> tuple[str, str]:
         """
         Construye (System Prompt, User Prompt) para la Ruta 2 (Instrumento In-Context sin RAG).
         """
@@ -193,7 +193,7 @@ Por favor, genera el documento de evaluación completo en formato JSON siguiendo
 
 
         if tipo_instrumento == "PAUTA_COTEJO":
-            system_prompt = f"""Eres un Especialista en Evaluación Educativa y Diseño de Listas de Cotejo de la Universidad de Talca.
+            system_prompt = """Eres un Especialista en Evaluación Educativa y Diseño de Listas de Cotejo de la Universidad de Talca.
 Tu labor es diseñar una Lista de Cotejo rigurosa ('TABLA_LISTA_COTEJO') directamente alineada con las preguntas y secciones de la prueba adjunta.
 
 ### DIRECTRICES:
@@ -202,32 +202,32 @@ Tu labor es diseñar una Lista de Cotejo rigurosa ('TABLA_LISTA_COTEJO') directa
 3. Define entre 4 y 8 indicadores observables directos en 'items' dentro de 'contenido', cada uno con su puntaje máximo y redacción afirmativa y verificable.
 
 ESTRUCTURA DE SALIDA REQUERIDA (JSON ESTRICTO):
-{{
+{
   "bloques": [
-    {{
+    {
       "id": "b_cot",
       "tipo": "TABLA_LISTA_COTEJO",
       "salto_pagina_antes": false,
-      "contenido": {{
+      "contenido": {
         "mostrar_puntajes": true,
         "mostrar_observaciones": true,
         "mostrar_firma_evaluador": true,
         "items": [
-          {{
+          {
             "id": "it_1",
             "numero": 1,
             "indicador": "Explica con precisión los fundamentos del concepto evaluado en la pregunta.",
             "puntaje_maximo": 2.0,
             "observaciones_default": ""
-          }}
+          }
         ]
-      }}
-    }}
+      }
+    }
   ]
-}}"""
+}"""
         else:
             # Por defecto: RÚBRICA ANALÍTICA
-            system_prompt = f"""Eres un Especialista en Evaluación Educativa y Diseño de Rúbricas Analíticas de la Universidad de Talca.
+            system_prompt = """Eres un Especialista en Evaluación Educativa y Diseño de Rúbricas Analíticas de la Universidad de Talca.
 Tu misión es diseñar una RÚBRICA ANALÍTICA RIGUROSA ('MATRIZ_RUBRICA') basada directa y exhaustivamente en las preguntas de la evaluación adjunta.
 
 ### ESCALA CANÓNICA DE LA UNIVERSIDAD DE TALCA (5 NIVELES OBLIGATORIOS):
@@ -246,41 +246,41 @@ La matriz debe contener exactamente estos 5 niveles en 'niveles' con sus respect
 
 ### ESTRUCTURA DE SALIDA REQUERIDA (JSON ESTRICTO):
 Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bloques':
-{{
+{
   "bloques": [
-    {{
+    {
       "id": "b_rub",
       "tipo": "MATRIZ_RUBRICA",
       "salto_pagina_antes": false,
-      "contenido": {{
+      "contenido": {
         "mostrar_peso": true,
         "mostrar_resumen_calificacion": true,
         "espacio_retroalimentacion": true,
         "niveles": [
-          {{"id": "lvl_pesimo", "titulo": "PÉSIMO", "rango_nota": "(1.0)", "puntos": 1}},
-          {{"id": "lvl_insatisfactorio", "titulo": "INSATISFACTORIO", "rango_nota": "(2.0 – 3.9)", "puntos": 2}},
-          {{"id": "lvl_regular", "titulo": "REGULAR", "rango_nota": "(4.0 – 4.9)", "puntos": 3}},
-          {{"id": "lvl_satisfactorio", "titulo": "SATISFACTORIO", "rango_nota": "(5.0 – 5.9)", "puntos": 4}},
-          {{"id": "lvl_excelente", "titulo": "EXCELENTE", "rango_nota": "(6.0 – 7.0)", "puntos": 5}}
+          {"id": "lvl_pesimo", "titulo": "PÉSIMO", "rango_nota": "(1.0)", "puntos": 1},
+          {"id": "lvl_insatisfactorio", "titulo": "INSATISFACTORIO", "rango_nota": "(2.0 – 3.9)", "puntos": 2},
+          {"id": "lvl_regular", "titulo": "REGULAR", "rango_nota": "(4.0 – 4.9)", "puntos": 3},
+          {"id": "lvl_satisfactorio", "titulo": "SATISFACTORIO", "rango_nota": "(5.0 – 5.9)", "puntos": 4},
+          {"id": "lvl_excelente", "titulo": "EXCELENTE", "rango_nota": "(6.0 – 7.0)", "puntos": 5}
         ],
         "criterios": [
-          {{
+          {
             "id": "crit_1",
             "nombre": "Dominio Conceptual",
             "peso_porcentaje": 50.0,
-            "descriptores_por_nivel": {{
+            "descriptores_por_nivel": {
               "lvl_pesimo": "No demuestra comprensión de los conceptos requeridos.",
               "lvl_insatisfactorio": "Identifica conceptos de forma parcial o con imprecisiones.",
               "lvl_regular": "Aplica conceptos de manera aceptable con omisiones menores.",
               "lvl_satisfactorio": "Explica y aplica los conceptos con solvencia y claridad.",
               "lvl_excelente": "Demuestra dominio exhaustivo, articulación profunda y rigor técnico."
-            }}
-          }}
+            }
+          }
         ]
-      }}
-    }}
+      }
+    }
   ]
-}}"""
+}"""
 
         user_prompt = f"""--- EVALUACIÓN DE ORIGEN ---
 • Título: {titulo_eval}

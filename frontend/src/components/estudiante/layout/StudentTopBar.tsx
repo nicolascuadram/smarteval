@@ -77,7 +77,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
     const initials = displayName
         .split(' ')
         .filter(Boolean)
-        .map((n) => n[0])
+        .map((n: string) => n[0])
         .slice(0, 2)
         .join('')
         .toUpperCase() || 'ES';

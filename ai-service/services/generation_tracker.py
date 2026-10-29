@@ -1,7 +1,7 @@
 import asyncio
 import logging
-from typing import Dict, Any, Optional, Set
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -14,8 +14,8 @@ class GenerationTracker:
     """
 
     def __init__(self, max_history: int = 200):
-        self._jobs: Dict[str, Dict[str, Any]] = {}
-        self._listeners: Dict[str, Set[asyncio.Queue]] = {}
+        self._jobs: dict[str, dict[str, Any]] = {}
+        self._listeners: dict[str, set[asyncio.Queue]] = {}
         self.max_history = max_history
 
     def register_job(self, job_id: str, ref_evaluacion: str, tipo_generacion: str = "DOCUMENTO") -> None:
@@ -36,7 +36,7 @@ class GenerationTracker:
             "total_pasos": 5,
             "porcentaje": 0,
             "descripcion": "Iniciando generación...",
-            "started_at": datetime.now(timezone.utc).isoformat(),
+            "started_at": datetime.now(UTC).isoformat(),
             "completed_at": None,
             "failed_at": None,
             "archivo_id": None,
@@ -104,7 +104,7 @@ class GenerationTracker:
             if not self._listeners[job_id]:
                 del self._listeners[job_id]
 
-    def emit_event(self, job_id: str, event_type: str, data: Dict[str, Any]) -> None:
+    def emit_event(self, job_id: str, event_type: str, data: dict[str, Any]) -> None:
         """Pone el evento en todas las colas activas de ese job_id y actualiza el estado interno."""
         if not job_id:
             return
@@ -112,7 +112,7 @@ class GenerationTracker:
         job = self._jobs.get(job_id)
         if job:
             job["last_event"] = event_type
-            job["last_event_at"] = datetime.now(timezone.utc).isoformat()
+            job["last_event_at"] = datetime.now(UTC).isoformat()
 
         listeners = self._listeners.get(job_id, set())
         for q in list(listeners):
@@ -184,7 +184,7 @@ class GenerationTracker:
         job_id: str,
         archivo_id: str,
         nombre_archivo: str,
-        extra: Optional[Dict[str, Any]] = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         if not job_id:
             return
@@ -193,7 +193,7 @@ class GenerationTracker:
         if not job:
             job = {
                 "job_id": job_id,
-                "started_at": datetime.now(timezone.utc).isoformat(),
+                "started_at": datetime.now(UTC).isoformat(),
             }
             self._jobs[job_id] = job
 
@@ -202,7 +202,7 @@ class GenerationTracker:
         job["nombre_archivo"] = nombre_archivo
         job["porcentaje"] = 100
         job["descripcion"] = "Generación completada con éxito."
-        job["completed_at"] = datetime.now(timezone.utc).isoformat()
+        job["completed_at"] = datetime.now(UTC).isoformat()
         if extra:
             job.update(extra)
 
@@ -236,13 +236,13 @@ class GenerationTracker:
         if not job:
             job = {
                 "job_id": job_id,
-                "started_at": datetime.now(timezone.utc).isoformat(),
+                "started_at": datetime.now(UTC).isoformat(),
             }
             self._jobs[job_id] = job
 
         job["status"] = "ERROR"
         job["error"] = error_message
-        job["failed_at"] = datetime.now(timezone.utc).isoformat()
+        job["failed_at"] = datetime.now(UTC).isoformat()
 
         error_data = {
             "job_id": job_id,
@@ -261,7 +261,7 @@ class GenerationTracker:
 
         logger.error(f"[Tracker] Trabajo '{job_id}' marcado como ERROR: {error_message}")
 
-    def get_job(self, job_id: str) -> Optional[Dict[str, Any]]:
+    def get_job(self, job_id: str) -> dict[str, Any] | None:
         return self._jobs.get(job_id)
 
     def clear(self) -> None:

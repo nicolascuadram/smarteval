@@ -1,6 +1,8 @@
-import re
 import logging
+import re
+
 from youtube_transcript_api import YouTubeTranscriptApi
+
 from services.parsers.base import BaseParser
 
 logger = logging.getLogger(__name__)
@@ -83,5 +85,5 @@ class YouTubeParser(BaseParser):
                 exc_info=True,
             )
             raise ValueError(
-                f"Fallo al obtener transcripción de YouTube para '{filename}': {str(e)}"
+                f"Fallo al obtener transcripción de YouTube para '{filename}': {e!s}"
             )

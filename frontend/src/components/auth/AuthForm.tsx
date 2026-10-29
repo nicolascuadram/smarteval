@@ -310,7 +310,7 @@ export const AuthForm = () => {
                                 name="password"
                                 autoComplete="current-password"
                                 className={`w-full bg-white border border-border rounded-lg pl-4 pr-11 py-2 focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
-                                style={!showPassword ? { WebkitTextSecurity: 'disc' } : undefined}
+                                style={!showPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
                                 placeholder="••••••••••••"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}

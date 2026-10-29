@@ -1,8 +1,9 @@
 import logging
+
+from api.v1 import api_router
+from core.config import settings
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from core.config import settings
-from api.v1 import api_router
 
 # Configuración básica de logs
 logging.basicConfig(

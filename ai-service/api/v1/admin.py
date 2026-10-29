@@ -1,11 +1,12 @@
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 import httpx
-from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel, Field
-from openai import AsyncOpenAI
 from core.supabase_client import get_supabase_client
+from fastapi import APIRouter, HTTPException, status
+from openai import AsyncOpenAI
+from pydantic import BaseModel, Field
 from services.config_service import config_service
 
 logger = logging.getLogger(__name__)
@@ -13,24 +14,24 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["Administración de IA"])
 
 # Caché ligera en memoria para el catálogo de modelos de OpenRouter (5 minutos)
-_catalog_cache: Optional[List[Dict[str, Any]]] = None
+_catalog_cache: list[dict[str, Any]] | None = None
 _catalog_cache_time: float = 0.0
 
 
 # Schemas Pydantic
 class UpdateConfigDTO(BaseModel):
-    openrouter_api_key: Optional[str] = Field(None, description="Nueva clave API de OpenRouter")
-    modelo_embedding: Optional[str] = Field(None, description="Modelo para embeddings")
-    dimension_embedding: Optional[int] = Field(None, description="Dimensión de los embeddings")
-    modelo_vlm: Optional[str] = Field(None, description="Modelo de visión (VLM)")
-    modelo_llm_defecto: Optional[str] = Field(None, description="Modelo generativo por defecto")
-    modelos_llm_disponibles: Optional[List[Dict[str, Any]]] = Field(
+    openrouter_api_key: str | None = Field(None, description="Nueva clave API de OpenRouter")
+    modelo_embedding: str | None = Field(None, description="Modelo para embeddings")
+    dimension_embedding: int | None = Field(None, description="Dimensión de los embeddings")
+    modelo_vlm: str | None = Field(None, description="Modelo de visión (VLM)")
+    modelo_llm_defecto: str | None = Field(None, description="Modelo generativo por defecto")
+    modelos_llm_disponibles: list[dict[str, Any]] | None = Field(
         None, description="Lista de modelos generativos habilitados para docentes"
     )
 
 
 class ValidateKeyDTO(BaseModel):
-    api_key: Optional[str] = Field(None, description="Clave API a validar (opcional, usa la activa si se omite)")
+    api_key: str | None = Field(None, description="Clave API a validar (opcional, usa la activa si se omite)")
 
 
 class ProbeEmbeddingDTO(BaseModel):
@@ -42,7 +43,7 @@ class MigrateDimensionDTO(BaseModel):
 
 
 @router.get("/config")
-async def get_config() -> Dict[str, Any]:
+async def get_config() -> dict[str, Any]:
     """Obtiene la configuración actual de IA del sistema con clave enmascarada."""
     try:
         return config_service.get_sanitized_config()
@@ -50,12 +51,12 @@ async def get_config() -> Dict[str, Any]:
         logger.error(f"Error al obtener configuración de IA: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al consultar la configuración: {str(e)}",
+            detail=f"Error al consultar la configuración: {e!s}",
         )
 
 
 @router.put("/config")
-async def update_config(body: UpdateConfigDTO) -> Dict[str, Any]:
+async def update_config(body: UpdateConfigDTO) -> dict[str, Any]:
     """Actualiza los parámetros globales de IA en Supabase e invalida la caché."""
     try:
         updates = body.model_dump(exclude_unset=True)
@@ -65,12 +66,12 @@ async def update_config(body: UpdateConfigDTO) -> Dict[str, Any]:
         logger.error(f"Error al actualizar configuración de IA: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al actualizar la configuración: {str(e)}",
+            detail=f"Error al actualizar la configuración: {e!s}",
         )
 
 
 @router.post("/validate-key")
-async def validate_openrouter_key(body: ValidateKeyDTO) -> Dict[str, Any]:
+async def validate_openrouter_key(body: ValidateKeyDTO) -> dict[str, Any]:
     """
     Verifica una API Key contra el endpoint oficial de OpenRouter (GET /api/v1/auth/key).
     Informa la validez, cuotas, consumo y si es cuenta gratuita.
@@ -114,12 +115,12 @@ async def validate_openrouter_key(body: ValidateKeyDTO) -> Dict[str, Any]:
         logger.error(f"Error al validar clave en OpenRouter: {e}", exc_info=True)
         return {
             "valid": False,
-            "message": f"Error de conexión al verificar la clave: {str(e)}",
+            "message": f"Error de conexión al verificar la clave: {e!s}",
         }
 
 
 @router.get("/openrouter-catalog")
-async def get_openrouter_catalog() -> Dict[str, Any]:
+async def get_openrouter_catalog() -> dict[str, Any]:
     """
     Consulta el catálogo de modelos disponibles en OpenRouter y clasifica
     los modelos generativos, multimodales y gratuitos.
@@ -238,7 +239,7 @@ async def get_openrouter_catalog() -> Dict[str, Any]:
 
 
 @router.post("/probe-embedding")
-async def probe_embedding_model(body: ProbeEmbeddingDTO) -> Dict[str, Any]:
+async def probe_embedding_model(body: ProbeEmbeddingDTO) -> dict[str, Any]:
     """
     Sonda dimensional en vivo: Genera un vector de prueba para determinar la dimensión
     real del modelo y comparar su compatibilidad con la base de datos actual.
@@ -309,7 +310,7 @@ async def probe_embedding_model(body: ProbeEmbeddingDTO) -> Dict[str, Any]:
 
 
 @router.post("/migrate-dimension")
-async def migrate_dimension(body: MigrateDimensionDTO) -> Dict[str, Any]:
+async def migrate_dimension(body: MigrateDimensionDTO) -> dict[str, Any]:
     """
     Ejecuta el procedimiento seguro cambiar_dimension_embeddings en Supabase
     para adaptar la estructura vectorial de PostgreSQL a la dimensión requerida.
@@ -332,5 +333,5 @@ async def migrate_dimension(body: MigrateDimensionDTO) -> Dict[str, Any]:
         logger.error(f"Error al cambiar dimensión en base de datos: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al ejecutar la migración dimensional en Postgres: {str(e)}",
+            detail=f"Error al ejecutar la migración dimensional en Postgres: {e!s}",
         )

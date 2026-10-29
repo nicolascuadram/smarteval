@@ -38,7 +38,7 @@ export class TemplateService {
             import('../components/docente/plantillas/pdf/DocumentoPdfRenderer'),
         ]);
         const docElement = React.createElement(DocumentoPdfRenderer, { data: documentoJson });
-        const blob = await pdf(docElement).toBlob();
+        const blob = await pdf(docElement as any).toBlob();
         return blob;
     }
 

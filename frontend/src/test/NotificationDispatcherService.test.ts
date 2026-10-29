@@ -521,7 +521,7 @@ describe('NotificationDispatcherService', () => {
                         }),
                     };
                 }
-                return origFrom(table);
+                return (origFrom as any)(table);
             });
 
             const result = await NotificationDispatcherService.processScheduledFiles();
@@ -576,7 +576,7 @@ describe('NotificationDispatcherService', () => {
                         update: mockArchivoUpdate,
                     };
                 }
-                return origFrom(table);
+                return (origFrom as any)(table);
             });
 
             const result = await NotificationDispatcherService.processScheduledFiles();
@@ -655,7 +655,7 @@ describe('NotificationDispatcherService', () => {
                         update: mockArchivoUpdate,
                     };
                 }
-                return origFrom(table);
+                return (origFrom as any)(table);
             });
 
             const result = await NotificationDispatcherService.processScheduledFiles();

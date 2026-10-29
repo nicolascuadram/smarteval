@@ -104,7 +104,7 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                             autoComplete="new-password"
                             placeholder="••••••••••••"
                             className={`w-full bg-white border border-border rounded-lg pl-3.5 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary ${!showPassword ? 'secure-password-mask' : ''}`}
-                            style={!showPassword ? { WebkitTextSecurity: 'disc' } : undefined}
+                            style={!showPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required

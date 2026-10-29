@@ -1,10 +1,12 @@
 import logging
 from typing import Any
+
 from core.supabase_client import get_supabase_client
-from services.storage_service import storage_service
-from services.parsers.factory import ParserFactory
+
 from services.chunking_service import chunking_service
 from services.embedding_service import embedding_service
+from services.parsers.factory import ParserFactory
+from services.storage_service import storage_service
 
 logger = logging.getLogger(__name__)
 

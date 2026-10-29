@@ -5,7 +5,7 @@ import { feedback } from '../../../utils/feedback';
 import { BellIcon, XIcon, CircleCheckIcon } from '../../icons/react/Icons';
 
 export const NotificationPermissionPrompt: React.FC = () => {
-    const { user, profile } = useAuth();
+    const { user } = useAuth();
     const [isVisible, setIsVisible] = useState(false);
     const [loading, setLoading] = useState(false);
     const [isIosNonStandalone, setIsIosNonStandalone] = useState(false);
@@ -18,7 +18,7 @@ export const NotificationPermissionPrompt: React.FC = () => {
         if (isDismissed) return;
 
         // 2. Solo para estudiantes autenticados
-        const isEstudiante = profile?.rol === 'ESTUDIANTE' || (!profile && user);
+        const isEstudiante = user?.rol === 'ESTUDIANTE';
         if (!user || !isEstudiante) return;
 
         // 3. Comprobar soporte y estado de permiso
@@ -42,7 +42,7 @@ export const NotificationPermissionPrompt: React.FC = () => {
         if (PushNotificationService.isSupported()) {
             setIsVisible(true);
         }
-    }, [user, profile]);
+    }, [user]);
 
     const handleDismiss = () => {
         if (typeof window !== 'undefined') {

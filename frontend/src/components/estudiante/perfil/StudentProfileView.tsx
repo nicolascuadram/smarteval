@@ -185,10 +185,10 @@ export const StudentProfileView: React.FC = () => {
         );
     }
 
-    const fullName = user.nombre_completo || user.nombre || 'Estudiante';
+    const fullName = user.nombre_completo || (user as any).nombre || 'Estudiante';
     const initials = fullName
         .split(' ')
-        .map((n) => n[0])
+        .map((n: string) => n[0])
         .slice(0, 2)
         .join('')
         .toUpperCase();

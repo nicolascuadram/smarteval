@@ -1,6 +1,6 @@
 import logging
 from uuid import UUID
-from typing import Optional
+
 from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from pydantic import BaseModel, Field
 from services.indexing_service import indexing_service
@@ -27,9 +27,9 @@ class IndexResponse(BaseModel):
 
 class StatusResponse(BaseModel):
     archivo_id: str
-    nombre: Optional[str] = None
+    nombre: str | None = None
     estado_indexacion: str
-    es_contexto_ia: Optional[bool] = None
+    es_contexto_ia: bool | None = None
     chunks_count: int
 
 
@@ -78,7 +78,7 @@ async def delete_index_endpoint(archivo_id: UUID):
         logger.error(f"Error al desindexar archivo '{archivo_id}': {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Fallo al desindexar archivo: {str(e)}",
+            detail=f"Fallo al desindexar archivo: {e!s}",
         )
 
 
@@ -100,5 +100,5 @@ async def get_status_endpoint(archivo_id: UUID) -> StatusResponse:
         )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Fallo al consultar estado: {str(e)}",
+            detail=f"Fallo al consultar estado: {e!s}",
         )

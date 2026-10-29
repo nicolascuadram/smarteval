@@ -272,7 +272,7 @@ export const ResetPasswordForm: React.FC = () => {
                             name="new-password"
                             autoComplete="new-password"
                             className={`w-full bg-white border border-border rounded-lg pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
-                            style={!showPassword ? { WebkitTextSecurity: 'disc' } : undefined}
+                            style={!showPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
                             placeholder="Mínimo 6 caracteres"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
@@ -305,7 +305,7 @@ export const ResetPasswordForm: React.FC = () => {
                             name="confirm-password"
                             autoComplete="new-password"
                             className={`w-full bg-white border border-border rounded-lg pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showConfirmPassword ? 'secure-password-mask' : ''}`}
-                            style={!showConfirmPassword ? { WebkitTextSecurity: 'disc' } : undefined}
+                            style={!showConfirmPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
                             placeholder="Repite la nueva contraseña"
                             value={confirmPassword}
                             onChange={(e) => setConfirmPassword(e.target.value)}

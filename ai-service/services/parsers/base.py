@@ -17,4 +17,3 @@ class BaseParser(ABC):
         :param mime_type: Tipo MIME del archivo.
         :return: Cadena de texto en formato Markdown estructurado.
         """
-        pass

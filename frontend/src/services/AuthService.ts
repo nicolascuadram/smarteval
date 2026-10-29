@@ -250,9 +250,11 @@ export class AuthService {
                 };
 
                 // Intentar insertar en tabla_usuario para consistencia futura
-                supabase
-                    .from('tabla_usuario')
-                    .insert(syntheticProfile)
+                Promise.resolve(
+                    supabase
+                        .from('tabla_usuario')
+                        .insert(syntheticProfile)
+                )
                     .then(() => {})
                     .catch(() => {});
 

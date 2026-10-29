@@ -1,5 +1,5 @@
-import pytest
 from unittest.mock import MagicMock, patch
+
 from schemas.template_schemas import DocumentoPruebaJSON
 from services.generation_tracker import GenerationTracker
 from services.template_persistence_service import TemplatePersistenceService
@@ -92,9 +92,9 @@ def test_persist_generated_template():
 
 
 def test_generation_status_endpoint():
-    from starlette.testclient import TestClient
     from main import app
     from services.generation_tracker import generation_tracker
+    from starlette.testclient import TestClient
 
     client = TestClient(app)
 

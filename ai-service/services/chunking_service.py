@@ -2,8 +2,8 @@ import logging
 import re
 import uuid
 from typing import Any
+
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from core.config import settings
 
 logger = logging.getLogger(__name__)
 

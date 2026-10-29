@@ -1,14 +1,16 @@
 import json
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from core.supabase_client import get_supabase_client
-from services.storage_service import storage_service
+
 from services.parsers.factory import ParserFactory
+from services.storage_service import storage_service
 
 logger = logging.getLogger(__name__)
 
 
-def extract_questions_from_blocks(bloques: List[Dict[str, Any]]) -> str:
+def extract_questions_from_blocks(bloques: list[dict[str, Any]]) -> str:
     """Extrae un resumen textual formateado de preguntas y secciones de bloques JSON."""
     if not isinstance(bloques, list):
         return ""
@@ -47,9 +49,9 @@ class DocumentResolver:
     async def resolve_base_document(
         self,
         ref_evaluacion: str,
-        prueba_json: Dict[str, Any],
-        ref_archivo_base: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        prueba_json: dict[str, Any],
+        ref_archivo_base: str | None = None,
+    ) -> dict[str, Any]:
         """
         Resuelve el contenido del examen base.
         Retorna diccionario con:
@@ -164,7 +166,7 @@ class DocumentResolver:
                 logger.error(f"Fallo al descargar/parsear archivo base '{ref_archivo_str}': {e_parse}", exc_info=True)
 
         # 3. Fallback: Dump serializado del objeto recibido
-        logger.warning(f"No se pudo extraer contenido estructurado ni archivo base. Usando fallback crudo.")
+        logger.warning("No se pudo extraer contenido estructurado ni archivo base. Usando fallback crudo.")
         fallback_text = json.dumps(prueba_json, ensure_ascii=False, indent=2)[:3000]
         return {
             "fuente": "JSON_RAW",

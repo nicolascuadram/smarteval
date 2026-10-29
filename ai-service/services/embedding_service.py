@@ -1,7 +1,8 @@
 import logging
-from typing import Optional
-from openai import AsyncOpenAI
+
 from core.config import settings
+from openai import AsyncOpenAI
+
 from services.config_service import config_service
 
 logger = logging.getLogger(__name__)
@@ -15,7 +16,7 @@ class EmbeddingService:
 
     def __init__(
         self,
-        model: Optional[str] = None,
+        model: str | None = None,
         batch_size: int = settings.EMBEDDING_BATCH_SIZE,
     ):
         self._model = model

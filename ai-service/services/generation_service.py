@@ -3,46 +3,43 @@ import logging
 import re
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
+
 import httpx
 import openai
+from core.config import settings
 from openai import AsyncOpenAI
 from pydantic import ValidationError
-
-from core.config import settings
-from services.config_service import config_service
-from services.trace_service import GenerationTracer
 from schemas.template_schemas import (
-    DocumentoPlantillaJSON,
-    DocumentoPruebaJSON,
-    DocumentoRubricaJSON,
-    DocumentoPautaCotejoJSON,
+    BloqueDatosEstudiante,
+    BloqueEncabezado,
+    BloqueInstrucciones,
+    BloqueMatrizRubrica,
+    BloqueTablaListaCotejo,
     ConfiguracionGlobal,
+    CriterioRubrica,
+    DatosEstudiantePayload,
+    DocumentoPlantillaJSON,
+    EncabezadoInstitucionalPayload,
+    InstruccionesPayload,
+    ItemCotejo,
+    MatrizRubricaPayload,
+    NivelDesempeno,
+    RespuestaBloquesGenericaJSON,
+    RespuestaBloquesPautaCotejoJSON,
     RespuestaBloquesPruebaJSON,
     RespuestaBloquesRubricaJSON,
-    RespuestaBloquesPautaCotejoJSON,
-    RespuestaBloquesGenericaJSON,
-    BloqueEncabezado,
-    EncabezadoInstitucionalPayload,
-    BloqueDatosEstudiante,
-    DatosEstudiantePayload,
-    BloqueInstrucciones,
-    InstruccionesPayload,
-    BloqueMatrizRubrica,
-    MatrizRubricaPayload,
-    CriterioRubrica,
-    NivelDesempeno,
-    BloqueTablaListaCotejo,
     TablaListaCotejoPayload,
-    ItemCotejo,
     TipoPlantilla,
-    get_dynamic_json_schema,
     generate_block_id,
 )
 
+from services.config_service import config_service
+from services.trace_service import GenerationTracer
+
 logger = logging.getLogger(__name__)
 
-NOMBRES_BASE_PLANTILLA: Dict[str, str] = {
+NOMBRES_BASE_PLANTILLA: dict[str, str] = {
     "PRUEBA": "Nueva Prueba",
     "RUBRICA": "Nueva Rúbrica",
     "PAUTA_COTEJO": "Nueva Pauta",
@@ -105,7 +102,7 @@ def _normalize_block_type(raw_tipo: str) -> str:
     return clean
 
 
-def _auto_fix_common_block_anomalies(data: Any, tipo_plantilla: TipoPlantilla) -> Dict[str, Any]:
+def _auto_fix_common_block_anomalies(data: Any, tipo_plantilla: TipoPlantilla) -> dict[str, Any]:
     """
     Normaliza y repara anomalías menores comunes en la estructura de bloques emitida por el LLM:
     - Tolera listas directas de bloques o diccionarios con 'bloques'.
@@ -358,8 +355,8 @@ def _auto_fix_common_block_anomalies(data: Any, tipo_plantilla: TipoPlantilla) -
 def _assemble_document_with_scaffold(
     doc: DocumentoPlantillaJSON,
     tipo_plantilla: str,
-    contexto_adicional: Optional[Dict[str, Any]] = None,
-    nombre_docente: Optional[str] = None,
+    contexto_adicional: dict[str, Any] | None = None,
+    nombre_docente: str | None = None,
 ) -> DocumentoPlantillaJSON:
     """
     Ensambla de forma determinista el encabezado institucional oficial, datos de estudiante
@@ -560,7 +557,7 @@ def _assemble_document_with_scaffold(
         )
     )
 
-    scaffold_blocks: List[Any] = [encabezado_bloque]
+    scaffold_blocks: list[Any] = [encabezado_bloque]
 
     # 4. DATOS DEL ESTUDIANTE (para pruebas, laboratorios, tareas y cotejos)
     if tipo_plantilla != "RUBRICA":
@@ -643,12 +640,12 @@ class GenerationService:
         tipo_plantilla: TipoPlantilla,
         system_prompt: str,
         user_prompt: str,
-        modelo_override: Optional[str] = None,
-        tracer: Optional[GenerationTracer] = None,
-        contexto_adicional: Optional[Dict[str, Any]] = None,
-        nombre_docente: Optional[str] = None,
-        titulo_documento: Optional[str] = None,
-    ) -> Tuple[DocumentoPlantillaJSON, Dict[str, Any]]:
+        modelo_override: str | None = None,
+        tracer: GenerationTracer | None = None,
+        contexto_adicional: dict[str, Any] | None = None,
+        nombre_docente: str | None = None,
+        titulo_documento: str | None = None,
+    ) -> tuple[DocumentoPlantillaJSON, dict[str, Any]]:
         """
         Ejecuta la llamada al LLM, valida el resultado con Pydantic y ejecuta reintentos
         de autocorrección si la estructura presenta defectos.
@@ -710,7 +707,7 @@ class GenerationService:
                 tracer.log_error("ConnectionError", err_msg, status_code=502, exc=e)
             raise RuntimeError(err_msg)
         except Exception as e:
-            err_msg = f"Error de comunicación con OpenRouter: {str(e)}"
+            err_msg = f"Error de comunicación con OpenRouter: {e!s}"
             logger.error(f"Fallo en llamada a OpenRouter ({modelo}): {e}", exc_info=True)
             if tracer:
                 tracer.log_error("OpenRouterError", err_msg, status_code=500, exc=e)

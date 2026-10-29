@@ -42,7 +42,7 @@ const loadPersistedJobs = (): AiGenerationJob[] => {
     return [];
 };
 
-const savePersistedJobs = (jobs: AiGenerationJob[]) => {
+const savePersistedJobs = (jobs: readonly AiGenerationJob[]) => {
     if (typeof window === 'undefined') return;
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
@@ -113,7 +113,7 @@ const ensureTimerRunning = () => {
         const generatingCount = jobs.filter((j) => j.estado === 'GENERANDO').length;
 
         if (generatingCount === 0) {
-            clearInterval(timerInterval);
+            if (timerInterval) clearInterval(timerInterval);
             timerInterval = null;
             return;
         }

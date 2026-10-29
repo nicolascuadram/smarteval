@@ -1,7 +1,8 @@
 import base64
 import logging
+
 from openai import AsyncOpenAI
-from core.config import settings
+
 from services.config_service import config_service
 from services.parsers.base import BaseParser
 
@@ -73,5 +74,5 @@ class ImageParser(BaseParser):
                 exc_info=True,
             )
             raise ValueError(
-                f"Fallo en la extracción visual VLM de la imagen '{filename}': {str(e)}"
+                f"Fallo en la extracción visual VLM de la imagen '{filename}': {e!s}"
             )
