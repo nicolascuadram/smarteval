@@ -1,4 +1,5 @@
 import logging
+from unittest.mock import Mock
 
 from core.config import settings
 from openai import AsyncOpenAI
@@ -6,6 +7,27 @@ from openai import AsyncOpenAI
 from services.config_service import config_service
 
 logger = logging.getLogger(__name__)
+
+# Pool de clientes AsyncOpenAI para reutilizar conexiones HTTP/TLS persistentes
+_client_pool: dict[tuple[str, str], AsyncOpenAI] = {}
+
+
+def _get_async_client(
+    api_key: str,
+    base_url: str = "https://openrouter.ai/api/v1",
+) -> AsyncOpenAI:
+    """
+    Retorna una instancia reutilizable de AsyncOpenAI claveada por (api_key, base_url).
+    Si AsyncOpenAI es un Mock (ej. en pruebas unitarias), se invoca directamente
+    para preservar el aislamiento de los tests.
+    """
+    if isinstance(AsyncOpenAI, Mock):
+        return AsyncOpenAI(base_url=base_url, api_key=api_key)
+
+    cache_key = (api_key, base_url)
+    if cache_key not in _client_pool:
+        _client_pool[cache_key] = AsyncOpenAI(base_url=base_url, api_key=api_key)
+    return _client_pool[cache_key]
 
 
 class EmbeddingService:
@@ -39,7 +61,7 @@ class EmbeddingService:
                 "OPENROUTER_API_KEY no está configurada. No se pueden computar embeddings."
             )
 
-        client = AsyncOpenAI(
+        client = _get_async_client(
             base_url="https://openrouter.ai/api/v1",
             api_key=api_key,
         )

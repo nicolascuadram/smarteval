@@ -593,13 +593,13 @@ CREATE POLICY admin_manage_config_ia ON public.tabla_configuracion_ia
     USING (
         EXISTS (
             SELECT 1 FROM public.tabla_usuario
-            WHERE tabla_usuario.id = auth.uid() AND tabla_usuario.rol = 'ADMIN'
+            WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
         )
     )
     WITH CHECK (
         EXISTS (
             SELECT 1 FROM public.tabla_usuario
-            WHERE tabla_usuario.id = auth.uid() AND tabla_usuario.rol = 'ADMIN'
+            WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
         )
     );
 

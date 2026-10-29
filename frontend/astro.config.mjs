@@ -21,6 +21,22 @@ export default defineConfig({
     plugins: [tailwindcss()],
     optimizeDeps: {
       include: ['html5-qrcode', 'pdf-lib', 'qrcode', 'buffer']
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('@react-pdf/renderer') || id.includes('pdfjs-dist')) {
+                return 'vendor-pdf';
+              }
+              if (id.includes('html5-qrcode') || id.includes('qrcode')) {
+                return 'vendor-qr';
+              }
+            }
+          }
+        }
+      }
     }
   },
   integrations: [
