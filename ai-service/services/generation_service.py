@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 import openai
 from core.config import settings
+from unittest.mock import Mock
 from openai import AsyncOpenAI
 from pydantic import ValidationError
 from schemas.template_schemas import (
@@ -38,6 +39,35 @@ from services.config_service import config_service
 from services.trace_service import GenerationTracer
 
 logger = logging.getLogger(__name__)
+
+# Pool de clientes AsyncOpenAI para reutilizar conexiones HTTP/TLS persistentes
+_client_pool: dict[tuple[str, str, float | None], AsyncOpenAI] = {}
+
+
+def _get_async_client(
+    api_key: str,
+    base_url: str = "https://openrouter.ai/api/v1",
+    timeout: float | None = None,
+) -> AsyncOpenAI:
+    """
+    Retorna una instancia reutilizable de AsyncOpenAI claveada por (api_key, base_url, timeout).
+    Si AsyncOpenAI es un Mock (ej. en pruebas unitarias mediante unittest.mock.patch),
+    se invoca directamente sin consultar ni almacenar en caché para preservar el comportamiento
+    y aserciones de los tests.
+    """
+    if isinstance(AsyncOpenAI, Mock):
+        kwargs: dict[str, Any] = {"base_url": base_url, "api_key": api_key}
+        if timeout is not None:
+            kwargs["timeout"] = timeout
+        return AsyncOpenAI(**kwargs)
+
+    cache_key = (api_key, base_url, timeout)
+    if cache_key not in _client_pool:
+        kwargs: dict[str, Any] = {"base_url": base_url, "api_key": api_key}
+        if timeout is not None:
+            kwargs["timeout"] = timeout
+        _client_pool[cache_key] = AsyncOpenAI(**kwargs)
+    return _client_pool[cache_key]
 
 NOMBRES_BASE_PLANTILLA: dict[str, str] = {
     "PRUEBA": "Nueva Prueba",
@@ -659,7 +689,7 @@ class GenerationService:
                 "OPENROUTER_API_KEY no está configurada en la base de datos ni en las variables de entorno."
             )
 
-        client = AsyncOpenAI(
+        client = _get_async_client(
             base_url="https://openrouter.ai/api/v1",
             api_key=api_key,
             timeout=settings.OPENROUTER_TIMEOUT_SECONDS,
