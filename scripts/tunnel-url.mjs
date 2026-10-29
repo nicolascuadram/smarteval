@@ -23,28 +23,36 @@ const envPath = path.resolve(rootDir, ".env");
 const isResetMode = process.argv.includes("--reset") || process.argv.includes("--local");
 
 // -------------------------------------------------------------
-// MODO RESET: Volver a https://localhost para desarrollo local
+// MODO RESET: Volver a la URL base configurada (localhost o dominio de producción)
 // -------------------------------------------------------------
 if (isResetMode) {
   if (fs.existsSync(envPath)) {
     let content = fs.readFileSync(envPath, "utf-8");
     let changed = false;
 
-    if (!content.includes("API_EXTERNAL_URL=https://localhost")) {
-      content = content.replace(/^API_EXTERNAL_URL=.*$/m, "API_EXTERNAL_URL=https://localhost");
+    // Detectar si el entorno tiene un dominio de producción configurado o usa localhost
+    const domainMatch = content.match(/^PROXY_DOMAIN=(.*)$/m);
+    const configuredDomain = domainMatch && domainMatch[1].trim() ? domainMatch[1].trim() : "localhost";
+    const targetUrl = configuredDomain === "localhost" ? "https://localhost" : `https://${configuredDomain}`;
+
+    const expectedApi = `API_EXTERNAL_URL=${targetUrl}`;
+    const expectedSite = `SITE_URL=${targetUrl}`;
+
+    if (!content.includes(expectedApi)) {
+      content = content.replace(/^API_EXTERNAL_URL=.*$/m, expectedApi);
       changed = true;
     }
-    if (!content.includes("SITE_URL=https://localhost")) {
-      content = content.replace(/^SITE_URL=.*$/m, "SITE_URL=https://localhost");
+    if (!content.includes(expectedSite)) {
+      content = content.replace(/^SITE_URL=.*$/m, expectedSite);
       changed = true;
     }
 
     if (changed) {
       fs.writeFileSync(envPath, content, "utf-8");
-      console.log("[SmartEval] ✓ URLs en '.env' restablecidas a 'https://localhost'");
+      console.log(`[SmartEval] ✓ URLs en '.env' restablecidas a '${targetUrl}'`);
       try {
         execSync("docker compose up -d auth", { cwd: rootDir, stdio: "ignore" });
-        console.log("[SmartEval] ✓ Contenedor 'supabase-auth' sincronizado con localhost.");
+        console.log(`[SmartEval] ✓ Contenedor 'supabase-auth' sincronizado con ${targetUrl}.`);
       } catch {
         // Si docker no está corriendo, se ignora silenciosamente
       }
