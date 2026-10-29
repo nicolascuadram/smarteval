@@ -133,7 +133,7 @@ function runSqlFile(label, filePath) {
   console.log(`[*] Aplicando ${label}...`);
   const sql = fs.readFileSync(filePath, "utf-8");
   try {
-    execSync("docker compose exec -T db psql -U postgres -d postgres", {
+    execSync("docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1", {
       cwd: rootDir,
       input: sql,
       encoding: "utf-8",

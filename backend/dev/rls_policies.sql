@@ -30,7 +30,11 @@ CREATE POLICY "Permitir eliminar cursos" ON public.tabla_curso FOR DELETE USING 
 
 -- 3. Tabla Gestor Curso
 ALTER TABLE public.tabla_gestor_curso ENABLE ROW LEVEL SECURITY;
--- Funciones auxiliares con SECURITY DEFINER para evitar recursión RLS
+
+-- =========================================================================
+-- FUNCIONES AUXILIARES DE AUTORIZACIÓN (SECURITY DEFINER)
+-- =========================================================================
+-- Se definen antes de cualquier política RLS para evitar errores de forward-reference
 CREATE OR REPLACE FUNCTION public.fn_puede_ver_gestores_curso(p_curso_id UUID, p_user_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -88,65 +92,6 @@ AS $$
     );
 $$;
 
-DROP POLICY IF EXISTS "Permitir todo en tabla_gestor_curso" ON public.tabla_gestor_curso;
-DROP POLICY IF EXISTS "Lectura de gestores de curso" ON public.tabla_gestor_curso;
-DROP POLICY IF EXISTS "Solo titular o admin puede agregar gestores" ON public.tabla_gestor_curso;
-DROP POLICY IF EXISTS "Solo titular o admin puede remover gestores" ON public.tabla_gestor_curso;
-
-CREATE POLICY "Lectura de gestores de curso"
-ON public.tabla_gestor_curso
-FOR SELECT
-USING (
-    (SELECT auth.uid()) IS NOT NULL AND (
-        ref_usuario = (SELECT auth.uid())
-        OR public.fn_puede_ver_gestores_curso(ref_curso, (SELECT auth.uid()))
-    )
-);
-
-CREATE POLICY "Solo titular o admin puede agregar gestores"
-ON public.tabla_gestor_curso
-FOR INSERT
-WITH CHECK (
-    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
-);
-
-CREATE POLICY "Solo titular o admin puede remover gestores"
-ON public.tabla_gestor_curso
-FOR DELETE
-USING (
-    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
-);
-
--- 4. Tabla Evaluación
-ALTER TABLE public.tabla_evaluacion ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Permitir lectura de evaluaciones a todos" ON public.tabla_evaluacion;
-DROP POLICY IF EXISTS "Permitir crear evaluaciones" ON public.tabla_evaluacion;
-DROP POLICY IF EXISTS "Permitir actualizar evaluaciones" ON public.tabla_evaluacion;
-DROP POLICY IF EXISTS "Permitir eliminar evaluaciones" ON public.tabla_evaluacion;
-
-DROP POLICY IF EXISTS "Permitir lectura de evaluaciones publicas o gestionadas" ON public.tabla_evaluacion;
-CREATE POLICY "Permitir lectura de evaluaciones publicas o gestionadas" 
-ON public.tabla_evaluacion 
-FOR SELECT 
-USING (
-    estado = 'VISIBLE'::public.estado_evaluacion
-    OR (
-        (SELECT auth.uid()) IS NOT NULL AND (
-            ref_gestor = (SELECT auth.uid())
-            OR public.fn_puede_gestionar_evaluacion(id, (SELECT auth.uid()))
-        )
-    )
-    OR CURRENT_USER = 'service_role'
-);
-CREATE POLICY "Permitir crear evaluaciones" ON public.tabla_evaluacion FOR INSERT WITH CHECK (true);
-CREATE POLICY "Permitir actualizar evaluaciones" ON public.tabla_evaluacion FOR UPDATE USING (true);
-CREATE POLICY "Permitir eliminar evaluaciones" ON public.tabla_evaluacion FOR DELETE USING (true);
-
--- 5. Tabla Archivo
-ALTER TABLE public.tabla_archivo ENABLE ROW LEVEL SECURITY;
-
--- Función de autorización de gestor sobre una evaluación
 CREATE OR REPLACE FUNCTION public.fn_puede_gestionar_evaluacion(p_eval_id UUID, p_user_id UUID)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -191,6 +136,177 @@ BEGIN
     RETURN FALSE;
 END;
 $$;
+
+COMMENT ON FUNCTION public.fn_puede_gestionar_evaluacion IS 'Determina si un usuario tiene permisos de gestión (titular, creador, co-docente, ayudante o admin) sobre una evaluación.';
+
+DROP POLICY IF EXISTS "Permitir todo en tabla_gestor_curso" ON public.tabla_gestor_curso;
+DROP POLICY IF EXISTS "Lectura de gestores de curso" ON public.tabla_gestor_curso;
+DROP POLICY IF EXISTS "Solo titular o admin puede agregar gestores" ON public.tabla_gestor_curso;
+DROP POLICY IF EXISTS "Solo titular o admin puede remover gestores" ON public.tabla_gestor_curso;
+
+CREATE POLICY "Lectura de gestores de curso"
+ON public.tabla_gestor_curso
+FOR SELECT
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_usuario = (SELECT auth.uid())
+        OR public.fn_puede_ver_gestores_curso(ref_curso, (SELECT auth.uid()))
+    )
+);
+
+CREATE POLICY "Solo titular o admin puede agregar gestores"
+ON public.tabla_gestor_curso
+FOR INSERT
+WITH CHECK (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+CREATE POLICY "Solo titular o admin puede remover gestores"
+ON public.tabla_gestor_curso
+FOR DELETE
+USING (
+    public.fn_es_titular_o_admin_curso(ref_curso, (SELECT auth.uid()))
+);
+
+-- 4. Tabla Evaluación
+ALTER TABLE public.tabla_evaluacion ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Permitir lectura de evaluaciones a todos" ON public.tabla_evaluacion;
+DROP POLICY IF EXISTS "Permitir lectura de evaluaciones publicas o gestionadas" ON public.tabla_evaluacion;
+DROP POLICY IF EXISTS "Permitir crear evaluaciones" ON public.tabla_evaluacion;
+DROP POLICY IF EXISTS "Permitir actualizar evaluaciones" ON public.tabla_evaluacion;
+DROP POLICY IF EXISTS "Permitir eliminar evaluaciones" ON public.tabla_evaluacion;
+
+-- SELECT: visible públicamente si es VISIBLE; o si el usuario autenticado es creador, docente titular, ayudante o admin
+CREATE POLICY "Permitir lectura de evaluaciones publicas o gestionadas" 
+ON public.tabla_evaluacion 
+FOR SELECT 
+USING (
+    estado = 'VISIBLE'::public.estado_evaluacion
+    OR (
+        (SELECT auth.uid()) IS NOT NULL AND (
+            ref_gestor = (SELECT auth.uid())
+            OR EXISTS (
+                SELECT 1 FROM public.tabla_curso c
+                WHERE c.id = tabla_evaluacion.ref_curso
+                  AND (
+                      c.ref_docente = (SELECT auth.uid())
+                      OR EXISTS (
+                          SELECT 1 FROM public.tabla_gestor_curso gc
+                          WHERE gc.ref_curso = c.id AND gc.ref_usuario = (SELECT auth.uid())
+                      )
+                  )
+            )
+            OR EXISTS (
+                SELECT 1 FROM public.tabla_usuario u
+                WHERE u.id = (SELECT auth.uid()) AND u.rol = 'ADMIN'
+            )
+        )
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+-- INSERT: Permite crear si el usuario es creador, docente titular del curso, ayudante del curso o admin
+CREATE POLICY "Permitir crear evaluaciones" 
+ON public.tabla_evaluacion 
+FOR INSERT 
+WITH CHECK (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_gestor = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_curso c
+            WHERE c.id = tabla_evaluacion.ref_curso
+              AND (
+                  c.ref_docente = (SELECT auth.uid())
+                  OR EXISTS (
+                      SELECT 1 FROM public.tabla_gestor_curso gc
+                      WHERE gc.ref_curso = c.id AND gc.ref_usuario = (SELECT auth.uid())
+                  )
+              )
+        )
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario u
+            WHERE u.id = (SELECT auth.uid()) AND u.rol = 'ADMIN'
+        )
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+-- UPDATE: Permite actualizar si el usuario es creador, docente titular del curso, ayudante del curso o admin
+CREATE POLICY "Permitir actualizar evaluaciones" 
+ON public.tabla_evaluacion 
+FOR UPDATE 
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_gestor = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_curso c
+            WHERE c.id = tabla_evaluacion.ref_curso
+              AND (
+                  c.ref_docente = (SELECT auth.uid())
+                  OR EXISTS (
+                      SELECT 1 FROM public.tabla_gestor_curso gc
+                      WHERE gc.ref_curso = c.id AND gc.ref_usuario = (SELECT auth.uid())
+                  )
+              )
+        )
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario u
+            WHERE u.id = (SELECT auth.uid()) AND u.rol = 'ADMIN'
+        )
+    )
+    OR CURRENT_USER = 'service_role'
+)
+WITH CHECK (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_gestor = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_curso c
+            WHERE c.id = tabla_evaluacion.ref_curso
+              AND (
+                  c.ref_docente = (SELECT auth.uid())
+                  OR EXISTS (
+                      SELECT 1 FROM public.tabla_gestor_curso gc
+                      WHERE gc.ref_curso = c.id AND gc.ref_usuario = (SELECT auth.uid())
+                  )
+              )
+        )
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario u
+            WHERE u.id = (SELECT auth.uid()) AND u.rol = 'ADMIN'
+        )
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+-- DELETE: Permite eliminar si el usuario es creador, docente titular del curso o admin
+CREATE POLICY "Permitir eliminar evaluaciones" 
+ON public.tabla_evaluacion 
+FOR DELETE 
+USING (
+    (SELECT auth.uid()) IS NOT NULL AND (
+        ref_gestor = (SELECT auth.uid())
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_curso c
+            WHERE c.id = tabla_evaluacion.ref_curso
+              AND (
+                  c.ref_docente = (SELECT auth.uid())
+                  OR EXISTS (
+                      SELECT 1 FROM public.tabla_gestor_curso gc
+                      WHERE gc.ref_curso = c.id AND gc.ref_usuario = (SELECT auth.uid())
+                  )
+              )
+        )
+        OR EXISTS (
+            SELECT 1 FROM public.tabla_usuario u
+            WHERE u.id = (SELECT auth.uid()) AND u.rol = 'ADMIN'
+        )
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+-- 5. Tabla Archivo
+ALTER TABLE public.tabla_archivo ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Permitir lectura de archivos" ON public.tabla_archivo;
 DROP POLICY IF EXISTS "Permitir lectura de archivos disponibles o gestionados" ON public.tabla_archivo;

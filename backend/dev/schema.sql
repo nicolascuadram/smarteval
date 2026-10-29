@@ -799,4 +799,112 @@ BEGIN
     RETURN public.fn_puede_estudiante_acceder_curso(v_curso_id, p_correo);
 END;
 $$;
+
+-- =========================================================================
+-- FUNCIONES AUXILIARES: GESTIÓN DE CURSOS Y EVALUACIONES (SECURITY DEFINER)
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_puede_ver_gestores_curso(p_curso_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL AND (
+            -- 1. Es el docente titular del curso
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_curso 
+                WHERE id = p_curso_id AND ref_docente = p_user_id
+            )
+            OR
+            -- 2. Es un co-docente o ayudante asignado al curso (bypass RLS por SECURITY DEFINER)
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_gestor_curso 
+                WHERE ref_curso = p_curso_id AND ref_usuario = p_user_id
+            )
+            OR
+            -- 3. Es Administrador
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_usuario 
+                WHERE id = p_user_id AND rol = 'ADMIN'
+            )
+        )
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_es_titular_o_admin_curso(p_curso_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL AND (
+            -- Docente titular del curso
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_curso 
+                WHERE id = p_curso_id AND ref_docente = p_user_id
+            )
+            OR
+            -- Administrador del sistema
+            EXISTS (
+                SELECT 1 
+                FROM public.tabla_usuario 
+                WHERE id = p_user_id AND rol = 'ADMIN'
+            )
+        )
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_puede_gestionar_evaluacion(p_eval_id UUID, p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    IF p_user_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    -- A. Administrador del sistema
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_usuario 
+        WHERE id = p_user_id AND rol = 'ADMIN'
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    -- B. Creador de la evaluación
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_evaluacion 
+        WHERE id = p_eval_id AND ref_gestor = p_user_id
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    -- C. Docente titular del curso o co-docente/ayudante registrado
+    IF EXISTS (
+        SELECT 1 
+        FROM public.tabla_evaluacion e
+        JOIN public.tabla_curso c ON e.ref_curso = c.id
+        LEFT JOIN public.tabla_gestor_curso gc ON gc.ref_curso = c.id AND gc.ref_usuario = p_user_id
+        WHERE e.id = p_eval_id
+          AND (c.ref_docente = p_user_id OR gc.id IS NOT NULL)
+    ) THEN
+        RETURN TRUE;
+    END IF;
+
+    RETURN FALSE;
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_puede_gestionar_evaluacion IS 'Determina si un usuario tiene permisos de gestión (titular, creador, co-docente, ayudante o admin) sobre una evaluación.';
+
 
