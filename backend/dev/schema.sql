@@ -503,7 +503,7 @@ CREATE OR REPLACE TRIGGER on_auth_user_created
 -- =========================================================================
 -- Función para eliminar perfil en public.tabla_usuario al borrar usuario en auth.users
 CREATE OR REPLACE FUNCTION public.handle_user_deleted()
-RETURNS TRIGGER AS $
+RETURNS TRIGGER AS $$
 BEGIN
     IF pg_trigger_depth() > 1 THEN
         RETURN OLD;
@@ -511,7 +511,7 @@ BEGIN
     DELETE FROM public.tabla_usuario WHERE id = OLD.id;
     RETURN OLD;
 END;
-$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 DROP TRIGGER IF EXISTS on_auth_user_deleted ON auth.users;
 CREATE TRIGGER on_auth_user_deleted
@@ -523,7 +523,7 @@ COMMENT ON FUNCTION public.handle_user_deleted() IS
 
 -- Función para eliminar cuenta en auth.users al borrar perfil en public.tabla_usuario
 CREATE OR REPLACE FUNCTION public.handle_tabla_usuario_deleted()
-RETURNS TRIGGER AS $
+RETURNS TRIGGER AS $$
 BEGIN
     IF pg_trigger_depth() > 1 THEN
         RETURN OLD;
@@ -531,7 +531,7 @@ BEGIN
     DELETE FROM auth.users WHERE id = OLD.id;
     RETURN OLD;
 END;
-$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 DROP TRIGGER IF EXISTS on_tabla_usuario_deleted ON public.tabla_usuario;
 CREATE TRIGGER on_tabla_usuario_deleted
