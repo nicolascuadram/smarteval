@@ -25,12 +25,14 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, ch
 
         // Si es ESTUDIANTE pero se proporciona courseId, verificar si es Ayudante asignado
         if (user.rol === 'ESTUDIANTE' && courseId) {
-            supabase
-                .from('tabla_gestor_curso')
-                .select('id')
-                .eq('ref_curso', courseId)
-                .eq('ref_usuario', user.id)
-                .maybeSingle()
+            Promise.resolve(
+                supabase
+                    .from('tabla_gestor_curso')
+                    .select('id')
+                    .eq('ref_curso', courseId)
+                    .eq('ref_usuario', user.id)
+                    .maybeSingle()
+            )
                 .then(({ data, error }) => {
                     if (!error && data) {
                         setIsCourseGestor(true);
@@ -77,4 +79,3 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, ch
 
     return <>{children}</>;
 };
-

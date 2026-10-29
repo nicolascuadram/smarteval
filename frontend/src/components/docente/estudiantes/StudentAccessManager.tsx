@@ -310,7 +310,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                                                     {u?.nombre_completo || 'Estudiante'}
                                                                 </span>
                                                                 <span className="text-[11px] text-neutral truncate">
-                                                                    {u?.matricula ? `Matrícula: ${u.matricula}` : 'Sin matrícula'}
+                                                                    {(u as any)?.matricula ? `Matrícula: ${(u as any).matricula}` : 'Sin matrícula'}
                                                                 </span>
                                                             </div>
                                                         </div>

@@ -1,14 +1,8 @@
 import webpush from 'web-push';
 import { getAdminClient } from '../utils/supabase';
 
-export type NotificationEventType =
-    | 'PAUTA_PUBLICADA'
-    | 'MATERIAL_PUBLICADO'
-    | 'EVALUACION_INICIADA'
-    | 'AVISO_DOCENTE'
-    | 'IA_GENERACION_COMPLETA'
-    | 'IA_GENERACION_ERROR'
-    | 'GESTOR_ASIGNADO';
+import type { NotificationEventType } from '../types/database.types';
+export type { NotificationEventType };
 
 export interface DispatchParams {
     tipo_evento: NotificationEventType;
@@ -169,6 +163,16 @@ export class NotificationDispatcherService {
                     url_destino:
                         payload.url_destino ||
                         (payload.ref_curso ? `/docente/curso/${payload.ref_curso}/evaluaciones` : '/docente/cursos'),
+                };
+            }
+
+            default: {
+                return {
+                    titulo: payload.titulo || 'Notificación del sistema',
+                    mensaje:
+                        payload.mensaje ||
+                        'Tienes una nueva actualización en SmartEval.',
+                    url_destino: payload.url_destino || defaultEvalUrl,
                 };
             }
         }

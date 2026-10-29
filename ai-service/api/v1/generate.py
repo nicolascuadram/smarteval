@@ -2,21 +2,21 @@ import asyncio
 import json
 import logging
 import uuid
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Literal
 from uuid import UUID
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+
+from fastapi import APIRouter, BackgroundTasks, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-
 from schemas.template_schemas import DocumentoPlantillaJSON, get_dynamic_json_schema
 from services.config_service import config_service
 from services.document_resolver import document_resolver
 from services.generation_service import generation_service
+from services.generation_tracker import generation_tracker
 from services.prompt_service import prompt_service
 from services.retrieval_service import retrieval_service
-from services.trace_service import GenerationTracer
 from services.template_persistence_service import template_persistence_service
-from services.generation_tracker import generation_tracker
+from services.trace_service import GenerationTracer
 
 logger = logging.getLogger(__name__)
 
@@ -32,31 +32,31 @@ class GenerateEvaluationRequest(BaseModel):
     tipo_evaluacion: Literal["PRUEBA", "LABORATORIO", "TAREA", "PROYECTO"] = Field(
         default="PRUEBA", description="Tipo de evaluación académica a generar"
     )
-    num_preguntas: Optional[int] = Field(
+    num_preguntas: int | None = Field(
         default=None, ge=1, le=15, description="Cantidad sugerida de preguntas (opcional, el LLM puede deducirlo del prompt)"
     )
-    modalidad_preferida: Optional[Literal["MIXTA", "DESARROLLO", "SELECCION_MULTIPLE", "SUB_INCISOS"]] = Field(
+    modalidad_preferida: Literal["MIXTA", "DESARROLLO", "SELECCION_MULTIPLE", "SUB_INCISOS"] | None = Field(
         default=None, description="Modalidad de preguntas sugerida (opcional)"
     )
-    modelo_override: Optional[str] = Field(
+    modelo_override: str | None = Field(
         default=None, description="Modelo OpenRouter específico (ej: deepseek/deepseek-v4-flash:free)"
     )
-    contexto_adicional: Optional[Dict[str, Any]] = Field(
+    contexto_adicional: dict[str, Any] | None = Field(
         default_factory=dict, description="Metadatos institucionales (asignatura, docente, código, etc.)"
     )
-    job_id: Optional[str] = Field(
+    job_id: str | None = Field(
         default=None, description="Identificador único del trabajo generado por el frontend para tracking"
     )
-    ref_gestor: Optional[UUID] = Field(
+    ref_gestor: UUID | None = Field(
         default=None, description="UUID del docente autenticado que solicita la generación"
     )
-    nombre_docente: Optional[str] = Field(
+    nombre_docente: str | None = Field(
         default=None, description="Nombre completo del docente para membrete institucional"
     )
-    archivos_ids: Optional[List[UUID]] = Field(
+    archivos_ids: list[UUID] | None = Field(
         default=None, description="Lista opcional de UUIDs de archivos seleccionados como contexto para RAG"
     )
-    titulo_documento: Optional[str] = Field(
+    titulo_documento: str | None = Field(
         default=None, description="Título del documento generado asignado por el frontend con numeración incremental"
     )
 
@@ -66,31 +66,31 @@ class GenerateInstrumentRequest(BaseModel):
     tipo_instrumento: Literal["RUBRICA", "PAUTA_COTEJO"] = Field(
         default="RUBRICA", description="Tipo de instrumento a generar"
     )
-    prueba_json: Dict[str, Any] = Field(
+    prueba_json: dict[str, Any] = Field(
         ..., description="Estructura JSON completa o bloques de la prueba sobre la cual se genera el instrumento"
     )
-    ref_archivo_base: Optional[UUID] = Field(
+    ref_archivo_base: UUID | None = Field(
         default=None, description="UUID del archivo de evaluación base si proviene de un archivo subido (PDF, Word)"
     )
-    instrucciones: Optional[str] = Field(
+    instrucciones: str | None = Field(
         default="", description="Instrucciones o requerimientos específicos del docente para el instrumento"
     )
-    modelo_override: Optional[str] = Field(
+    modelo_override: str | None = Field(
         default=None, description="Modelo OpenRouter específico a utilizar"
     )
-    contexto_adicional: Optional[Dict[str, Any]] = Field(
+    contexto_adicional: dict[str, Any] | None = Field(
         default_factory=dict, description="Metadatos complementarios"
     )
-    job_id: Optional[str] = Field(
+    job_id: str | None = Field(
         default=None, description="Identificador único del trabajo generado por el frontend para tracking"
     )
-    ref_gestor: Optional[UUID] = Field(
+    ref_gestor: UUID | None = Field(
         default=None, description="UUID del docente autenticado que solicita la generación"
     )
-    nombre_docente: Optional[str] = Field(
+    nombre_docente: str | None = Field(
         default=None, description="Nombre completo del docente para membrete institucional"
     )
-    titulo_documento: Optional[str] = Field(
+    titulo_documento: str | None = Field(
         default=None, description="Título del instrumento generado asignado por el frontend con numeración incremental"
     )
 
@@ -100,7 +100,7 @@ class GenerateQueuedResponse(BaseModel):
     job_id: str
     status: str = "INICIADO"
     message: str
-    ref_evaluacion: Optional[str] = None
+    ref_evaluacion: str | None = None
 
 
 class GenerateResponse(BaseModel):
@@ -108,11 +108,11 @@ class GenerateResponse(BaseModel):
     data: DocumentoPlantillaJSON
     modelo_utilizado: str
     latencia_segundos: float
-    tokens: Dict[str, int]
-    chunks_utilizados: List[Dict[str, Any]] = Field(default_factory=list)
-    traza: Dict[str, Any] = Field(default_factory=dict, description="Registro cronológico paso a paso de la petición")
-    archivo_id: Optional[str] = Field(default=None, description="ID del archivo generado y persistido en tabla_archivo")
-    nombre_archivo: Optional[str] = Field(default=None, description="Nombre final del archivo persistido")
+    tokens: dict[str, int]
+    chunks_utilizados: list[dict[str, Any]] = Field(default_factory=list)
+    traza: dict[str, Any] = Field(default_factory=dict, description="Registro cronológico paso a paso de la petición")
+    archivo_id: str | None = Field(default=None, description="ID del archivo generado y persistido en tabla_archivo")
+    nombre_archivo: str | None = Field(default=None, description="Nombre final del archivo persistido")
 
 
 # =========================================================================
@@ -418,7 +418,7 @@ async def sse_generator(job_id: str):
                     break
                 event_type, data = item
                 yield f"{SSE_PADDING}event: {event_type}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 # Comentario SSE Keep-Alive con padding para Cloudflare Tunnel / proxies reversos
                 yield f"{SSE_PADDING}: ping\n\n"
     except asyncio.CancelledError:

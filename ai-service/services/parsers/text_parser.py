@@ -1,4 +1,5 @@
 import logging
+
 from services.parsers.base import BaseParser
 
 logger = logging.getLogger(__name__)
@@ -31,4 +32,4 @@ class TextParser(BaseParser):
             return cleaned
         except Exception as e:
             logger.error(f"Error al leer archivo de texto '{filename}': {e}", exc_info=True)
-            raise ValueError(f"Fallo al decodificar archivo de texto '{filename}': {str(e)}")
+            raise ValueError(f"Fallo al decodificar archivo de texto '{filename}': {e!s}")

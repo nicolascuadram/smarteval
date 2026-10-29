@@ -12,6 +12,21 @@ export type EstadoEvaluacion =
     | 'OCULTO'
     | 'VISIBLE';
 
+export type EstadoVisibilidadArchivo = 'OCULTO' | 'VISIBLE' | 'PROGRAMADO';
+
+export type NotificationEventType =
+    | 'MATERIAL_PUBLICADO'
+    | 'PAUTA_PUBLICADA'
+    | 'EVALUACION_INICIADA'
+    | 'FECHA_LIMITE_ACTUALIZADA'
+    | 'RECORDATORIO_24H'
+    | 'RECORDATORIO_1H'
+    | 'FEEDBACK_LISTO'
+    | 'AVISO_DOCENTE'
+    | 'IA_GENERACION_COMPLETA'
+    | 'IA_GENERACION_ERROR'
+    | 'GESTOR_ASIGNADO';
+
 export type TipoDocumentoAcademico =
     | 'DOCUMENTO'
     | 'INSTRUMENTO'
@@ -97,6 +112,7 @@ export interface Archivo {
     origen: OrigenDocumento;
     qr_inyectado: boolean;
     fecha_disponibilidad: string | null;
+    estado_visibilidad: EstadoVisibilidadArchivo;
     datos_plantilla?: any | null;
     es_contexto_ia: boolean;
     estado_indexacion: EstadoIndexacion;
@@ -124,7 +140,7 @@ export interface Notificacion {
     ref_evaluacion?: string | null;
     ref_curso?: string | null;
     ref_emisor?: string | null;
-    tipo_evento: string;
+    tipo_evento: NotificationEventType | string;
     url_destino: string;
     metadata?: Record<string, any>;
     titulo: string;
@@ -202,6 +218,7 @@ export interface UploadFileDTO {
     origen?: OrigenDocumento;
     qr_inyectado?: boolean;
     fecha_disponibilidad?: string | null;
+    estado_visibilidad?: EstadoVisibilidadArchivo;
     es_contexto_ia?: boolean;
     estado_indexacion?: EstadoIndexacion;
 }
@@ -210,6 +227,7 @@ export interface UpdateFileDTO {
     nombre?: string;
     tipo_documento?: TipoDocumentoAcademico;
     fecha_disponibilidad?: string | null;
+    estado_visibilidad?: EstadoVisibilidadArchivo;
     qr_inyectado?: boolean;
     es_contexto_ia?: boolean;
     estado_indexacion?: EstadoIndexacion;
@@ -270,4 +288,3 @@ export interface ProbeEmbeddingResponse {
     source?: string;
     warning?: string;
 }
-

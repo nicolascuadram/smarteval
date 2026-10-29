@@ -1,6 +1,6 @@
 import { atom } from 'nanostores';
 
-export type FeedbackType = 'success' | 'error' | 'info';
+export type FeedbackType = 'success' | 'error' | 'info' | 'warning';
 
 export interface FeedbackItem {
     id: string;

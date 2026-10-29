@@ -1,6 +1,6 @@
+from core.config import settings
 from fastapi.testclient import TestClient
 from main import app
-from core.config import settings
 
 client = TestClient(app)
 

@@ -1,12 +1,12 @@
 import io
-import re
 import logging
-from typing import Dict, Any, Optional
-from datetime import datetime, timezone
-from pypdf import PdfWriter
+import re
+from datetime import UTC, datetime
+from typing import Any
 
 from core.config import settings
 from core.supabase_client import get_supabase_client
+from pypdf import PdfWriter
 from schemas.template_schemas import DocumentoPlantillaJSON
 
 logger = logging.getLogger(__name__)
@@ -43,9 +43,9 @@ class TemplatePersistenceService:
         eval_id: str,
         doc: DocumentoPlantillaJSON,
         tipo_documento: str = "DOCUMENTO",
-        ref_gestor: Optional[str] = None,
-        nombre_docente: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        ref_gestor: str | None = None,
+        nombre_docente: str | None = None,
+    ) -> dict[str, Any]:
         """
         Guarda el documento generado en tabla_archivo y su binario en Supabase Storage.
         """
@@ -83,7 +83,7 @@ class TemplatePersistenceService:
             )
 
         # 3. Construir nombres y rutas únicas de Storage
-        timestamp = int(datetime.now(timezone.utc).timestamp() * 1000)
+        timestamp = int(datetime.now(UTC).timestamp() * 1000)
         raw_title = (getattr(doc, "titulo_documento", None) or "Documento").strip()
         slug = re.sub(r"[^a-zA-Z0-9.-]", "_", raw_title)
 

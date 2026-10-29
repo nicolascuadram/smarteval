@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-import pytest
+
 from services.trace_service import GenerationTracer
 
 

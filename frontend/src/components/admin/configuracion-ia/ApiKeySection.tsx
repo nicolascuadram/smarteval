@@ -43,8 +43,9 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
                     <h3 className="text-lg font-bold text-headline flex items-center gap-2">
                         Clave de API de OpenRouter
                         {hasKey && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                <CheckIcon size={12} /> Configurada
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                                Configurada
                             </span>
                         )}
                     </h3>
@@ -58,7 +59,7 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
                 <label htmlFor="openrouter-api-key" className="text-xs font-semibold text-headline">
                     {hasKey ? 'Modificar o ingresar nueva API Key:' : 'Ingresar API Key:'}
                 </label>
-                <form onSubmit={(e) => { e.preventDefault(); onSave(); }} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <form onSubmit={(e) => e.preventDefault()} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <div className="relative flex-1">
                         <input
                             type={showKey ? 'text' : 'password'}

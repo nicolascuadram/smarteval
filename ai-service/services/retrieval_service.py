@@ -1,8 +1,10 @@
 import logging
 import math
 from collections import Counter
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from core.supabase_client import get_supabase_client
+
 from services.embedding_service import embedding_service
 from services.query_transformer import query_transformer
 from services.trace_service import GenerationTracer
@@ -10,7 +12,7 @@ from services.trace_service import GenerationTracer
 logger = logging.getLogger(__name__)
 
 
-def cosine_similarity(v1: List[float], v2: List[float]) -> float:
+def cosine_similarity(v1: list[float], v2: list[float]) -> float:
     """Calcula la similitud coseno entre dos vectores numéricos."""
     if not v1 or not v2 or len(v1) != len(v2):
         return 0.0
@@ -23,11 +25,11 @@ def cosine_similarity(v1: List[float], v2: List[float]) -> float:
 
 
 def apply_mmr(
-    candidates: List[Dict[str, Any]],
-    candidate_embeddings: Dict[str, List[float]],
+    candidates: list[dict[str, Any]],
+    candidate_embeddings: dict[str, list[float]],
     top_k: int = 5,
     lambda_param: float = 0.65,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     Aplica el algoritmo Maximal Marginal Relevance (MMR) para seleccionar un subconjunto
     diverso de chunks que balancea relevancia con respecto a la consulta y mínima redundancia mutua.
@@ -35,7 +37,7 @@ def apply_mmr(
     if len(candidates) <= top_k:
         return candidates
 
-    selected: List[Dict[str, Any]] = []
+    selected: list[dict[str, Any]] = []
     remaining = list(candidates)
 
     # El primer elemento seleccionado es el de mayor similitud con la consulta
@@ -60,8 +62,7 @@ def apply_mmr(
                     sel_emb = candidate_embeddings.get(sel_id)
                     if sel_emb:
                         sim = cosine_similarity(cand_emb, sel_emb)
-                        if sim > max_sim_to_selected:
-                            max_sim_to_selected = sim
+                        max_sim_to_selected = max(max_sim_to_selected, sim)
             else:
                 max_sim_to_selected = 0.0
 
@@ -99,12 +100,11 @@ class RetrievalService:
         top_k: int = 5,
         fetch_k: int = 20,
         lambda_param: float = 0.65,
-        use_mmr: bool = True,
-        tracer: Optional[GenerationTracer] = None,
-        contexto_adicional: Optional[Dict[str, Any]] = None,
+        tracer: GenerationTracer | None = None,
+        contexto_adicional: dict[str, Any] | None = None,
         tipo_evaluacion: str = "PRUEBA",
-        archivos_ids: Optional[List[str]] = None,
-    ) -> List[Dict[str, Any]]:
+        archivos_ids: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
         """
         Recupera los chunks conceptuales más relevantes, íntegros y diversos para una evaluación,
         opcionalmente acotados a una lista específica de archivos seleccionados (archivos_ids).
@@ -167,7 +167,7 @@ class RetrievalService:
         retrieval_mode = "HYBRID_RRF"
         sparse_query = f"{raw_query} {transformed_query}".strip()
 
-        rpc_params: Dict[str, Any] = {
+        rpc_params: dict[str, Any] = {
             "query_text": sparse_query,
             "query_embedding": query_emb,
             "match_count": fetch_k,
@@ -185,7 +185,7 @@ class RetrievalService:
                 f"RPC match_documents_hybrid no disponible o falló ({e}). Ejecutando fallback denso match_documents..."
             )
             retrieval_mode = "DENSE_FALLBACK"
-            fallback_params: Dict[str, Any] = {
+            fallback_params: dict[str, Any] = {
                 "query_embedding": query_emb,
                 "match_count": fetch_k,
                 "filter": {"ref_evaluacion": ref_evaluacion},
@@ -218,10 +218,10 @@ class RetrievalService:
 
         # 4. Eje 5: Diversificación Curricular y Prevención de Concentración Espacial
         # Controlamos cuotas por página y deduplicamos por parent_id
-        selected_candidates: List[Dict[str, Any]] = []
+        selected_candidates: list[dict[str, Any]] = []
         seen_parent_ids: set[str] = set()
         page_counts: Counter[int] = Counter()
-        deferred_candidates: List[Dict[str, Any]] = []
+        deferred_candidates: list[dict[str, Any]] = []
 
         for cand in candidates:
             meta = cand.get("metadata") or {}

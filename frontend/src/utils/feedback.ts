@@ -41,7 +41,18 @@ export class FeedbackManager {
             duration,
         });
     }
+
+    /**
+     * Emite un mensaje de advertencia (Fondo amarillo claro)
+     */
+    static warning(title: string, message?: string, duration: number = 4500): void {
+        addFeedback({
+            type: 'warning',
+            title,
+            message,
+            duration,
+        });
+    }
 }
 
 export const feedback = FeedbackManager;
-

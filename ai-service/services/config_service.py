@@ -1,13 +1,14 @@
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from core.config import settings
 from core.supabase_client import get_supabase_client
 
 logger = logging.getLogger(__name__)
 
 
-def mask_api_key(key: Optional[str]) -> str:
+def mask_api_key(key: str | None) -> str:
     """
     Enmascara una API Key para visualización segura en la interfaz.
     Ej: sk-or-v1-abc...xyz -> sk-or-••••••••xyz
@@ -28,10 +29,10 @@ class ConfigService:
 
     def __init__(self, cache_ttl_seconds: int = 60):
         self.cache_ttl = cache_ttl_seconds
-        self._cached_config: Optional[Dict[str, Any]] = None
+        self._cached_config: dict[str, Any] | None = None
         self._last_fetch_time: float = 0.0
 
-    def _fetch_from_db(self) -> Dict[str, Any]:
+    def _fetch_from_db(self) -> dict[str, Any]:
         """Recupera la configuración de tabla_configuracion_ia desde Supabase."""
         try:
             supabase = get_supabase_client()
@@ -90,7 +91,7 @@ class ConfigService:
             ],
         }
 
-    def get_config(self, force_refresh: bool = False) -> Dict[str, Any]:
+    def get_config(self, force_refresh: bool = False) -> dict[str, Any]:
         """
         Retorna la configuración completa del sistema, utilizando caché en memoria
         a menos que haya expirado o se fuerce el refresco.
@@ -140,12 +141,12 @@ class ConfigService:
 
     get_default_llm_model = get_default_llm
 
-    def get_available_llms(self) -> List[Dict[str, Any]]:
+    def get_available_llms(self) -> list[dict[str, Any]]:
         """Retorna los modelos generativos habilitados para los docentes."""
         cfg = self.get_config()
         return cfg.get("modelos_llm_disponibles") or []
 
-    def get_sanitized_config(self) -> Dict[str, Any]:
+    def get_sanitized_config(self) -> dict[str, Any]:
         """
         Retorna la configuración para la interfaz de administración
         con la clave API enmascarada para evitar exposiciones inseguras.
@@ -164,7 +165,7 @@ class ConfigService:
             "updated_at": cfg.get("updated_at"),
         }
 
-    def update_config(self, updates: Dict[str, Any]) -> Dict[str, Any]:
+    def update_config(self, updates: dict[str, Any]) -> dict[str, Any]:
         """
         Actualiza los parámetros de configuración en Supabase e invalida la caché.
         """
@@ -177,16 +178,16 @@ class ConfigService:
             if key_val:
                 payload["openrouter_api_key"] = key_val
 
-        if "modelo_embedding" in updates and updates["modelo_embedding"]:
+        if updates.get("modelo_embedding"):
             payload["modelo_embedding"] = str(updates["modelo_embedding"]).strip()
 
-        if "dimension_embedding" in updates and updates["dimension_embedding"]:
+        if updates.get("dimension_embedding"):
             payload["dimension_embedding"] = int(updates["dimension_embedding"])
 
-        if "modelo_vlm" in updates and updates["modelo_vlm"]:
+        if updates.get("modelo_vlm"):
             payload["modelo_vlm"] = str(updates["modelo_vlm"]).strip()
 
-        if "modelo_llm_defecto" in updates and updates["modelo_llm_defecto"]:
+        if updates.get("modelo_llm_defecto"):
             payload["modelo_llm_defecto"] = str(updates["modelo_llm_defecto"]).strip()
 
         if "modelos_llm_disponibles" in updates and updates["modelos_llm_disponibles"] is not None:

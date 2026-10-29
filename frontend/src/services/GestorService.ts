@@ -69,7 +69,7 @@ export class GestorService {
             return { titular, coDocentes: [], ayudantes: [], curso: cursoData as Curso };
         }
 
-        const allGestores = (gestoresData || []) as GestorCurso[];
+        const allGestores = (gestoresData || []) as unknown as GestorCurso[];
 
         // 3. Clasificar entre Co-Docentes (rol DOCENTE) y Ayudantes (rol ESTUDIANTE)
         const coDocentes: GestorCurso[] = [];
@@ -178,7 +178,7 @@ export class GestorService {
             console.warn('[GestorService] Error no bloqueante al despachar notificación de gestor:', err);
         });
 
-        return inserted as GestorCurso;
+        return inserted as unknown as GestorCurso;
     }
 
     /**
