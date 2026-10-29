@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '../../utils/supabase';
-import { loadUserProfile } from '../../stores/authStore';
-import { getHomeRouteByRole } from '../../utils/auth-helpers';
+import { supabase } from '@core/utils/supabase';
+import { loadUserProfile } from '@core/stores/authStore';
+import { getHomeRouteByRole } from '@core/utils/auth-helpers';
 import {
     CircleCheckIcon,
     AlertCircleIcon,
     RotateCwIcon,
     LogInIcon,
     ShieldAlertIcon,
-} from '../icons/react/Icons';
+} from '@components/icons/react/Icons';
 
 type CallbackStatus = 'verifying' | 'success' | 'unauthorized_domain' | 'error';
 

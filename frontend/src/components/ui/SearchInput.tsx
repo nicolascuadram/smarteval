@@ -1,5 +1,5 @@
 import React from 'react';
-import { SearchIcon, XIcon } from '../icons/react/Icons';
+import { SearchIcon, XIcon } from '@components/icons/react/Icons';
 
 export interface SearchInputProps {
     value: string;

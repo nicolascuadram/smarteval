@@ -4,16 +4,16 @@ import {
     PanelLeftCloseIcon,
     CircleUserRoundIcon,
     BellIcon,
-} from '../icons/react/Icons';
-import { useAuth } from '../../hooks/useAuth';
-import { feedback } from '../../utils/feedback';
-import type { Usuario } from '../../types/database.types';
+} from '@components/icons/react/Icons';
+import { useAuth } from '@core/hooks/useAuth';
+import { feedback } from '@core/utils/feedback';
+import type { Usuario } from '@core/types/database.types';
 import { navigate } from 'astro:transitions/client';
-import { NotificationService } from '../../services/NotificationService';
-import { NotificationRealtimeClient } from '../../services/NotificationRealtimeClient';
+import { NotificationService } from '@services/NotificationService';
+import { NotificationRealtimeClient } from '@services/NotificationRealtimeClient';
 
 import { useStore } from '@nanostores/react';
-import { $sidebarCollapsed, setSidebarCollapsed, initSidebarState } from '../../stores/uiStore';
+import { $sidebarCollapsed, setSidebarCollapsed, initSidebarState } from '@core/stores/uiStore';
 
 export interface SidebarNavItem {
     id: string;

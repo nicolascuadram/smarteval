@@ -1,0 +1,430 @@
+import {
+    AiService,
+    type TipoEvaluacionGenerativa,
+    type TipoInstrumentoGenerativo,
+} from './AiService';
+import { ContextService } from './ContextService';
+import { FileService } from '../academic/FileService';
+import { NotificationService } from '../NotificationService';
+import { loadUserProfile } from '../../stores/authStore';
+import { feedback } from '../../utils/feedback';
+import { generarNombrePorDefecto } from '../../utils/templateNaming';
+import {
+    $activeAiGenerations,
+    startAiGeneration,
+    updateAiGenerationProgress,
+    completeAiGeneration,
+    failAiGeneration,
+} from '../../stores/aiGenerationStore';
+import type { Archivo } from '../../types/database.types';
+
+export interface LaunchEvaluationParams {
+    courseId: string;
+    evalId: string;
+    evalTitle: string;
+    tipo: TipoEvaluacionGenerativa;
+    tituloTipo: string;
+    prompt: string;
+    courseName?: string;
+    courseCode?: string;
+    coursePeriod?: string;
+    selectedFiles?: Archivo[];
+    hasContextFiles?: boolean;
+    existingFiles?: Archivo[];
+    onSuccess?: (archivo: Archivo) => void;
+}
+
+export interface LaunchInstrumentParams {
+    courseId: string;
+    evalId: string;
+    evalTitle: string;
+    tipo: TipoInstrumentoGenerativo;
+    tituloInstrumento: string;
+    prompt: string;
+    baseJson: Record<string, unknown>;
+    baseDocName?: string;
+    baseFileId?: string;
+    courseName?: string;
+    courseCode?: string;
+    coursePeriod?: string;
+    existingFiles?: Archivo[];
+    onSuccess?: (archivo: Archivo) => void;
+}
+
+export class AiGenerationManager {
+    /**
+     * Orquesta la generación asíncrona de un documento de evaluación (Prueba, Laboratorio, Tarea, Proyecto).
+     * Pre-suscribe la conexión SSE con el jobId antes del fetch para evitar condiciones de carrera,
+     * escucha eventos de pulso de inferencia LLM y finaliza reactivamente.
+     */
+    static launchEvaluation(params: LaunchEvaluationParams): string {
+        const selectedFiles = params.selectedFiles || [];
+        const filesToProcess = selectedFiles.filter(
+            (f) => f.estado_indexacion !== 'SUCCESS'
+        );
+        const requiresIndexing = filesToProcess.length > 0;
+        const totalSteps = requiresIndexing ? 6 : 5;
+
+        const initialStepDesc = requiresIndexing
+            ? `Indexando documentos seleccionados (1 de ${filesToProcess.length})...`
+            : (selectedFiles.length > 0
+                ? 'Consultando material bibliográfico con RAG y pgvector...'
+                : 'Recuperando contexto curricular y pedagógico...');
+
+        const existingFiles = params.existingFiles || [];
+        let nombreDocumento = generarNombrePorDefecto(params.tipo, existingFiles);
+
+        const jobId = startAiGeneration({
+            tipoRecurso: 'DOCUMENTO',
+            tipoEspecifico: params.tipo,
+            tituloDocumento: nombreDocumento,
+            courseId: params.courseId,
+            evalId: params.evalId,
+            totalPasos: totalSteps,
+            descripcionPaso: initialStepDesc,
+            porcentaje: 5,
+        });
+
+        feedback.info(
+            'Generación iniciada',
+            `El asistente IA está estructurando tu ${params.tituloTipo.toLowerCase()} en segundo plano.`
+        );
+
+        // Proceso asíncrono en segundo plano
+        (async () => {
+            let unsubscribeSse: (() => void) | null = null;
+
+            try {
+                const user = await loadUserProfile();
+                if (!user) {
+                    throw new Error('Debes iniciar sesión para generar documentos.');
+                }
+
+                if (!params.existingFiles) {
+                    try {
+                        const freshFiles = await FileService.getFilesByEvaluation(params.evalId);
+                        nombreDocumento = generarNombrePorDefecto(params.tipo, freshFiles);
+                    } catch {
+                        // Conservar nombre ya calculado
+                    }
+                }
+
+                // Pre-suscripción SSE: Conectar antes del fetch para garantizar captura de los primeros eventos
+                unsubscribeSse = AiService.subscribeToJobEvents(jobId, {
+                    onStep: (data) => {
+                        updateAiGenerationProgress(
+                            jobId,
+                            data.pasoActual,
+                            data.descripcion,
+                            data.totalPasos,
+                            data.porcentaje
+                        );
+                    },
+                    onPulse: (data) => {
+                        const job = $activeAiGenerations.get().find((j) => j.id === jobId);
+                        updateAiGenerationProgress(
+                            jobId,
+                            job ? job.pasoActual : 3,
+                            data.descripcion,
+                            job ? job.totalPasos : 5,
+                            data.porcentaje
+                        );
+                    },
+                    onCompleted: (data) => {
+                        if (unsubscribeSse) {
+                            unsubscribeSse();
+                            unsubscribeSse = null;
+                        }
+
+                        const editTipo = params.tipo;
+                        const urlEditor = data.url_editor || `/docente/curso/${params.courseId}/evaluacion/${params.evalId}/plantilla?tipo=${editTipo}&archivoId=${data.archivo_id}`;
+                        const nombreFinal = data.nombre_archivo || nombreDocumento;
+
+                        completeAiGeneration(jobId, data.archivo_id, urlEditor, nombreFinal);
+
+                        AiGenerationManager.dispatchAiNotification({
+                            tipo: 'IA_GENERACION_COMPLETA',
+                            gestorId: user?.id,
+                            evalId: params.evalId,
+                            courseId: params.courseId,
+                            docName: nombreFinal,
+                            urlEditor,
+                        });
+
+                        feedback.success(
+                            'Documento Generado',
+                            `"${nombreFinal}" ha sido generado y persistido exitosamente.`
+                        );
+
+                        window.dispatchEvent(new CustomEvent('smarteval:refresh-files'));
+
+                        if (params.onSuccess) {
+                            params.onSuccess({ id: data.archivo_id, nombre: nombreFinal } as Archivo);
+                        }
+                    },
+                    onError: (data) => {
+                        if (unsubscribeSse) {
+                            unsubscribeSse();
+                            unsubscribeSse = null;
+                        }
+                        failAiGeneration(jobId, data.error);
+
+                        AiGenerationManager.dispatchAiNotification({
+                            tipo: 'IA_GENERACION_ERROR',
+                            gestorId: user?.id,
+                            evalId: params.evalId,
+                            courseId: params.courseId,
+                            docName: nombreDocumento,
+                            errorReason: data.error,
+                        });
+
+                        feedback.error('Error de Generación', data.error);
+                    },
+                });
+
+                // Paso previo: Indexación de archivos pendientes si aplica
+                if (requiresIndexing) {
+                    for (let i = 0; i < filesToProcess.length; i++) {
+                        const file = filesToProcess[i];
+                        updateAiGenerationProgress(
+                            jobId,
+                            1,
+                            `Indexando documentos seleccionados (${i + 1} de ${filesToProcess.length}: "${file.nombre}")...`,
+                            totalSteps,
+                            Math.round(((i + 1) / filesToProcess.length) * 15)
+                        );
+
+                        try {
+                            await ContextService.indexFile(file.id, params.evalId);
+
+                            const startTime = Date.now();
+                            while (Date.now() - startTime < 60000) {
+                                await new Promise((r) => setTimeout(r, 1500));
+                                try {
+                                    const status = await ContextService.getStatus(file.id);
+                                    if (status.estado_indexacion === 'SUCCESS') {
+                                        break;
+                                    } else if (status.estado_indexacion === 'FAILED') {
+                                        console.warn(`[AiGenerationManager] Indexación falló para "${file.nombre}".`);
+                                        break;
+                                    }
+                                } catch {
+                                    // Ignorar error transitorio de sondeo
+                                }
+                            }
+                        } catch (idxErr: unknown) {
+                            console.warn(`[AiGenerationManager] Error al iniciar indexación de "${file.nombre}":`, idxErr);
+                        }
+                    }
+                }
+
+                // Iniciar trabajo asíncrono en FastAPI con el jobId pre-suscrito
+                await AiService.startEvaluation({
+                    ref_evaluacion: params.evalId,
+                    tipo_evaluacion: params.tipo,
+                    instrucciones: params.prompt.trim(),
+                    job_id: jobId,
+                    ref_gestor: user.id,
+                    nombre_docente: user.nombre_completo,
+                    archivos_ids: selectedFiles.map((f) => f.id),
+                    titulo_documento: nombreDocumento,
+                    contexto_adicional: {
+                        titulo_evaluacion: params.evalTitle,
+                        nombre_curso: params.courseName,
+                        codigo_curso: params.courseCode,
+                        periodo: params.coursePeriod,
+                    },
+                });
+            } catch (err: unknown) {
+                if (unsubscribeSse) {
+                    unsubscribeSse();
+                    unsubscribeSse = null;
+                }
+                const error = err as Error;
+                console.error('[AiGenerationManager] Error en lanzamiento de evaluación:', error);
+                failAiGeneration(jobId, error.message || 'Error al iniciar la generación de evaluación');
+                feedback.error('Error de Generación', error.message || 'No fue posible iniciar la generación.');
+            }
+        })();
+
+        return jobId;
+    }
+
+    /**
+     * Orquesta la generación asíncrona de un instrumento (Rúbrica o Pauta de Cotejo).
+     * Pre-suscribe la conexión SSE con el jobId antes del fetch para evitar condiciones de carrera,
+     * escucha eventos de pulso de inferencia LLM y finaliza reactivamente.
+     */
+    static launchInstrument(params: LaunchInstrumentParams): string {
+        const existingFiles = params.existingFiles || [];
+        let nombreInstrumento = generarNombrePorDefecto(params.tipo, existingFiles);
+
+        const jobId = startAiGeneration({
+            tipoRecurso: 'INSTRUMENTO',
+            tipoEspecifico: params.tipo,
+            tituloDocumento: nombreInstrumento,
+            courseId: params.courseId,
+            evalId: params.evalId,
+            totalPasos: 5,
+            descripcionPaso: 'Iniciando generación de matriz de evaluación...',
+            porcentaje: 5,
+        });
+
+        feedback.info(
+            'Generación iniciada',
+            `El asistente IA está estructurando la ${params.tituloInstrumento.toLowerCase()} en segundo plano.`
+        );
+
+        // Proceso asíncrono en segundo plano
+        (async () => {
+            let unsubscribeSse: (() => void) | null = null;
+
+            try {
+                const user = await loadUserProfile();
+                if (!user) {
+                    throw new Error('Debes iniciar sesión para generar instrumentos.');
+                }
+
+                if (!params.existingFiles) {
+                    try {
+                        const freshFiles = await FileService.getFilesByEvaluation(params.evalId);
+                        nombreInstrumento = generarNombrePorDefecto(params.tipo, freshFiles);
+                    } catch {
+                        // Conservar nombre ya calculado
+                    }
+                }
+
+                // Pre-suscripción SSE: Conectar antes del fetch para garantizar captura de los primeros eventos
+                unsubscribeSse = AiService.subscribeToJobEvents(jobId, {
+                    onStep: (data) => {
+                        updateAiGenerationProgress(
+                            jobId,
+                            data.pasoActual,
+                            data.descripcion,
+                            data.totalPasos,
+                            data.porcentaje
+                        );
+                    },
+                    onPulse: (data) => {
+                        const job = $activeAiGenerations.get().find((j) => j.id === jobId);
+                        updateAiGenerationProgress(
+                            jobId,
+                            job ? job.pasoActual : 3,
+                            data.descripcion,
+                            job ? job.totalPasos : 5,
+                            data.porcentaje
+                        );
+                    },
+                    onCompleted: (data) => {
+                        if (unsubscribeSse) {
+                            unsubscribeSse();
+                            unsubscribeSse = null;
+                        }
+
+                        const urlTipo = params.tipo === 'RUBRICA' ? 'RUBRICA' : 'PAUTA_COTEJO';
+                        const urlEditor = data.url_editor || `/docente/curso/${params.courseId}/evaluacion/${params.evalId}/plantilla?tipo=${urlTipo}&archivoId=${data.archivo_id}`;
+                        const nombreFinal = data.nombre_archivo || nombreInstrumento;
+
+                        completeAiGeneration(jobId, data.archivo_id, urlEditor, nombreFinal);
+
+                        AiGenerationManager.dispatchAiNotification({
+                            tipo: 'IA_GENERACION_COMPLETA',
+                            gestorId: user?.id,
+                            evalId: params.evalId,
+                            courseId: params.courseId,
+                            docName: nombreFinal,
+                            urlEditor,
+                        });
+
+                        feedback.success(
+                            'Instrumento Generado',
+                            `"${nombreFinal}" ha sido generado y guardado exitosamente.`
+                        );
+
+                        window.dispatchEvent(new CustomEvent('smarteval:refresh-files'));
+
+                        if (params.onSuccess) {
+                            params.onSuccess({ id: data.archivo_id, nombre: nombreFinal } as Archivo);
+                        }
+                    },
+                    onError: (data) => {
+                        if (unsubscribeSse) {
+                            unsubscribeSse();
+                            unsubscribeSse = null;
+                        }
+                        failAiGeneration(jobId, data.error);
+
+                        AiGenerationManager.dispatchAiNotification({
+                            tipo: 'IA_GENERACION_ERROR',
+                            gestorId: user?.id,
+                            evalId: params.evalId,
+                            courseId: params.courseId,
+                            docName: nombreInstrumento,
+                            errorReason: data.error,
+                        });
+
+                        feedback.error('Error de Generación', data.error);
+                    },
+                });
+
+                // Iniciar trabajo asíncrono en FastAPI con el jobId pre-suscrito
+                await AiService.startInstrument({
+                    ref_evaluacion: params.evalId,
+                    tipo_instrumento: params.tipo,
+                    prueba_json: params.baseJson,
+                    ref_archivo_base: params.baseFileId,
+                    instrucciones: params.prompt.trim(),
+                    job_id: jobId,
+                    ref_gestor: user.id,
+                    nombre_docente: user.nombre_completo,
+                    titulo_documento: nombreInstrumento,
+                    contexto_adicional: {
+                        titulo_evaluacion: params.evalTitle,
+                        nombre_documento_base: params.baseDocName,
+                        nombre_curso: params.courseName,
+                        codigo_curso: params.courseCode,
+                        periodo: params.coursePeriod,
+                    },
+                });
+            } catch (err: unknown) {
+                if (unsubscribeSse) {
+                    unsubscribeSse();
+                    unsubscribeSse = null;
+                }
+                const error = err as Error;
+                console.error('[AiGenerationManager] Error en lanzamiento de instrumento:', error);
+                failAiGeneration(jobId, error.message || 'Error al iniciar la generación de instrumento');
+                feedback.error('Error de Generación', error.message || 'No fue posible iniciar la generación.');
+            }
+        })();
+
+        return jobId;
+    }
+
+    private static dispatchAiNotification(params: {
+        tipo: 'IA_GENERACION_COMPLETA' | 'IA_GENERACION_ERROR';
+        gestorId?: string;
+        evalId?: string;
+        courseId?: string;
+        docName?: string;
+        urlEditor?: string;
+        errorReason?: string;
+    }): void {
+        if (typeof window === 'undefined') return;
+
+        NotificationService.dispatch({
+            tipo_evento: params.tipo,
+            payload: {
+                gestorId: params.gestorId,
+                ref_emisor: params.gestorId,
+                ref_evaluacion: params.evalId,
+                ref_curso: params.courseId,
+                docName: params.docName,
+                urlEditor: params.urlEditor,
+                errorReason: params.errorReason,
+            },
+        }).catch((err) => {
+            console.warn('[AiGenerationManager] Error no bloqueante al despachar notificación de IA:', err);
+        });
+    }
+}

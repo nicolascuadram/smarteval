@@ -1,11 +1,11 @@
 ---
-import Navbar from "../components/layout/Navbar.astro";
-import Footer from "../components/layout/Footer.astro";
-import { FeedbackContainer } from "../components/common/FeedbackContainer";
-import { AiGenerationWidget } from "../components/docente/ia/AiGenerationWidget";
+import Navbar from '@components/navigation/Navbar.astro';
+import Footer from '@components/navigation/Footer.astro';
+import { FeedbackContainer } from '@components/ui/FeedbackContainer';
+import { AiGenerationWidget } from '@components/ia/AiGenerationWidget';
 import { pwaInfo } from "virtual:pwa-info";
 import { ClientRouter } from "astro:transitions";
-import "../styles/global.css";
+import "../assets/styles/global.css";
 
 interface Props {
 	title?: string;

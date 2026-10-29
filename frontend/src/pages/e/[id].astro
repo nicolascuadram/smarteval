@@ -5,9 +5,9 @@ import { FileService } from "../../services/FileService";
 import { StudentAccessService } from "../../services/StudentAccessService";
 import { NotificationDispatcherService } from "../../services/NotificationDispatcherService";
 import { getAdminClient } from "../../utils/supabase";
-import { EvaluationAccessGuard } from "../../components/estudiante/evaluaciones/EvaluationAccessGuard";
-import GraduationCapIcon from "../../components/icons/GraduationCapIcon.astro";
-import ArrowRightIcon from "../../components/icons/ArrowRightIcon.astro";
+import { EvaluationAccessGuard } from '@components/evaluaciones/EvaluationAccessGuard';
+import GraduationCapIcon from "@assets/icons/GraduationCapIcon.astro";
+import ArrowRightIcon from "@assets/icons/ArrowRightIcon.astro";
 import type { Evaluacion, Archivo } from "../../types/database.types";
 
 const { id } = Astro.params;

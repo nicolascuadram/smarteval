@@ -1,0 +1,207 @@
+import React from 'react';
+import { useAuth } from '@core/hooks/useAuth';
+import { UploadFileModal } from './UploadFileModal';
+import { FileSettingsModal } from './FileSettingsModal';
+import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
+import { FileTextIcon } from '@components/icons/react/Icons';
+import {
+    Table,
+    TableHeader,
+    TableHead,
+    TableBody,
+    TableRow,
+    TableLoadingRow,
+    TableEmptyState,
+    TableFooter,
+    ConfirmDialog,
+} from '@components/ui';
+import { useFilesTable } from './useFilesTable';
+import { FilesTableHeader } from './FilesTableHeader';
+import { FileRowItem } from './FileRowItem';
+
+interface FilesTableProps {
+    evalId: string;
+    courseId: string;
+}
+
+export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
+    const { user } = useAuth();
+    const {
+        files,
+        evaluation,
+        setEvaluation,
+        loading,
+        search,
+        setSearch,
+        tipoFilter,
+        setTipoFilter,
+        estadoFilter,
+        setEstadoFilter,
+        showFilterMenu,
+        setShowFilterMenu,
+        filteredFiles,
+        isUploadOpen,
+        setIsUploadOpen,
+        settingsFile,
+        setSettingsFile,
+        deletingFile,
+        setDeletingFile,
+        deleteLoading,
+        downloadingId,
+        togglingId,
+        pendingPublishFile,
+        setPendingPublishFile,
+        publishingBoth,
+        togglingEvalVisibility,
+        handleToggleEvaluationVisibility,
+        handleToggleVisibility,
+        handleConfirmPublishBoth,
+        handleOpenFile,
+        handleDownload,
+        handleDelete,
+        handleUploaded,
+        handleUpdated,
+        formatDisponibilidad,
+        getFileEstado,
+        formatTipoDoc,
+        formatOrigen,
+        renderFileIcon,
+    } = useFilesTable(evalId);
+
+    return (
+        <div className="flex flex-col gap-6">
+            <FilesTableHeader
+                evaluation={evaluation}
+                togglingEvalVisibility={togglingEvalVisibility}
+                onToggleEvaluationVisibility={handleToggleEvaluationVisibility}
+                onUploadClick={() => setIsUploadOpen(true)}
+                search={search}
+                onSearchChange={setSearch}
+                showFilterMenu={showFilterMenu}
+                onToggleFilterMenu={() => setShowFilterMenu(!showFilterMenu)}
+                tipoFilter={tipoFilter}
+                onSelectTipoFilter={(t) => {
+                    setTipoFilter(t);
+                    setShowFilterMenu(false);
+                }}
+                estadoFilter={estadoFilter}
+                onSelectEstadoFilter={(st) => {
+                    setEstadoFilter(st);
+                    setShowFilterMenu(false);
+                }}
+                formatTipoDoc={formatTipoDoc}
+            />
+
+            {/* Tabla de Archivos */}
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Nombre</TableHead>
+                        <TableHead>Tipo</TableHead>
+                        <TableHead>Creador</TableHead>
+                        <TableHead>Origen</TableHead>
+                        <TableHead>Disponibilidad</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead align="right">Acciones</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {loading ? (
+                        <TableLoadingRow colSpan={7} text="Cargando material académico..." />
+                    ) : filteredFiles.length > 0 ? (
+                        filteredFiles.map((file) => (
+                            <FileRowItem
+                                key={file.id}
+                                file={file}
+                                courseId={courseId}
+                                evalId={evalId}
+                                estado={getFileEstado(file)}
+                                isToggling={togglingId === file.id}
+                                isDownloading={downloadingId === file.id}
+                                onOpenFile={handleOpenFile}
+                                onToggleVisibility={handleToggleVisibility}
+                                onDownload={handleDownload}
+                                onDeleteClick={setDeletingFile}
+                                onSettingsClick={setSettingsFile}
+                                formatTipoDoc={formatTipoDoc}
+                                formatOrigen={formatOrigen}
+                                formatDisponibilidad={formatDisponibilidad}
+                                renderFileIcon={renderFileIcon}
+                            />
+                        ))
+                    ) : (
+                        <TableEmptyState
+                            colSpan={9}
+                            icon={<FileTextIcon size={32} className="text-placeholder mb-2" />}
+                            title="No hay archivos en esta evaluación"
+                            description={
+                                search || tipoFilter !== 'ALL' || estadoFilter !== 'ALL'
+                                    ? 'No coinciden archivos con los filtros actuales.'
+                                    : 'Sube tu primer archivo o enlace multimedia haciendo clic en "+ Nuevo Archivo".'
+                            }
+                        />
+                    )}
+                </TableBody>
+                <TableFooter>
+                    <span>
+                        Mostrando {filteredFiles.length} de {files.length} archivos
+                    </span>
+                    <div className="flex items-center gap-2">
+                        <button className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40" disabled>
+                            &lt;
+                        </button>
+                        <button className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40" disabled>
+                            &gt;
+                        </button>
+                    </div>
+                </TableFooter>
+            </Table>
+
+            {/* Modales */}
+            <UploadFileModal
+                evalId={evalId}
+                userId={user?.id || ''}
+                isOpen={isUploadOpen}
+                onClose={() => setIsUploadOpen(false)}
+                onUploaded={handleUploaded}
+                evaluationEstado={evaluation?.estado || 'OCULTO'}
+                onEvaluationPublished={(updatedEval) => setEvaluation(updatedEval)}
+            />
+
+            <FileSettingsModal
+                file={settingsFile}
+                isOpen={!!settingsFile}
+                onClose={() => setSettingsFile(null)}
+                onUpdated={handleUpdated}
+                evaluationEstado={evaluation?.estado || 'OCULTO'}
+                onEvaluationPublished={(updatedEval) => setEvaluation(updatedEval)}
+            />
+
+            <EvaluationVisibilityPromptModal
+                isOpen={!!pendingPublishFile}
+                evalTitle={evaluation?.titulo}
+                fileName={pendingPublishFile?.nombre}
+                isLoading={publishingBoth}
+                onConfirmPublishBoth={handleConfirmPublishBoth}
+                onCancel={() => setPendingPublishFile(null)}
+            />
+
+            {/* Modal de confirmación de borrado */}
+            <ConfirmDialog
+                isOpen={!!deletingFile}
+                title="¿Eliminar archivo?"
+                message={
+                    deletingFile
+                        ? `¿Estás seguro de que deseas eliminar "${deletingFile.nombre}"? Esta acción no se puede deshacer y se borrará del almacenamiento.`
+                        : ''
+                }
+                confirmText="Sí, eliminar"
+                cancelText="Cancelar"
+                isDanger
+                isLoading={deleteLoading}
+                onConfirm={handleDelete}
+                onCancel={() => setDeletingFile(null)}
+            />
+        </div>
+    );
+};
