@@ -138,6 +138,34 @@ export class StudentAccessService {
      * Agrega uno o múltiples correos electrónicos a la lista blanca del curso.
      * Sanitiza, valida formato de email y descarta duplicados existentes.
      */
+    /**
+     * Extrae de forma agnóstica y resiliente todos los correos institucionales
+     * de estudiantes (@alumnos.utalca.cl) desde texto plano o contenido CSV.
+     * Ignora celdas, encabezados, columnas ajenas y desduplica los resultados.
+     */
+    static extractStudentEmailsFromText(rawText: string): string[] {
+        if (!rawText || typeof rawText !== 'string') {
+            return [];
+        }
+
+        const studentEmailRegex = /[a-zA-Z0-9._%+-]+@alumnos\.utalca\.cl/gi;
+        const matches = rawText.match(studentEmailRegex);
+
+        if (!matches || matches.length === 0) {
+            return [];
+        }
+
+        const uniqueEmails = new Set<string>();
+        for (const email of matches) {
+            const clean = email.trim().toLowerCase();
+            if (clean) {
+                uniqueEmails.add(clean);
+            }
+        }
+
+        return Array.from(uniqueEmails);
+    }
+
     static async addAuthorizedEmails(courseId: string, rawEmails: string[]): Promise<BatchAddResult> {
         const result: BatchAddResult = {
             added: 0,
