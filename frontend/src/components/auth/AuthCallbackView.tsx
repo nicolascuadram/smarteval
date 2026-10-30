@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '@core/utils/supabase';
+import { AuthService } from '@services/access/AuthService';
 import { loadUserProfile } from '@core/stores/authStore';
 import { getHomeRouteByRole } from '@core/utils/auth-helpers';
 import {
@@ -31,7 +31,7 @@ export const AuthCallbackView: React.FC = () => {
 
             if (!isDomainValid) {
                 try {
-                    await supabase.auth.signOut();
+                    await AuthService.signOut();
                 } catch (err) {
                     console.error('Error cerrando sesión no autorizada:', err);
                 }
@@ -90,10 +90,10 @@ export const AuthCallbackView: React.FC = () => {
             // 2. Si viene código de autorización PKCE, intercambiarlo por sesión
             if (searchParams.has('code')) {
                 try {
-                    const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(
+                    const data = await AuthService.exchangeCodeForSession(
                         searchParams.get('code')!
                     );
-                    if (!exchangeError && data?.user) {
+                    if (data?.user) {
                         await processUser(data.user);
                         return;
                     }
@@ -105,7 +105,7 @@ export const AuthCallbackView: React.FC = () => {
             // 3. Suscribirse a cambios del estado de autenticación (procesa tokens en hash)
             const {
                 data: { subscription },
-            } = supabase.auth.onAuthStateChange(async (event, session) => {
+            } = AuthService.onAuthStateChange(async (event, session) => {
                 if (!isMounted) return;
                 if ((event === 'SIGNED_IN' || event === 'USER_UPDATED' || session) && session?.user) {
                     await processUser(session.user);
@@ -115,12 +115,9 @@ export const AuthCallbackView: React.FC = () => {
 
             // 4. Verificar si ya existe una sesión activa
             try {
-                const {
-                    data: { session },
-                    error: sessionError,
-                } = await supabase.auth.getSession();
+                const session = await AuthService.getSession();
 
-                if (session?.user && !sessionError) {
+                if (session?.user) {
                     await processUser(session.user);
                     return;
                 }

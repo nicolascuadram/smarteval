@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '@services/EvaluationService';
 import { useAuth } from '@core/hooks/useAuth';
 import { feedback } from '@core/utils/feedback';
-import type { Evaluacion, EstadoEvaluacion, TipoEvaluacion } from '@core/types/database.types';
+import { formatTipoEvaluacion } from '@core/utils/formatters';
+import type { Evaluacion, EstadoEvaluacion } from '@core/types/database.types';
 import { CreateEvalModal } from './CreateEvalModal';
 import { EditEvalModal } from './EditEvalModal';
 import {
@@ -132,19 +133,6 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                 <span>Oculto</span>
             </button>
         );
-    };
-
-    // Mapeo amigable de tipos
-    const formatTipo = (tipo: TipoEvaluacion) => {
-        const map: Record<string, string> = {
-            PRUEBA: 'Prueba',
-            LABORATORIO: 'Laboratorio',
-            TAREA: 'Tarea',
-            PROYECTO: 'Proyecto',
-            QUIZ: 'Quiz',
-            OTRO: 'Otro',
-        };
-        return map[tipo] || tipo;
     };
 
     // Filtrar evaluaciones
@@ -278,7 +266,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
 
                                     {/* Tipo */}
                                     <TableCell className="text-neutral font-medium">
-                                        {formatTipo(ev.tipo)}
+                                        {formatTipoEvaluacion(ev.tipo)}
                                     </TableCell>
 
                                     {/* Creador */}

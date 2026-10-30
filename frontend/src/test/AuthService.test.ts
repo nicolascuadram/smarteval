@@ -16,6 +16,7 @@ vi.mock('../utils/supabase', () => {
                 getUser: vi.fn(),
                 signOut: vi.fn(),
                 onAuthStateChange: vi.fn(),
+                exchangeCodeForSession: vi.fn(),
             },
             from: vi.fn(),
         },
@@ -273,6 +274,35 @@ describe('AuthService - Recuperación de Contraseña con Brevo (Fase 2)', () => 
 
             await expect(AuthService.signInWithMicrosoft()).rejects.toThrow(
                 'OAuth provider error: access_denied'
+            );
+        });
+    });
+
+    describe('7. exchangeCodeForSession (PKCE Exchange)', () => {
+        it('debe invocar supabase.auth.exchangeCodeForSession con el código y retornar data', async () => {
+            const mockData = {
+                user: { id: 'user-123', email: 'docente@utalca.cl' },
+                session: { access_token: 'fake-token' },
+            };
+            (supabase.auth.exchangeCodeForSession as any).mockResolvedValue({
+                data: mockData,
+                error: null,
+            });
+
+            const result = await AuthService.exchangeCodeForSession('pkce-auth-code-xyz');
+
+            expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-auth-code-xyz');
+            expect(result).toBe(mockData);
+        });
+
+        it('debe lanzar error cuando el intercambio de código falla', async () => {
+            (supabase.auth.exchangeCodeForSession as any).mockResolvedValue({
+                data: null,
+                error: { message: 'Invalid or expired auth code' },
+            });
+
+            await expect(AuthService.exchangeCodeForSession('invalid-code')).rejects.toThrow(
+                'Invalid or expired auth code'
             );
         });
     });

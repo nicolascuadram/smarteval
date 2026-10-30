@@ -202,6 +202,15 @@ export class AuthService {
         return data;
     }
 
+    // Intercambia el código de autorización PKCE por una sesión activa
+    static async exchangeCodeForSession(authCode: string) {
+        const { data, error } = await supabase.auth.exchangeCodeForSession(authCode);
+        if (error) {
+            throw new Error(error.message);
+        }
+        return data;
+    }
+
     // Obtiene el usuario autenticado actual desde Supabase Auth
     static async getCurrentUser() {
         const { data: { user }, error } = await supabase.auth.getUser();

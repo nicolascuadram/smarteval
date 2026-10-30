@@ -5,8 +5,8 @@ import { StudentService } from '@services/StudentService';
 import { FileService } from '@services/FileService';
 import { NotificationService } from '@services/NotificationService';
 import type { Evaluacion, Archivo } from '@core/types/database.types';
+import { formatTipoDoc } from '@core/utils/formatters';
 import {
-    GraduationCapIcon,
     BookOpenIcon,
     ClockIcon,
     DownloadIcon,
@@ -14,7 +14,6 @@ import {
     ArrowRightIcon,
     LockIcon,
     ShieldAlertIcon,
-    CheckIcon,
     InfoIcon,
     CircleCheckIcon,
     EyeIcon,
@@ -133,15 +132,6 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
             NotificationService.triggerScheduledCheck();
         }
     }, [files]);
-
-    const formatTipoDoc = (tipo: string) => {
-        const map: Record<string, string> = {
-            DOCUMENTO: 'Documento de Evaluación',
-            INSTRUMENTO: 'Instrumento / Rúbrica',
-            APOYO: 'Material de Apoyo',
-        };
-        return map[tipo] || tipo;
-    };
 
     const now = Date.now();
     const visibleFiles = files.filter((f) => {
@@ -418,7 +408,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                                                 )}
                                             </div>
                                             <span className="text-xs text-neutral mt-0.5">
-                                                {formatTipoDoc(file.tipo_documento)}
+                                                {formatTipoDoc(file.tipo_documento, true)}
                                             </span>
                                         </div>
                                     </div>

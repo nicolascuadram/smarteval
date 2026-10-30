@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '@core/utils/supabase';
+import { AuthService } from '@services/access/AuthService';
 import { feedback } from '@core/utils/feedback';
 import {
     EyeIcon,
@@ -51,7 +51,7 @@ export const ResetPasswordForm: React.FC = () => {
             }
 
             // 2. Suscribirse al evento de cambio de autenticación para capturar PASSWORD_RECOVERY
-            const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+            const { data: { subscription } } = AuthService.onAuthStateChange((event, session) => {
                 if (!isMounted) return;
                 if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) {
                     setStatus('valid');
@@ -61,10 +61,10 @@ export const ResetPasswordForm: React.FC = () => {
 
             // 3. Consultar si ya existe sesión de recuperación activa en el cliente
             try {
-                const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+                const session = await AuthService.getSession();
                 if (!isMounted) return;
 
-                if (session && !sessionError) {
+                if (session) {
                     setStatus('valid');
                     return;
                 }
@@ -129,16 +129,10 @@ export const ResetPasswordForm: React.FC = () => {
         setErrorMessage(null);
 
         try {
-            const { error: updateError } = await supabase.auth.updateUser({
-                password,
-            });
-
-            if (updateError) {
-                throw new Error(updateError.message);
-            }
+            await AuthService.updatePassword(password);
 
             // Cerrar la sesión de recuperación para garantizar un inicio de sesión limpio
-            await supabase.auth.signOut().catch(() => {});
+            await AuthService.signOut().catch(() => {});
 
             setStatus('success');
             feedback.success(
