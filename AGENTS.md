@@ -32,3 +32,23 @@ El Agente Principal (Orquestador) debe preservar la claridad y capacidad de su v
 1. **Instrucción de delegación:** El orquestador proporciona contexto concreto, archivos objetivo, restricciones mandatorias (uso exclusivo de `pnpm`, sin editar LaTeX) y criterios de aceptación verificables.
 2. **Reporte condensado:** El subagente ejecuta de forma autónoma y devuelve un resumen conciso con los archivos modificados, decisiones clave y el resultado de la verificación técnica (tests/build).
 
+
+
+## 4. Gestión de Especificaciones y Seguimiento con OpenSpec
+
+Para mantener una fuente de verdad viva y trazable sin saturar el contexto de los agentes, se utiliza **OpenSpec** (`openspec/`):
+
+### Estructura de Directorios
+- `openspec/specs/<capacidad>/spec.md`: Especificaciones del sistema en estado vivo (Living Specs). Representan el comportamiento actual documentado.
+- `openspec/changes/<nombre-cambio>/`: Cambios en desarrollo (Delta Specs). Contienen:
+  - `proposal.md`: Justificación, impacto y capacidades agregadas o modificadas.
+  - `design.md`: Decisiones arquitectónicas, contratos de interfaces y diagramas Mermaid.
+  - `tasks.md`: Lista secuencial de tareas asignables a subagentes.
+  - `specs/<capacidad>/spec.md`: Deltas (`ADDED`, `MODIFIED`, `REMOVED`) con escenarios `WHEN ... THEN ...`.
+- `openspec/changes/archive/`: Historial auditable de cambios implementados y completados.
+
+### Flujo de Trabajo para Nuevas Funcionalidades o Refactorizaciones
+1. **Auditoría / Retrofitting (Código Existente):** Antes de modificar un módulo existente sin especificación, el subagente `software-architect` documenta su comportamiento actual (`spec.md`) reflejando la realidad técnica y sus invariantes.
+2. **Propuesta de Cambio (Delta):** Se inicializa el cambio en `openspec/changes/<nombre-cambio>/` usando las herramientas de OpenSpec.
+3. **Implementación:** `feature-developer` y `qa-tester` ejecutan exclusivamente las tareas de `tasks.md` respetando los contratos del delta.
+4. **Validación y Archivador:** Tras verificar con tests, se ejecuta `pnpm openspec archive <nombre-cambio>` para sincronizar automáticamente las especificaciones maestras en `openspec/specs/`.

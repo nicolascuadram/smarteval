@@ -1,0 +1,298 @@
+---
+module: ai-material-generation
+subsystem: ai-assistant
+version: 1.0.0
+status: stable
+owner_agent_role: feature-developer
+criticality: high
+dependencies:
+  - backend/dev/schema.sql#tabla_archivo
+  - backend/dev/schema.sql#tabla_evaluacion
+  - openspec/specs/template-builder/spec.md
+  - openspec/specs/file-management/spec.md
+  - openspec/specs/evaluation-lifecycle/spec.md
+---
+
+# Capacidad: Generación de Material con IA y Gestión de Contexto (ai-material-generation)
+
+## Purpose
+Orquestar desde el frontend y la capa BFF la generación asistida por inteligencia artificial de evaluaciones (pruebas, controles, laboratorios) e instrumentos complementarios (rúbricas analíticas y pautas de cotejo), administrando la selección de materiales de referencia como contexto RAG, gestionando la transmisión en tiempo real de eventos de progreso (SSE) y persistiendo el resultado estructurado en el editor de plantillas.
+
+---
+
+## 1. Bounded Context y Límites de Responsabilidad
+
+### Responsabilidades Primarias
+- Proveer interfaces docentes para parametrizar la generación asistida: selección de modalidad de preguntas (`DESARROLLO`, `SELECCION_MULTIPLE`, `SUB_INCISOS`, `MIXTA`), cantidad de ítems, nivel de dificultad, instrucciones pedagógicas y título del documento.
+- Administrar el contexto de estudio para la generación mediante [`ContextService`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/ai/ContextService.ts): vincular/desvincular archivos de la asignatura (`es_contexto_ia`), gatillar su indexación y monitorear la cantidad de chunks vectorizados.
+- Desacoplar la experiencia del usuario implementando un patrón de trabajo en segundo plano no bloqueante: la petición al BFF retorna inmediatamente `HTTP 202 Accepted` con un identificador de trabajo (`job_id`).
+- Mantener la suscripción y transmisión de eventos en tiempo real mediante Server-Sent Events (SSE) a través de la ruta proxy `/api/generate/events/[job_id]`.
+- Proveer un mecanismo de respaldo automático mediante sondeo periódico (*polling fallback*) en `/api/generate/status` para recuperar el estado final si la conexión SSE se interrumpe por proxies intermedios o túneles de desarrollo.
+- Persistir los trabajos activos en el almacenamiento local del cliente (`localStorage`) a través del almacén reactivo [`aiGenerationStore.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/stores/aiGenerationStore.ts), permitiendo que el widget flotante mantenga el seguimiento aunque el docente navegue entre páginas o recargue la ventana.
+- Dar formato al material generado cumpliendo rigurosamente el esquema de [`template.types.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/types/template.types.ts) (`DocumentoPlantillaJSON`) y enlazarlo directamente con el editor de plantillas mediante la URL de destino (`url_editor`).
+
+### Fuera de Alcance (Non-Goals)
+- No implementa la lógica interna del microservicio FastAPI en Python (chunking, generación de embeddings matemáticos, consultas vectoriales en `tabla_vector`), lo cual es responsabilidad exclusiva de `ai-rag-service`.
+- No gestiona la configuración de proveedores de IA, catálogos de modelos ni claves secretas de API encriptadas (responsabilidad de `system-admin`).
+- No compila documentos a binarios PDF vectoriales en el cliente (responsabilidad de `template-builder`).
+- No administra los permisos de acceso de los alumnos ni la publicación definitiva del archivo (responsabilidad de `file-management` y `evaluation-lifecycle`).
+
+---
+
+## 2. Contratos de Datos e Interfaces
+
+### Tipos de Dominio y DTOs (TypeScript)
+```typescript
+export type TipoEvaluacionGenerativa = 'PRUEBA' | 'LABORATORIO' | 'TAREA' | 'PROYECTO';
+export type TipoInstrumentoGenerativo = 'RUBRICA' | 'PAUTA_COTEJO';
+
+export interface GenerateEvaluationDTO {
+    ref_evaluacion: string;
+    instrucciones: string;
+    tipo_evaluacion?: TipoEvaluacionGenerativa;
+    num_preguntas?: number;
+    modalidad_preferida?: 'MIXTA' | 'DESARROLLO' | 'SELECCION_MULTIPLE' | 'SUB_INCISOS';
+    modelo_override?: string;
+    contexto_adicional?: Record<string, unknown>;
+    job_id?: string;
+    ref_gestor?: string;
+    nombre_docente?: string;
+    archivos_ids?: string[];
+    titulo_documento?: string;
+}
+
+export interface GenerateInstrumentDTO {
+    ref_evaluacion: string;
+    tipo_instrumento: TipoInstrumentoGenerativo;
+    prueba_json: Record<string, unknown>;
+    ref_archivo_base?: string;
+    instrucciones?: string;
+    modelo_override?: string;
+    contexto_adicional?: Record<string, unknown>;
+    job_id?: string;
+    ref_gestor?: string;
+    nombre_docente?: string;
+    titulo_documento?: string;
+}
+
+export interface GenerateQueuedResponseDTO {
+    success: boolean;
+    job_id: string;
+    status: string;
+    message: string;
+    ref_evaluacion?: string;
+}
+
+export interface AiGenerationJob {
+    id: string; // job_id
+    tipoRecurso: 'DOCUMENTO' | 'INSTRUMENTO';
+    tipoEspecifico: string;
+    tituloDocumento: string;
+    courseId: string;
+    evalId: string;
+    estado: 'GENERANDO' | 'COMPLETADO' | 'ERROR';
+    pasoActual: number;
+    totalPasos: number;
+    descripcionPaso: string;
+    porcentaje?: number;
+    segundos: number;
+    startTime: number;
+    archivoId?: string;
+    urlEditor?: string;
+    errorMensaje?: string;
+}
+```
+
+### Eventos Server-Sent Events (SSE)
+- **`event: connected`:** Handshake inicial de confirmación de canal `{ job_id, status: 'CONECTADO' }`.
+- **`event: step`:** Actualización de fase del pipeline `{ job_id, pasoActual, totalPasos, descripcion, porcentaje }`.
+- **`event: pulse`:** Latido de actividad periódica `{ job_id, descripcion, porcentaje, tiempo_transcurrido }`.
+- **`event: completed`:** Finalización exitosa `{ job_id, status: 'COMPLETADO', archivo_id, nombre_archivo, url_editor, latencia_segundos, tokens }`.
+- **`event: error`:** Fallo fatal en el proceso `{ job_id, status: 'ERROR', error: string }`.
+
+### Endpoints BFF (Astro SSR)
+- `POST /api/generate/evaluation`: Encola la generación de un documento de prueba en el microservicio y retorna 202.
+- `POST /api/generate/instrument`: Encola la generación de rúbrica o pauta vinculada a una prueba existente y retorna 202.
+- `GET /api/generate/events/[job_id]`: Proxy SSE con cabeceras `Content-Type: text/event-stream` y `X-Accel-Buffering: no`.
+- `GET /api/generate/status?job_id=...`: Endpoint de sondeo REST de recuperación de estado.
+- `POST /api/context/index`: Gatilla la indexación vectorial de un archivo existente.
+- `DELETE /api/context/[id]`: Desindexa el archivo y purga sus vectores asociados.
+- `GET /api/context/[id]`: Retorna el estado de indexación y el conteo de fragmentos (`chunks_count`).
+
+---
+
+## 3. Invariantes Críticas del Sistema
+
+> [!IMPORTANT]
+> Reglas técnicas inviolables de la capa cliente y BFF de generación con IA:
+
+- **INV-GEN-01 (Iniciación Asíncrona No Bloqueante):** Toda petición de generación debe responder en menos de 2 segundos con `HTTP 202 Accepted` y un `job_id` unívoco. Jamás debe retenerse una conexión HTTP tradicional en espera de la respuesta del modelo de lenguaje.
+- **INV-GEN-02 (Persistencia Local de Trabajos en Curso):** Todo trabajo en estado `GENERANDO` debe respaldarse inmediatamente en `localStorage` (`smarteval_ai_generations_v1`). Al navegar o recargar, el almacén reactivo debe rehidratarse calculando el tiempo transcurrido (`segundos = (now - startTime) / 1000`) y reconectándose al flujo de eventos o al sondeo.
+- **INV-GEN-03 (Tolerancia a Fallos de Transporte SSE):** Si el navegador detecta `EventSource.CLOSED` o un fallo de red en la transmisión SSE, el cliente debe consultar de inmediato el endpoint REST `/api/generate/status` antes de declarar un error al docente, asegurando que trabajos completados en el servidor no se marquen como fallidos por interrupciones de socket.
+- **INV-GEN-04 (Compatibilidad Estricta de Esquema con Template Builder):** El payload generado y persistido en `tabla_archivo.datos_plantilla` debe cumplir el 100% de la especificación `DocumentoPlantillaJSON` (versión 1) y registrarse con `origen = 'IA'`, garantizando que el editor visual pueda abrir el documento de inmediato sin necesidad de transformaciones intermedias.
+- **INV-GEN-05 (Aislamiento de Disponibilidad de Archivos de Contexto):** Un archivo del curso puede marcarse como `es_contexto_ia = true` e indexarse para la IA independientemente de que se encuentre en `estado_visibilidad = 'OCULTO'` para los estudiantes. El contexto pedagógico del docente no exige visibilidad pública previa.
+- **INV-GEN-06 (Mapeo Amigable de Errores de Infraestructura en BFF):** Si el contenedor de Docker de `ai-service` está inactivo o rechaza la conexión (`ECONNREFUSED`), el BFF debe responder con `HTTP 503` y un mensaje explícito en español orientando sobre el estado del contenedor, en lugar de propagar códigos crudos de NodeJS.
+
+---
+
+## 4. Diagramas de Flujo y Estados
+
+### Máquina de Estados del Trabajo de Generación (`AiGenerationJob`)
+```mermaid
+stateDiagram-v2
+    [*] --> GENERANDO: POST /api/generate/... (202 Accepted)
+    GENERANDO --> GENERANDO: Evento step / pulse / polling update
+    GENERANDO --> COMPLETADO: Evento completed / status === 'COMPLETADO'\n[Se genera archivo_id y url_editor]
+    GENERANDO --> ERROR: Evento error / status === 'ERROR'\no timeout definitivo
+    COMPLETADO --> [*]: Docente abre editor o descarta notificación
+    ERROR --> [*]: Docente descarta notificación de error
+```
+
+### Flujo Asíncrono Completo: Cliente, BFF y Microservicio IA
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Docente
+    participant View as GenerarIaView / Widget
+    participant Store as aiGenerationStore
+    participant BFF as Astro BFF (/api/generate)
+    participant AIService as FastAPI (ai-service)
+    participant Editor as TemplateEditor
+
+    Docente->>View: Configura parámetros y presiona "Generar con IA"
+    View->>BFF: POST /api/generate/evaluation
+    BFF->>AIService: POST /api/v1/generate/evaluation
+    AIService-->>BFF: 202 Accepted { job_id, status: 'GENERANDO' }
+    BFF-->>View: 202 Accepted { job_id }
+
+    View->>Store: Registra trabajo en $activeAiGenerations (persiste en localStorage)
+    View->>BFF: Abre EventSource /api/generate/events/[job_id]
+    BFF->>AIService: Proxy stream SSE
+
+    loop Transmisión de Progreso
+        AIService-->>BFF: data: { pasoActual, descripcion, porcentaje }
+        BFF-->>View: Evento 'step' -> Actualiza barra en Widget
+    end
+
+    alt Finalización Exitosa
+        AIService-->>BFF: event: completed { archivo_id, url_editor }
+        BFF-->>View: Evento 'completed'
+        View->>Store: Marca estado = 'COMPLETADO'
+        Docente->>View: Hace clic en "Abrir en Editor"
+        View->>Editor: Redirige a /plantilla?archivoId=...
+    else Error de Conexión en EventSource
+        View->>BFF: GET /api/generate/status?job_id=... (Polling Fallback)
+        BFF->>AIService: Consulta estado en memoria
+        AIService-->>BFF: { status: 'COMPLETADO', archivo_id }
+        BFF-->>View: Recupera trabajo exitosamente
+    end
+```
+
+---
+
+## Requirements
+
+### Requirement: Encolamiento Asíncrono de Evaluaciones
+El sistema DEBE (SHALL) permitir a los docentes solicitar la generación de pruebas y exámenes respondiendo con acuse inmediato (202 Accepted) para evitar bloqueos en el navegador.
+
+#### Scenario: Petición válida de generación de evaluación
+- **WHEN** un docente envía los parámetros requeridos (`ref_evaluacion`, `instrucciones`, `tipo_evaluacion`) mediante `AiService.startEvaluation`
+- **THEN** el sistema encola la solicitud en el microservicio de IA y retorna inmediatamente `HTTP 202` con el `job_id` asignado.
+
+#### Scenario: Falta de identificador de evaluación
+- **WHEN** se envía una petición omitiendo el parámetro obligatorio `ref_evaluacion`
+- **THEN** el endpoint BFF retorna `HTTP 400 Bad Request` sin contactar al microservicio.
+
+---
+
+### Requirement: Encolamiento Asíncrono de Instrumentos Complementarios
+El sistema DEBE (SHALL) permitir generar rúbricas o pautas de cotejo vinculadas a una prueba previamente generada o estructurada en JSON.
+
+#### Scenario: Generación de rúbrica a partir de examen existente
+- **WHEN** el docente envía `ref_evaluacion`, `tipo_instrumento = 'RUBRICA'` y el contenido `prueba_json`
+- **THEN** el sistema encola el trabajo de elaboración de matriz de rúbrica asociada y devuelve el `job_id` correspondiente.
+
+---
+
+### Requirement: Transmisión y Procesamiento de Eventos de Progreso vía SSE
+El sistema DEBE (SHALL) retransmitir el flujo continuo de Server-Sent Events desde el microservicio hacia el cliente, reflejando el avance porcentual y descriptivo en la interfaz.
+
+#### Scenario: Recepción de eventos de etapa
+- **WHEN** el microservicio emite un evento `step` durante el análisis de documentos o síntesis
+- **THEN** el cliente actualiza el progreso en el widget visual mostrando el porcentaje y la descripción de la fase actual.
+
+#### Scenario: Recepción de evento de finalización
+- **WHEN** se recibe el evento `completed`
+- **THEN** el cliente actualiza el estado a `COMPLETADO`, cierra la conexión EventSource y habilita el enlace directo hacia el editor de plantillas.
+
+---
+
+### Requirement: Recuperación de Estado ante Caídas de EventSource (Polling Fallback)
+El sistema DEBE (SHALL) proveer un mecanismo de consulta REST de respaldo para rescatar el resultado si el flujo de eventos se interrumpe de forma inesperada.
+
+#### Scenario: Interrupción del canal SSE durante la generación
+- **WHEN** la conexión EventSource dispara un error de red y se cierra antes de recibir el evento `completed`
+- **THEN** el cliente consulta automáticamente `/api/generate/status?job_id=...`, recuperando el identificador del archivo generado y concluyendo el trabajo sin fallos.
+
+---
+
+### Requirement: Persistencia Reactiva de Trabajos Activos en el Navegador
+El sistema DEBE (SHALL) preservar los trabajos de generación en el almacenamiento local para resistir cambios de ruta y recargas de página.
+
+#### Scenario: Recarga de página con generación en curso
+- **WHEN** el usuario recarga la pestaña mientras se ejecuta un trabajo de IA
+- **THEN** la tienda reactiva hidrata los trabajos desde `localStorage`, restaura el widget flotante con los segundos acumulados y reanuda la escucha de eventos.
+
+---
+
+### Requirement: Vinculación y Desvinculación de Archivos como Contexto RAG
+El sistema DEBE (SHALL) permitir a los docentes seleccionar qué archivos del curso deben emplearse como base documental para la generación asistida.
+
+#### Scenario: Indexación de material de apoyo para el contexto
+- **WHEN** el docente activa un archivo como contexto mediante `ContextService.indexFile`
+- **THEN** el BFF solicita la fragmentación y vectorización del documento en el microservicio, actualizando `tabla_archivo.es_contexto_ia = true`.
+
+#### Scenario: Desindexación y purga de vectores
+- **WHEN** el docente desvincula un archivo del contexto de IA mediante `ContextService.unindexFile`
+- **THEN** el sistema purga los vectores almacenados en `tabla_vector` y restablece el estado de indexación a `NOT_INDEXED`.
+
+---
+
+### Requirement: Manejo Resiliente de Desconexiones con el Microservicio de IA
+El sistema DEBE (SHALL) interceptar fallos de comunicación entre el BFF Astro y el contenedor Docker de `ai-service`, entregando diagnósticos claros al usuario.
+
+#### Scenario: Microservicio de IA detenido o no disponible
+- **WHEN** el BFF intenta conectar con `ai-service` y se produce un error `ECONNREFUSED`
+- **THEN** el sistema responde con `HTTP 503` informando que el microservicio de IA no está en ejecución y orientando al desarrollador o usuario a verificar los contenedores.
+
+---
+
+## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
+
+- [ ] **DEBT-GEN-01 (Estimación de Tokens de Contexto en Modal):** Actualmente el modal de selección de archivos permite adjuntar múltiples documentos sin alertar si el volumen consolidado excederá el límite de tokens del modelo. Se recomienda calcular y mostrar un indicador de tamaño de contexto antes del envío.
+- [ ] **DEBT-GEN-02 (Cancelación Remota de Trabajos):** Cuando el usuario descarta o cancela un trabajo desde la interfaz gráfica, se limpia el store local pero el microservicio de IA continúa la llamada al LLM en background. Debe implementarse un endpoint de cancelación `DELETE /api/generate/cancel/[job_id]` para abortar la llamada remota y ahorrar cuotas de API.
+- [ ] **DEBT-GEN-03 (Sincronización de Cronómetro entre Pestañas):** El store guarda en `localStorage`, pero no implementa un escuchador del evento nativo `window.addEventListener('storage')`. Si se tienen dos pestañas abiertas, el cronómetro de segundos puede presentar un leve desfasaje visual entre ellas.
+
+---
+
+## 7. Mapeo de Código Fuente (Code Map)
+
+- **Servicios Frontend de IA:**
+  - [`frontend/src/services/ai/AiService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/ai/AiService.ts): Métodos de inicio asíncrono, suscripción EventSource SSE y wrappers de promesa.
+  - [`frontend/src/services/ai/AiGenerationManager.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/ai/AiGenerationManager.ts): Gestor de ciclo de vida de generación en interfaces de usuario.
+  - [`frontend/src/services/ai/ContextService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/ai/ContextService.ts): Enlace con endpoints de indexación y desindexación de contexto.
+- **Gestión de Estado Reactivo:**
+  - [`frontend/src/core/stores/aiGenerationStore.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/stores/aiGenerationStore.ts): Átomo `$activeAiGenerations`, persistencia en `localStorage` y sondeo periódico de respaldo.
+- **Componentes de Interfaz de Generación:**
+  - [`frontend/src/components/ia/GenerarIaView.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/ia/GenerarIaView.tsx): Vista integral de generación asistida dentro de la evaluación.
+  - [`frontend/src/components/ia/AiGenerationWidget.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/ia/AiGenerationWidget.tsx): Widget flotante global con barra de progreso porcentual y acceso al editor.
+  - [`frontend/src/components/ia/modals/GenerarDocumentoModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/ia/modals/GenerarDocumentoModal.tsx): Modal de parametrización pedagógica de pruebas.
+  - [`frontend/src/components/ia/modals/GenerarInstrumentoModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/ia/modals/GenerarInstrumentoModal.tsx): Modal de generación de rúbricas y pautas.
+- **Rutas y Proxies BFF (Astro SSR):**
+  - [`frontend/src/pages/api/generate/evaluation.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/generate/evaluation.ts): Proxy POST no bloqueante a FastAPI.
+  - [`frontend/src/pages/api/generate/instrument.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/generate/instrument.ts): Proxy POST para instrumentos complementarios.
+  - [`frontend/src/pages/api/generate/events/[job_id].ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/generate/events/[job_id].ts): Proxy streaming SSE bidireccional.
+  - [`frontend/src/pages/api/generate/status.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/generate/status.ts): Endpoint de consulta REST de recuperación de estado.
+  - [`frontend/src/pages/api/context/index.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/context/index.ts) y [`[id].ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/context/[id].ts): Endpoints de gestión de archivos de contexto.
+- **Base de Datos:**
+  - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): Columnas `es_contexto_ia` y `estado_indexacion` en `tabla_archivo`.
