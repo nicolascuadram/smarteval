@@ -107,7 +107,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
             {
                 id: 'metricas',
                 label: 'Métricas',
-                href: '#',
+                href: '/docente/metricas',
                 icon: ChartColumnIcon,
             },
         ];

@@ -1,0 +1,12 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { AdminMetricsView } from "../../../components/metricas/AdminMetricsView";
+---
+
+<AdminLayout
+    title="Métricas"
+    activeTab="metricas"
+    breadcrumbs={[{ label: "Métricas", href: "/admin/metricas" }]}
+>
+    <AdminMetricsView client:load />
+</AdminLayout>
