@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '@core/utils/supabase';
+import { AuthService } from '@services/access/AuthService';
 import { loadUserProfile } from '@core/stores/authStore';
 import { CircleCheckIcon, AlertCircleIcon, RotateCwIcon, LogInIcon } from '@components/icons/react/Icons';
 
@@ -59,7 +59,7 @@ export const ConfirmEmailView: React.FC = () => {
             }
 
             // 2. Suscribirse a cambios en la sesión de Supabase Auth
-            const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+            const { data: { subscription } } = AuthService.onAuthStateChange(async (event, session) => {
                 if (!isMounted) return;
                 if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || session) {
                     await triggerSuccess();
@@ -69,10 +69,10 @@ export const ConfirmEmailView: React.FC = () => {
 
             // 3. Revisar si ya existe sesión activa en el cliente
             try {
-                const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+                const session = await AuthService.getSession();
                 if (!isMounted) return;
 
-                if (session && !sessionError) {
+                if (session) {
                     await triggerSuccess();
                     return;
                 }

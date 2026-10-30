@@ -1,6 +1,7 @@
 import React from 'react';
 import { navigate } from 'astro:transitions/client';
 import { useStore } from '@nanostores/react';
+import { formatTipoEvaluacion } from '@core/utils/formatters';
 import {
     $activeAiGenerations,
     dismissAiGeneration,
@@ -23,19 +24,6 @@ export const AiGenerationWidget: React.FC = () => {
         const m = Math.floor(sec / 60);
         const s = sec % 60;
         return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-    };
-
-    const formatTipo = (tipo?: string) => {
-        if (!tipo) return '';
-        const map: Record<string, string> = {
-            PRUEBA: 'Prueba',
-            LABORATORIO: 'Laboratorio',
-            TAREA: 'Tarea',
-            PROYECTO: 'Proyecto',
-            RUBRICA: 'Rúbrica',
-            PAUTA_COTEJO: 'Pauta de Cotejo',
-        };
-        return map[tipo] || tipo;
     };
 
     const handleNavigate = (job: AiGenerationJob) => {
@@ -120,7 +108,7 @@ export const AiGenerationWidget: React.FC = () => {
                             <div className="flex items-center gap-1.5 min-w-0">
                                 {job.tipoEspecifico && (
                                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-tertiary text-neutral shrink-0 border border-border/60 uppercase tracking-wider">
-                                        {formatTipo(job.tipoEspecifico)}
+                                        {formatTipoEvaluacion(job.tipoEspecifico)}
                                     </span>
                                 )}
                                 <h4 className="text-xs font-semibold text-heading truncate" title={job.tituloDocumento}>

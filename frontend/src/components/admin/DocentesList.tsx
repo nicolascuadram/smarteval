@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AdminService, type DocenteWithStats } from '@services/AdminService';
 import { feedback } from '@core/utils/feedback';
+import { formatFecha } from '@core/utils/formatters';
 import { CreateDocenteModal } from './CreateDocenteModal';
 import {
     PlusIcon,
@@ -64,15 +65,6 @@ export const DocentesList: React.FC = () => {
         d.nombre_completo.toLowerCase().includes(search.toLowerCase()) ||
         d.correo.toLowerCase().includes(search.toLowerCase())
     );
-
-    const formatFecha = (isoString: string) => {
-        const d = new Date(isoString);
-        return d.toLocaleDateString('es-CL', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-        });
-    };
 
     return (
         <div className="flex flex-col gap-6">

@@ -2,42 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { StudentService } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
 import type { RecentEvaluationItem } from '@core/types/database.types';
+import { formatRelativeTime } from '@core/utils/formatters';
 import {
     ScanQrCodeIcon,
     Link2Icon,
     ArrowRightIcon,
     ClockIcon,
-    BookOpenIcon,
     CircleCheckIcon,
-    AlertCircleIcon,
 } from '@components/icons/react/Icons';
-
-function formatRelativeTime(dateString: string): string {
-    if (!dateString) return '';
-    try {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-        if (diffSeconds < 60) return 'Hace un momento';
-        const diffMinutes = Math.floor(diffSeconds / 60);
-        if (diffMinutes < 60) return `Hace ${diffMinutes} min`;
-        const diffHours = Math.floor(diffMinutes / 60);
-        if (diffHours < 24) return `Hace ${diffHours} h`;
-        const diffDays = Math.floor(diffHours / 24);
-        if (diffDays === 1) return 'Ayer';
-        if (diffDays < 7) return `Hace ${diffDays} días`;
-
-        return date.toLocaleDateString('es-CL', {
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-    } catch {
-        return '';
-    }
-}
 
 export const RecentEvaluationsList: React.FC = () => {
     const { user, loading: authLoading } = useAuth();

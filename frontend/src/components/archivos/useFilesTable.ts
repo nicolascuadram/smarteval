@@ -4,11 +4,16 @@ import { EvaluationService } from '@services/EvaluationService';
 import { NotificationService } from '@services/NotificationService';
 import { feedback } from '@core/utils/feedback';
 import { supabase } from '@core/utils/supabase';
+import {
+    formatDisponibilidad,
+    getFileEstado,
+    formatTipoDoc,
+    formatOrigen,
+} from '@core/utils/formatters';
 import type {
     Archivo,
     Evaluacion,
     EstadoEvaluacion,
-    TipoDocumentoAcademico,
     EstadoVisibilidadArchivo,
 } from '@core/types/database.types';
 import { PDFIcon, VideoIcon, FileTextIcon } from '@components/icons/react/Icons';
@@ -112,45 +117,6 @@ export const useFilesTable = (evalId: string) => {
         };
     }, [evalId]);
 
-    // Función para formatear fechas de disponibilidad según estado_visibilidad
-    const formatDisponibilidad = (file: Archivo): string => {
-        const estadoVisibilidad =
-            file.estado_visibilidad || (file.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
-
-        if (estadoVisibilidad === 'OCULTO') return 'Privado (Oculto)';
-        if (estadoVisibilidad === 'VISIBLE') return 'Inmediata';
-
-        if (estadoVisibilidad === 'PROGRAMADO' && file.fecha_disponibilidad) {
-            const d = new Date(file.fecha_disponibilidad);
-            if (isNaN(d.getTime())) return '-';
-
-            const day = String(d.getDate()).padStart(2, '0');
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const year = String(d.getFullYear()).slice(2);
-            const hours = String(d.getHours()).padStart(2, '0');
-            const minutes = String(d.getMinutes()).padStart(2, '0');
-
-            return `${day}/${month}/${year} ${hours}:${minutes}`;
-        }
-
-        return '-';
-    };
-
-    // Calcular estado efectivo: Visible, Oculto o Programado
-    const getFileEstado = (file: Archivo): 'Visible' | 'Oculto' | 'Programado' => {
-        const estadoVisibilidad =
-            file.estado_visibilidad || (file.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
-
-        if (estadoVisibilidad === 'OCULTO') return 'Oculto';
-        if (estadoVisibilidad === 'PROGRAMADO') {
-            if (file.fecha_disponibilidad && Date.now() < new Date(file.fecha_disponibilidad).getTime()) {
-                return 'Programado';
-            }
-            return 'Visible';
-        }
-        return 'Visible';
-    };
-
     // Alternar rápidamente la visibilidad de la evaluación completa desde el badge superior
     const handleToggleEvaluationVisibility = async () => {
         if (!evaluation) return;
@@ -231,27 +197,6 @@ export const useFilesTable = (evalId: string) => {
         } finally {
             setPublishingBoth(false);
         }
-    };
-
-    // Mapeo amigable de Tipo de Documento
-    const formatTipoDoc = (tipo: TipoDocumentoAcademico) => {
-        const map: Record<string, string> = {
-            DOCUMENTO: 'Documento',
-            INSTRUMENTO: 'Instrumento',
-            APOYO: 'Apoyo',
-        };
-        return map[tipo] || tipo;
-    };
-
-    // Mapeo amigable de Origen
-    const formatOrigen = (origen: string) => {
-        const map: Record<string, string> = {
-            SUBIDO: 'Subido',
-            MANUAL: 'Subido',
-            PLANTILLA: 'Plantilla',
-            IA: 'IA',
-        };
-        return map[origen] || origen;
     };
 
     // Icono correspondiente según formato/MIME (usando React.createElement para validez en .ts)
