@@ -32,9 +32,25 @@ export class AuthService {
         return data;
     }
 
-    // Registro de nuevo usuario básico (por defecto ESTUDIANTE)
+    // Verifica si un correo docente está pre-autorizado en la lista blanca o ya posee rol docente/admin
+    static async isDocenteAutorizado(email: string): Promise<boolean> {
+        const cleanEmail = email.trim().toLowerCase();
+        const { data, error } = await supabase.rpc('fn_es_docente_autorizado', {
+            p_correo: cleanEmail,
+        });
+
+        if (error) {
+            console.error('Error al verificar autorización de docente:', error);
+            return false;
+        }
+
+        return Boolean(data);
+    }
+
+    // Registro de nuevo usuario (ESTUDIANTE público o DOCENTE con lista blanca previa)
     static async signUp(email: string, password: string, nombreCompleto?: string) {
         const cleanEmail = email.trim();
+        const lowerEmail = cleanEmail.toLowerCase();
 
         if (!cleanEmail || !password) {
             throw new Error('Por favor completa tu correo y contraseña.');
@@ -48,6 +64,17 @@ export class AuthService {
             throw new Error('La contraseña debe tener al menos 6 caracteres.');
         }
 
+        let rol: 'ESTUDIANTE' | 'DOCENTE' = 'ESTUDIANTE';
+
+        // Si el correo es de dominio docente (@utalca.cl), validar contra lista blanca
+        if (lowerEmail.endsWith('@utalca.cl')) {
+            const autorizado = await this.isDocenteAutorizado(lowerEmail);
+            if (!autorizado) {
+                throw new Error('Tu correo institucional no se encuentra autorizado para registrarse como docente. Por favor, solicita acceso a la administración.');
+            }
+            rol = 'DOCENTE';
+        }
+
         const defaultName = nombreCompleto || cleanEmail.split('@')[0].replace('.', ' ');
 
         const { data, error } = await supabase.auth.signUp({
@@ -56,7 +83,7 @@ export class AuthService {
             options: {
                 data: {
                     nombre_completo: defaultName,
-                    rol: 'ESTUDIANTE',
+                    rol: rol,
                 },
                 emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth/confirm` : undefined,
             },

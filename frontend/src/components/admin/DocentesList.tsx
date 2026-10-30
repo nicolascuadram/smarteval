@@ -51,19 +51,20 @@ export const DocentesList: React.FC = () => {
         setDeleteLoading(true);
         try {
             await AdminService.deleteDocente(deletingDocente.id);
-            feedback.success('Docente eliminado', `La cuenta de "${deletingDocente.nombre_completo}" ha sido eliminada.`);
+            const actionText = deletingDocente.registrado ? 'Cuenta de docente eliminada' : 'Autorización revocada';
+            feedback.success(actionText, `Se ha procesado exitosamente la solicitud para "${deletingDocente.correo}".`);
             setDocentes((prev) => prev.filter((d) => d.id !== deletingDocente.id));
             setDeletingDocente(null);
         } catch (error: any) {
-            feedback.error('Error al eliminar docente', error.message || 'Error al eliminar el docente.');
+            feedback.error('Error al procesar la solicitud', error.message || 'Error al eliminar docente o revocar autorización.');
         } finally {
             setDeleteLoading(false);
         }
     };
 
     const filteredDocentes = docentes.filter((d) =>
-        d.nombre_completo.toLowerCase().includes(search.toLowerCase()) ||
-        d.correo.toLowerCase().includes(search.toLowerCase())
+        (d.nombre_completo || '').toLowerCase().includes(search.toLowerCase()) ||
+        (d.correo || '').toLowerCase().includes(search.toLowerCase())
     );
 
     return (
@@ -72,7 +73,7 @@ export const DocentesList: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-bold text-heading tracking-tight">Docentes</h1>
-                    <p className="text-sm text-neutral mt-1">Gestiona las cuentas de docentes registradas en la plataforma.</p>
+                    <p className="text-sm text-neutral mt-1">Gestiona las autorizaciones y cuentas de docentes en la plataforma.</p>
                 </div>
 
                 <button
@@ -80,7 +81,7 @@ export const DocentesList: React.FC = () => {
                     className="btn btn-primary flex items-center justify-center gap-2 self-start sm:self-auto px-5 py-2.5 rounded-xl shadow-xs"
                 >
                     <PlusIcon size={18} />
-                    <span>Registrar Docente</span>
+                    <span>Autorizar Docente</span>
                 </button>
             </div>
 
@@ -99,25 +100,30 @@ export const DocentesList: React.FC = () => {
                     <TableRow>
                         <TableHead>Docente</TableHead>
                         <TableHead>Correo Institucional</TableHead>
-                        <TableHead>Fecha Registro</TableHead>
+                        <TableHead>Estado</TableHead>
+                        <TableHead>Fecha</TableHead>
                         <TableHead>Cursos Asignados</TableHead>
                         <TableHead align="right">Acciones</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {loading ? (
-                        <TableLoadingRow colSpan={5} text="Cargando docentes registrados..." />
+                        <TableLoadingRow colSpan={6} text="Cargando docentes autorizados..." />
                     ) : filteredDocentes.length > 0 ? (
                         filteredDocentes.map((doc) => (
                             <TableRow key={doc.id}>
                                 {/* Docente */}
                                 <TableCell>
                                     <div className="flex items-center gap-3">
-                                        <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
-                                            {doc.nombre_completo.charAt(0).toUpperCase()}
+                                        <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                                            doc.registrado
+                                                ? 'bg-primary/10 text-primary'
+                                                : 'bg-amber-100 text-amber-700'
+                                        }`}>
+                                            {(doc.nombre_completo || doc.correo).charAt(0).toUpperCase()}
                                         </div>
                                         <span className="font-bold text-heading">
-                                            {doc.nombre_completo}
+                                            {doc.nombre_completo || doc.correo.split('@')[0]}
                                         </span>
                                     </div>
                                 </TableCell>
@@ -125,6 +131,19 @@ export const DocentesList: React.FC = () => {
                                 {/* Correo */}
                                 <TableCell className="text-neutral font-medium">
                                     {doc.correo}
+                                </TableCell>
+
+                                {/* Estado */}
+                                <TableCell>
+                                    {doc.registrado ? (
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            Registrado
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                            Pendiente de registro
+                                        </span>
+                                    )}
                                 </TableCell>
 
                                 {/* Fecha */}
@@ -145,7 +164,7 @@ export const DocentesList: React.FC = () => {
                                         <button
                                             onClick={() => setDeletingDocente(doc)}
                                             className="w-8 h-8 rounded-lg bg-error hover:bg-error/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-                                            title="Eliminar docente"
+                                            title={doc.registrado ? 'Eliminar cuenta docente' : 'Revocar autorización'}
                                         >
                                             <Trash2Icon size={16} />
                                         </button>
@@ -155,13 +174,13 @@ export const DocentesList: React.FC = () => {
                         ))
                     ) : (
                         <TableEmptyState
-                            colSpan={5}
+                            colSpan={6}
                             icon={<UsersIcon size={32} className="text-placeholder mb-2" />}
                             title="No se encontraron docentes"
                             description={
                                 search
                                     ? 'No hay docentes que coincidan con la búsqueda.'
-                                    : 'Registra al primer docente haciendo clic en "+ Registrar Docente".'
+                                    : 'Autoriza al primer docente haciendo clic en "+ Autorizar Docente".'
                             }
                         />
                     )}
@@ -171,23 +190,25 @@ export const DocentesList: React.FC = () => {
                 </TableFooter>
             </Table>
 
-            {/* Modal de Creación */}
+            {/* Modal de Creación / Autorización */}
             <CreateDocenteModal
                 isOpen={isCreateOpen}
                 onClose={() => setIsCreateOpen(false)}
                 onCreated={loadData}
             />
 
-            {/* Modal de Confirmación de Borrado */}
+            {/* Modal de Confirmación de Borrado / Revocación */}
             <ConfirmDialog
                 isOpen={!!deletingDocente}
-                title="¿Eliminar Docente?"
+                title={deletingDocente?.registrado ? '¿Eliminar Docente?' : '¿Revocar Autorización?'}
                 message={
                     deletingDocente
-                        ? `¿Estás seguro de que deseas eliminar la cuenta de "${deletingDocente.nombre_completo}" (${deletingDocente.correo})?`
+                        ? deletingDocente.registrado
+                            ? `¿Estás seguro de que deseas eliminar la cuenta de "${deletingDocente.nombre_completo || deletingDocente.correo}" (${deletingDocente.correo})? Sus credenciales y perfil serán eliminados permanentemente.`
+                            : `¿Estás seguro de que deseas revocar la autorización para "${deletingDocente.correo}"? El docente ya no podrá autorregistrarse en la plataforma.`
                         : ''
                 }
-                confirmText="Sí, eliminar"
+                confirmText={deletingDocente?.registrado ? 'Sí, eliminar cuenta' : 'Sí, revocar'}
                 cancelText="Cancelar"
                 isDanger
                 isLoading={deleteLoading}

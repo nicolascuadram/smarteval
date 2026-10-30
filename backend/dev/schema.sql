@@ -158,6 +158,26 @@ CREATE TABLE IF NOT EXISTS public.tabla_control_acceso (
 COMMENT ON TABLE public.tabla_control_acceso IS 'Lista blanca de correos institucionales autorizados para visualizar un curso restringido y sus evaluaciones.';
 
 -- =========================================================================
+-- TABLA DOCENTE AUTORIZADO (LISTA BLANCA INSTITUCIONAL)
+-- =========================================================================
+-- Almacena los correos de docentes habilitados por el administrador para registrarse
+CREATE TABLE IF NOT EXISTS public.tabla_docente_autorizado (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    correo VARCHAR(255) NOT NULL UNIQUE,
+    nombre VARCHAR(255),
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    ref_autorizado_por UUID REFERENCES public.tabla_usuario(id) ON DELETE SET NULL,
+
+    CONSTRAINT chk_correo_docente_utalca CHECK (correo LIKE '%@utalca.cl')
+);
+
+COMMENT ON TABLE public.tabla_docente_autorizado IS 'Lista blanca de correos institucionales (@utalca.cl) autorizados por el administrador para autorregistrarse como docentes.';
+
+CREATE INDEX IF NOT EXISTS idx_docente_autorizado_correo 
+ON public.tabla_docente_autorizado(LOWER(correo));
+
+-- =========================================================================
 -- TABLA ARCHIVO
 -- =========================================================================
 CREATE TABLE IF NOT EXISTS public.tabla_archivo (
@@ -436,6 +456,9 @@ CREATE INDEX IF NOT EXISTS idx_registros_created_at ON public.tabla_registro(cre
 -- Aceleración de consultas de archivos marcados como contexto
 CREATE INDEX IF NOT EXISTS idx_archivos_contexto_ia ON public.tabla_archivo(ref_evaluacion, es_contexto_ia, estado_indexacion);
 
+-- Aceleración de búsqueda insensible a mayúsculas de docentes autorizados
+CREATE INDEX IF NOT EXISTS idx_docente_autorizado_correo ON public.tabla_docente_autorizado(LOWER(correo));
+
 -- =========================================================================
 -- TRIGGER DE USUARIOS
 -- =========================================================================
@@ -460,18 +483,30 @@ BEGIN
         split_part(new.email, '@', 1)
     );
 
-    -- 2. Decidir el rol inicial:
-    --    - Si viene definido explícitamente en metadata (ej. creado por admin con API), se respeta.
+    -- 2. Decidir el rol inicial con validación estricta de lista blanca docente:
+    --    - Si viene con rol ADMIN o ya existe como ADMIN en tabla_usuario, se respeta.
+    --    - Si el correo pertenece a docentes (@utalca.cl), debe existir en tabla_docente_autorizado
+    --      o estar ya registrado como DOCENTE en tabla_usuario. De lo contrario, se rechaza la inserción.
     --    - Si el correo pertenece a estudiantes (@alumnos.utalca.cl), rol ESTUDIANTE.
-    --    - Si el correo pertenece a docentes/funcionarios (@utalca.cl), rol DOCENTE.
-    --    - Por defecto para cualquier otro caso, ESTUDIANTE.
-    default_rol := CASE 
-        WHEN new.raw_user_meta_data->>'rol' IN ('ADMIN', 'DOCENTE', 'ESTUDIANTE') 
-        THEN (new.raw_user_meta_data->>'rol')::public.rol_usuario
-        WHEN new.email ILIKE '%@alumnos.utalca.cl' THEN 'ESTUDIANTE'::public.rol_usuario
-        WHEN new.email ILIKE '%@utalca.cl' THEN 'DOCENTE'::public.rol_usuario
-        ELSE 'ESTUDIANTE'::public.rol_usuario
-    END;
+    --    - Por defecto para cualquier otro caso institucional, ESTUDIANTE.
+    IF new.raw_user_meta_data->>'rol' = 'ADMIN' OR EXISTS (
+        SELECT 1 FROM public.tabla_usuario WHERE LOWER(correo) = LOWER(new.email) AND rol = 'ADMIN'
+    ) THEN
+        default_rol := 'ADMIN'::public.rol_usuario;
+    ELSIF new.email ILIKE '%@utalca.cl' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM public.tabla_docente_autorizado WHERE LOWER(correo) = LOWER(new.email)
+        ) AND NOT EXISTS (
+            SELECT 1 FROM public.tabla_usuario WHERE LOWER(correo) = LOWER(new.email) AND rol = 'DOCENTE'
+        ) THEN
+            RAISE EXCEPTION 'El correo institucional % no se encuentra autorizado por la administración para registrarse como docente.', new.email;
+        END IF;
+        default_rol := 'DOCENTE'::public.rol_usuario;
+    ELSIF new.email ILIKE '%@alumnos.utalca.cl' THEN
+        default_rol := 'ESTUDIANTE'::public.rol_usuario;
+    ELSE
+        default_rol := 'ESTUDIANTE'::public.rol_usuario;
+    END IF;
 
     -- 3. Insertar o actualizar el registro en tabla_usuario
     INSERT INTO public.tabla_usuario (id, nombre_completo, correo, rol)
@@ -917,5 +952,30 @@ END;
 $$;
 
 COMMENT ON FUNCTION public.fn_puede_gestionar_evaluacion IS 'Determina si un usuario tiene permisos de gestión (titular, creador, co-docente, ayudante o admin) sobre una evaluación.';
+
+-- =========================================================================
+-- FUNCIÓN RPC: fn_es_docente_autorizado
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_es_docente_autorizado(p_correo TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.tabla_docente_autorizado 
+        WHERE LOWER(TRIM(correo)) = LOWER(TRIM(p_correo))
+    ) OR EXISTS (
+        SELECT 1 FROM public.tabla_usuario 
+        WHERE LOWER(TRIM(correo)) = LOWER(TRIM(p_correo)) AND rol IN ('DOCENTE', 'ADMIN')
+    );
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_es_docente_autorizado(TEXT) IS 
+'Verifica si un correo institucional se encuentra pre-autorizado en la lista blanca de docentes o si ya posee rol DOCENTE/ADMIN.';
+
+GRANT EXECUTE ON FUNCTION public.fn_es_docente_autorizado(TEXT) TO anon, authenticated, service_role;
+
 
 

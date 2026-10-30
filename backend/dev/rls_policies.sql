@@ -603,5 +603,29 @@ CREATE POLICY admin_manage_config_ia ON public.tabla_configuracion_ia
         )
     );
 
+-- =========================================================================
+-- 11. TABLA DOCENTE AUTORIZADO (LISTA BLANCA INSTITUCIONAL)
+-- =========================================================================
+ALTER TABLE public.tabla_docente_autorizado ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Admin gestiona docentes autorizados" ON public.tabla_docente_autorizado;
+CREATE POLICY "Admin gestiona docentes autorizados"
+ON public.tabla_docente_autorizado
+FOR ALL
+TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario
+        WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
+    ) OR CURRENT_USER = 'service_role'
+)
+WITH CHECK (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario
+        WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
+    ) OR CURRENT_USER = 'service_role'
+);
+
+
 
 

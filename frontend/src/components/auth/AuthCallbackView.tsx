@@ -45,6 +45,25 @@ export const AuthCallbackView: React.FC = () => {
                 return;
             }
 
+            if (email.endsWith('@utalca.cl')) {
+                const isAutorizado = await AuthService.isDocenteAutorizado(email);
+                if (!isAutorizado) {
+                    try {
+                        await AuthService.signOut();
+                    } catch (err) {
+                        console.error('Error cerrando sesión no autorizada:', err);
+                    }
+
+                    if (isMounted) {
+                        setStatus('unauthorized_domain');
+                        setErrorMessage(
+                            'Acceso denegado: Tu correo institucional (@utalca.cl) no se encuentra autorizado en la lista blanca de docentes. Solicita acceso al administrador de SmartEval.'
+                        );
+                    }
+                    return;
+                }
+            }
+
             if (isMounted) {
                 setStatus('success');
             }

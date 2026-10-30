@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AuthService } from '@services/access/AuthService';
 import { loadUserProfile } from '@core/stores/authStore';
+import { getHomeRouteByRole } from '@core/utils/auth-helpers';
 import { CircleCheckIcon, AlertCircleIcon, RotateCwIcon, LogInIcon } from '@components/icons/react/Icons';
 
 type ConfirmStatus = 'verifying' | 'success' | 'error';
@@ -23,14 +24,16 @@ export const ConfirmEmailView: React.FC = () => {
                 setStatus('success');
             }
 
+            let destination = '/estudiante';
             try {
-                await loadUserProfile(true);
+                const profile = await loadUserProfile(true);
+                destination = getHomeRouteByRole(profile?.rol || 'ESTUDIANTE');
             } catch (e) {
                 console.error('Error cargando perfil de usuario tras confirmación:', e);
             }
 
             setTimeout(() => {
-                window.location.replace('/estudiante');
+                window.location.replace(destination);
             }, 2000);
         };
 
