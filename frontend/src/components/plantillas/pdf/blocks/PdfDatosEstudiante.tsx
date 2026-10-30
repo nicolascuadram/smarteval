@@ -19,7 +19,10 @@ export const PdfDatosEstudiante: React.FC<PdfDatosEstudianteProps> = ({ contenid
                     <Text style={pdfStyles.studentFieldLabel}>{contenido.texto_nombre_placeholder || 'NOMBRE:'}</Text>
                 )}
                 {contenido.mostrar_rut && (
-                    <Text style={[pdfStyles.studentFieldLabel, { marginBottom: 0 }]}>R.U.T.:</Text>
+                    <Text style={[pdfStyles.studentFieldLabel, !contenido.mostrar_matricula ? { marginBottom: 0 } : {}]}>R.U.T.:</Text>
+                )}
+                {contenido.mostrar_matricula && (
+                    <Text style={[pdfStyles.studentFieldLabel, { marginBottom: 0 }]}>MATRÍCULA:</Text>
                 )}
             </View>
             {contenido.mostrar_numero_copia && (

@@ -51,7 +51,7 @@ export const DatosEstudianteBloque: React.FC<DatosEstudianteBloqueProps> = ({
                     Configura los campos del recuadro formal de identificación para la portada del examen o entrega:
                 </p>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
                     <label className="flex items-center gap-2 cursor-pointer select-none bg-tertiary/30 p-2.5 rounded-lg border border-border/60">
                         <input
                             type="checkbox"
@@ -70,6 +70,16 @@ export const DatosEstudianteBloque: React.FC<DatosEstudianteBloqueProps> = ({
                             className="rounded border-border text-primary focus:ring-primary h-4 w-4"
                         />
                         <span className="text-xs font-medium text-heading">RUT</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 cursor-pointer select-none bg-tertiary/30 p-2.5 rounded-lg border border-border/60">
+                        <input
+                            type="checkbox"
+                            checked={Boolean(contenido.mostrar_matricula)}
+                            onChange={(e) => handleChange('mostrar_matricula', e.target.checked)}
+                            className="rounded border-border text-primary focus:ring-primary h-4 w-4"
+                        />
+                        <span className="text-xs font-medium text-heading">Matrícula</span>
                     </label>
 
                     <label className="flex items-center gap-2 cursor-pointer select-none bg-tertiary/30 p-2.5 rounded-lg border border-border/60">

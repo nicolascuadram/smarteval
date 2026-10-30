@@ -165,6 +165,7 @@ export const AddBlockMenu: React.FC<AddBlockMenuProps> = ({ onAddBlock }) => {
                         mostrar_seccion: true,
                         mostrar_nombre: true,
                         mostrar_rut: true,
+                        mostrar_matricula: false,
                         mostrar_numero_copia: true,
                         mostrar_firma: false,
                         texto_nombre_placeholder: 'NOMBRE:',

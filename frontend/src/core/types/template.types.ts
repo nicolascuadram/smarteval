@@ -37,6 +37,7 @@ export interface DatosEstudiantePayload {
     mostrar_seccion: boolean;
     mostrar_nombre: boolean;
     mostrar_rut: boolean;
+    mostrar_matricula?: boolean;
     mostrar_numero_copia: boolean;
     mostrar_firma: boolean;
     texto_nombre_placeholder: string;

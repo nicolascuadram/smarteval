@@ -318,3 +318,23 @@ def test_dynamic_json_schema_only_contains_bloques():
     assert "tipo_plantilla" not in schema["properties"]
 
 
+def test_datos_estudiante_matricula_field():
+    # 1. Sin especificar mostrar_matricula (debe ser False por defecto)
+    est_default = BloqueDatosEstudiante(contenido={"mostrar_nombre": True, "mostrar_rut": True})
+    assert est_default.contenido.mostrar_matricula is False
+    assert est_default.contenido.mostrar_rut is True
+
+    # 2. Especificando mostrar_matricula=True
+    est_con_matricula = BloqueDatosEstudiante(
+        contenido={"mostrar_nombre": True, "mostrar_matricula": True}
+    )
+    assert est_con_matricula.contenido.mostrar_matricula is True
+
+    # 3. Serialización JSON (dict) y deserialización
+    dumped = est_con_matricula.model_dump()
+    assert dumped["contenido"]["mostrar_matricula"] is True
+    reconstruido = BloqueDatosEstudiante.model_validate(dumped)
+    assert reconstruido.contenido.mostrar_matricula is True
+
+
+
