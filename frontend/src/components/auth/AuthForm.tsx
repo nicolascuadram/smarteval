@@ -31,8 +31,8 @@ export const AuthForm = () => {
 
         if (errorParam === 'unauthorized_domain' || errorParam === 'unauthorized') {
             feedback.error(
-                'Acceso restringido',
-                'Solo se permiten cuentas de correo institucionales (@utalca.cl o @alumnos.utalca.cl).'
+                'Acceso denegado',
+                params.get('error_description') || 'Solo se permiten cuentas de correo institucionales (@utalca.cl o @alumnos.utalca.cl) autorizadas.'
             );
 
             // Limpiar los parámetros de error de la URL sin recargar la página
@@ -132,7 +132,7 @@ export const AuthForm = () => {
                     return;
                 }
             }
-            window.location.replace('/estudiante');
+            window.location.replace(cleanEmail.endsWith('@utalca.cl') ? '/docente/cursos' : '/estudiante');
         } catch (err: any) {
             feedback.error('Error al registrar cuenta', err.message || 'Ocurrió un error inesperado al crear la cuenta.');
             setLoading(false);
@@ -215,7 +215,7 @@ export const AuthForm = () => {
                     </div>
                     <div className="flex flex-col gap-2">
                         <h2 className="text-xl font-bold text-heading">
-                            ¡Confirma tu cuenta de estudiante!
+                            ¡Confirma tu cuenta!
                         </h2>
                         <p className="text-sm text-neutral max-w-sm leading-relaxed">
                             Hemos enviado un enlace de activación a{' '}
@@ -285,7 +285,7 @@ export const AuthForm = () => {
                             name="email"
                             autoComplete="username"
                             className="bg-white border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-                            placeholder="user@alumnos.utalca.cl"
+                            placeholder="usuario@utalca.cl o @alumnos.utalca.cl"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={loading}
@@ -411,7 +411,7 @@ export const AuthForm = () => {
                                 name="recovery-email"
                                 autoComplete="email"
                                 className="w-full bg-white border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading"
-                                placeholder="ejemplo@alumnos.utalca.cl"
+                                placeholder="ejemplo@utalca.cl o @alumnos.utalca.cl"
                                 value={forgotEmail}
                                 onChange={(e) => {
                                     setForgotEmail(e.target.value);

@@ -19,6 +19,7 @@ vi.mock('../utils/supabase', () => {
                 exchangeCodeForSession: vi.fn(),
             },
             from: vi.fn(),
+            rpc: vi.fn(),
         },
     };
 });
@@ -187,6 +188,58 @@ describe('AuthService - Recuperación de Contraseña con Brevo (Fase 2)', () => 
             expect(res).toBe(mockData);
         });
 
+        it('debe rechazar registro docente @utalca.cl si no figura en lista blanca', async () => {
+            (supabase.rpc as any).mockResolvedValue({
+                data: false,
+                error: null,
+            });
+
+            await expect(
+                AuthService.signUp('profesor.noautorizado@utalca.cl', 'MiPassword123!', 'Profesor No')
+            ).rejects.toThrow(
+                'Tu correo institucional no se encuentra autorizado para registrarse como docente. Por favor, solicita acceso a la administración.'
+            );
+            expect(supabase.auth.signUp).not.toHaveBeenCalled();
+        });
+
+        it('debe permitir autorregistro docente @utalca.cl con rol DOCENTE si está en lista blanca', async () => {
+            (supabase.rpc as any).mockResolvedValue({
+                data: true,
+                error: null,
+            });
+
+            const mockData = {
+                user: { id: 'doc-1', email: 'profesor.habilitado@utalca.cl' },
+                session: null,
+            };
+            (supabase.auth.signUp as any).mockResolvedValue({
+                data: mockData,
+                error: null,
+            });
+
+            const res = await AuthService.signUp(
+                'profesor.habilitado@utalca.cl',
+                'ClaveDocenteSegura2026!',
+                'Profesor Autorizado'
+            );
+
+            expect(supabase.rpc).toHaveBeenCalledWith('fn_es_docente_autorizado', {
+                p_correo: 'profesor.habilitado@utalca.cl',
+            });
+            expect(supabase.auth.signUp).toHaveBeenCalledWith({
+                email: 'profesor.habilitado@utalca.cl',
+                password: 'ClaveDocenteSegura2026!',
+                options: {
+                    data: {
+                        nombre_completo: 'Profesor Autorizado',
+                        rol: 'DOCENTE',
+                    },
+                    emailRedirectTo: 'http://localhost:4321/auth/confirm',
+                },
+            });
+            expect(res).toBe(mockData);
+        });
+
         it('debe propagar errores devueltos por supabase.auth.signUp', async () => {
             (supabase.auth.signUp as any).mockResolvedValue({
                 data: null,
@@ -304,6 +357,44 @@ describe('AuthService - Recuperación de Contraseña con Brevo (Fase 2)', () => 
             await expect(AuthService.exchangeCodeForSession('invalid-code')).rejects.toThrow(
                 'Invalid or expired auth code'
             );
+        });
+    });
+
+    describe('8. isDocenteAutorizado (Lista blanca de docentes)', () => {
+        it('debe invocar fn_es_docente_autorizado con el correo en minúsculas y retornar true si está autorizado', async () => {
+            (supabase.rpc as any).mockResolvedValue({
+                data: true,
+                error: null,
+            });
+
+            const result = await AuthService.isDocenteAutorizado('  Docente.Prueba@utalca.cl  ');
+
+            expect(supabase.rpc).toHaveBeenCalledWith('fn_es_docente_autorizado', {
+                p_correo: 'docente.prueba@utalca.cl',
+            });
+            expect(result).toBe(true);
+        });
+
+        it('debe retornar false si fn_es_docente_autorizado retorna false', async () => {
+            (supabase.rpc as any).mockResolvedValue({
+                data: false,
+                error: null,
+            });
+
+            const result = await AuthService.isDocenteAutorizado('noautorizado@utalca.cl');
+
+            expect(result).toBe(false);
+        });
+
+        it('debe retornar false por seguridad si la llamada RPC falla', async () => {
+            (supabase.rpc as any).mockResolvedValue({
+                data: null,
+                error: { message: 'RPC function error' },
+            });
+
+            const result = await AuthService.isDocenteAutorizado('docente@utalca.cl');
+
+            expect(result).toBe(false);
         });
     });
 });

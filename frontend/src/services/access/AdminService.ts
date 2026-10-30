@@ -1,39 +1,43 @@
 import { supabase } from '../../utils/supabase';
-import { AuthService } from './AuthService';
-import type { Usuario } from '../../types/database.types';
 
-export interface DocenteWithStats extends Usuario {
-    cursos_count?: number;
+export interface DocenteWithStats {
+    id: string;
+    correo: string;
+    nombre_completo: string;
+    rol?: string;
+    registrado: boolean;
+    cursos_count: number;
+    created_at: string;
+    updated_at?: string;
 }
 
-export class AdminService {
-    // Obtiene la lista de todos los docentes registrados con su conteo de cursos (agregación directa)
-    static async getDocentes(): Promise<DocenteWithStats[]> {
-        const { data, error } = await supabase
-            .from('tabla_usuario')
-            .select(`
-                *,
-                cursos:tabla_curso!fk_curso_docente(count)
-            `)
-            .eq('rol', 'DOCENTE')
-            .order('created_at', { ascending: false });
+export type DocenteItem = DocenteWithStats;
 
-        if (error) {
-            throw new Error(`Error al obtener lista de docentes: ${error.message}`);
+export class AdminService {
+    // Obtiene la nómina consolidada de docentes (autorizados y registrados)
+    static async getDocentes(): Promise<DocenteWithStats[]> {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+
+        const response = await fetch('/api/admin/docentes', {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+        });
+
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error || 'Error al obtener lista de docentes.');
         }
 
-        return (data || []).map((doc: any) => {
-            const count = doc.cursos?.[0]?.count ?? 0;
-            const { cursos, ...cleanDoc } = doc;
-            return {
-                ...cleanDoc,
-                cursos_count: count,
-            } as DocenteWithStats;
-        });
+        const data = await response.json();
+        return data as DocenteWithStats[];
     }
 
-    // Registra un nuevo docente mediante endpoint seguro de servidor (sin alterar la sesión activa del administrador)
-    static async createDocente(nombreCompleto: string, correo: string, password: string): Promise<void> {
+    // Pre-autoriza a un docente institucional en la lista blanca (sin requerir contraseña)
+    static async authorizeDocente(correo: string, nombreCompleto?: string): Promise<void> {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token;
 
@@ -43,35 +47,55 @@ export class AdminService {
                 'Content-Type': 'application/json',
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
-            body: JSON.stringify({ nombreCompleto, correo, password }),
+            body: JSON.stringify({ correo, nombreCompleto }),
         });
 
         const data = await response.json();
         if (!response.ok) {
-            throw new Error(data.error || 'Error al registrar la cuenta del docente.');
+            throw new Error(data.error || 'Error al autorizar correo docente.');
         }
     }
 
+    // Método de compatibilidad para registrar/autorizar docente
+    static async createDocente(nombreCompleto: string, correo: string, _password?: string): Promise<void> {
+        return this.authorizeDocente(correo, nombreCompleto);
+    }
+
     // Actualiza los datos de un docente
-    static async updateDocente(id: string, nombreCompleto: string): Promise<Usuario> {
-        const { data, error } = await supabase
+    static async updateDocente(id: string, nombreCompleto: string): Promise<void> {
+        const cleanName = nombreCompleto.trim();
+        // Intentar actualizar en tabla_usuario
+        const { data: updatedUser, error: errUser } = await supabase
             .from('tabla_usuario')
             .update({
-                nombre_completo: nombreCompleto.trim(),
+                nombre_completo: cleanName,
                 updated_at: new Date().toISOString(),
             })
             .eq('id', id)
             .select()
-            .single();
+            .maybeSingle();
 
-        if (error) {
-            throw new Error(error.message);
+        if (errUser) {
+            throw new Error(errUser.message);
         }
 
-        return data as Usuario;
+        // Si no estaba en tabla_usuario, actualizar en tabla_docente_autorizado
+        if (!updatedUser) {
+            const { error: errAut } = await supabase
+                .from('tabla_docente_autorizado')
+                .update({
+                    nombre: cleanName,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq('id', id);
+
+            if (errAut) {
+                throw new Error(errAut.message);
+            }
+        }
     }
 
-    // Elimina un docente mediante endpoint seguro de servidor (eliminando credenciales de autenticación y perfil público)
+    // Elimina o revoca la autorización de un docente mediante endpoint seguro de servidor
     static async deleteDocente(id: string): Promise<void> {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token;
@@ -86,7 +110,7 @@ export class AdminService {
 
         const data = await response.json();
         if (!response.ok) {
-            throw new Error(data.error || 'Error al eliminar la cuenta del docente.');
+            throw new Error(data.error || 'Error al eliminar la cuenta o revocar autorización del docente.');
         }
     }
 }

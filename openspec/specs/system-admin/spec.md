@@ -109,17 +109,27 @@ El sistema DEBE (SHALL) restringir el acceso a todas las rutas `/admin/*`, vista
 ---
 
 ### Requirement: Alta Segura y Aprovisionamiento de Cuentas Docentes
-El servicio de administración DEBE (SHALL) validar el dominio institucional `@utalca.cl`, purgar cuentas huérfanas en el sistema de autenticación si existiesen y registrar al docente en `auth.users` y `tabla_usuario` mediante la API administrativa de Supabase sin cerrar la sesión del administrador.
+El servicio de administración DEBE (SHALL) permitir al administrador gestionar la lista blanca de correos docentes `@utalca.cl` autorizados (`tabla_docente_autorizado`), validando el dominio institucional y permitiendo auditar el estado de registro de los docentes sin manipular contraseñas iniciales.
 
 #### Scenario: Creación exitosa de un nuevo docente institucional
-- **WHEN** un administrador envía los datos de un nuevo docente con correo `profesor@utalca.cl`, nombre completo y contraseña de al menos 6 caracteres,
-- **THEN** el endpoint verifica que el correo no esté duplicado, invoca `admin.createUser` con `email_confirm: true` y rol `DOCENTE`, y sincroniza el registro en `tabla_usuario` con estado 201 Created.
+- **WHEN** un administrador envía los datos de autorización para un nuevo docente institucional con correo `@utalca.cl`
+- **THEN** el sistema registra el correo en la lista blanca de docentes autorizados (`tabla_docente_autorizado`) con estado pendiente de registro.
 
 #### Scenario: Rechazo de correo no institucional
-- **WHEN** se intenta registrar un docente con un correo no corporativo (ej: `docente@gmail.com`),
+- **WHEN** se intenta registrar o autorizar un docente con un correo no corporativo (ej: `docente@gmail.com` o `@alumnos.utalca.cl`)
 - **THEN** el sistema rechaza la solicitud con código HTTP 400 y mensaje de validación de dominio institucional.
 
----
+#### Scenario: Incorporación de correo a la lista blanca docente
+- **WHEN** un administrador ingresa una dirección de correo terminada en `@utalca.cl` para habilitar a un nuevo docente
+- **THEN** el sistema valida el dominio, almacena el registro en `tabla_docente_autorizado` y lo presenta en estado pendiente de registro.
+
+#### Scenario: Rechazo de correo no institucional en lista blanca
+- **WHEN** un administrador intenta agregar a la lista blanca un correo que no pertenece al dominio `@utalca.cl`
+- **THEN** el sistema rechaza la solicitud con código HTTP 400 informando que la lista blanca está reservada exclusivamente para el cuerpo docente `@utalca.cl`.
+
+#### Scenario: Auditoría de estado de registro docente
+- **WHEN** el administrador consulta el listado de docentes autorizados en `/admin/docentes`
+- **THEN** el sistema retorna la nómina identificando para cada correo si se encuentra registrado (con cuenta activa y estadísticas de asignaturas) o en espera de registro por parte del profesor.
 
 ### Requirement: Baja Protegida de Cuentas Docentes
 El sistema DEBE (SHALL) impedir la eliminación de cualquier docente que mantenga cursos asignados como titular, y permitir la eliminación coordinada de credenciales (`auth.users`) y perfil (`tabla_usuario`) únicamente cuando el docente no tenga asignaturas a cargo.
