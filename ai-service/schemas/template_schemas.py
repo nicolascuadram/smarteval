@@ -61,6 +61,7 @@ class DatosEstudiantePayload(BaseModel):
     mostrar_seccion: bool = True
     mostrar_nombre: bool = True
     mostrar_rut: bool = True
+    mostrar_matricula: bool = False
     mostrar_numero_copia: bool = True
     mostrar_firma: bool = False
     texto_nombre_placeholder: str = "NOMBRE (NO LLENAR):"

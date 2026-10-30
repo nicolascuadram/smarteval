@@ -598,6 +598,7 @@ def _assemble_document_with_scaffold(
             contenido=DatosEstudiantePayload(
                 mostrar_nombre=True,
                 mostrar_rut=True,
+                mostrar_matricula=False,
                 mostrar_seccion=True,
                 mostrar_numero_copia=False,
                 mostrar_firma=False,

@@ -267,6 +267,13 @@ El sistema DEBE (SHALL) interceptar fallos de comunicación entre el BFF Astro y
 
 ---
 
+### Requirement: Compatibilidad de Esquemas de Plantillas con Campo Matrícula
+El generador de scaffold y validador Pydantic del microservicio DEBE (SHALL) reconocer el campo `mostrar_matricula` en el bloque de datos del estudiante (`DatosEstudiantePayload`), asegurando coherencia bidireccional entre la estructura generada por el LLM y el lienzo del frontend.
+
+#### Scenario: Generación determinista de scaffold con campo matrícula
+- **WHEN** el servicio de generación crea los bloques deterministas institucionales para una evaluación o instrumento,
+- **THEN** el bloque `DATOS_ESTUDIANTE` se instancia conforme al modelo Pydantic incluyendo `mostrar_matricula` con valor por defecto booleano.
+
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
 - [ ] **DEBT-GEN-01 (Estimación de Tokens de Contexto en Modal):** Actualmente el modal de selección de archivos permite adjuntar múltiples documentos sin alertar si el volumen consolidado excederá el límite de tokens del modelo. Se recomienda calcular y mostrar un indicador de tamaño de contexto antes del envío.
