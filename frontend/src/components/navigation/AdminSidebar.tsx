@@ -32,7 +32,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         {
             id: 'metricas',
             label: 'Métricas',
-            href: '#',
+            href: '/admin/metricas',
             icon: ChartColumnIcon,
         },
     ];
