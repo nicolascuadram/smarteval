@@ -28,6 +28,7 @@
     "diagnostico:notificaciones": "node scripts/diagnostico-notificaciones.mjs",
     "openspec": "openspec",
     "impeccable": "node scripts/impeccable.mjs",
+    "icons:generate": "node scripts/generate-brand-icons.mjs",
     "design:detect": "node scripts/impeccable.mjs detect --no-advisory frontend/src",
     "design:audit": "node scripts/impeccable.mjs detect frontend/src"
   },

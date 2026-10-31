@@ -37,6 +37,8 @@ export const useFilesTable = (evalId: string) => {
     const [pendingPublishFile, setPendingPublishFile] = useState<Archivo | null>(null);
     const [publishingBoth, setPublishingBoth] = useState(false);
     const [togglingEvalVisibility, setTogglingEvalVisibility] = useState(false);
+    const [viewerFile, setViewerFile] = useState<Archivo | null>(null);
+    const [isViewerOpen, setIsViewerOpen] = useState(false);
 
     const loadData = async () => {
         try {
@@ -222,14 +224,15 @@ export const useFilesTable = (evalId: string) => {
         );
     };
 
-    // Apertura segura para previsualización en nueva pestaña mediante el API proxy exclusivo de gestores
-    const handleOpenFile = async (file: Archivo) => {
-        try {
-            const url = await FileService.getDocentePreviewUrl(file.id);
-            window.open(url, '_blank');
-        } catch (err: any) {
-            feedback.error('Error al abrir archivo', err.message || 'No se pudo generar el enlace de visualización.');
-        }
+    // Apertura para previsualización in-app en visor multi-formato
+    const handleOpenFile = (file: Archivo) => {
+        setViewerFile(file);
+        setIsViewerOpen(true);
+    };
+
+    const handleCloseViewer = () => {
+        setIsViewerOpen(false);
+        setViewerFile(null);
     };
 
     // Descarga directa del archivo al disco mediante Blob desde el API proxy
@@ -310,6 +313,11 @@ export const useFilesTable = (evalId: string) => {
         setPendingPublishFile,
         publishingBoth,
         togglingEvalVisibility,
+        viewerFile,
+        setViewerFile,
+        isViewerOpen,
+        setIsViewerOpen,
+        handleCloseViewer,
         // Handlers de acción
         loadData,
         handleToggleEvaluationVisibility,

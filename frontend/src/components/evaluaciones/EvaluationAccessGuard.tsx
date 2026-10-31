@@ -20,6 +20,7 @@ import {
     EyeOffIcon,
 } from '@components/icons/react/Icons';
 import { NotificationPermissionPrompt } from '@components/notificaciones/NotificationPermissionPrompt';
+import { FileViewerModal } from '@components/archivos/viewer';
 
 interface EvaluationAccessGuardProps {
     evaluacion: Evaluacion;
@@ -38,6 +39,18 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
     const [files, setFiles] = useState<Archivo[]>(initialFiles);
     const [loadingFiles, setLoadingFiles] = useState(false);
     const [accessRecorded, setAccessRecorded] = useState(false);
+    const [selectedFileForViewer, setSelectedFileForViewer] = useState<Archivo | null>(null);
+    const [isViewerOpen, setIsViewerOpen] = useState(false);
+
+    const handleOpenFileViewer = (file: Archivo) => {
+        setSelectedFileForViewer(file);
+        setIsViewerOpen(true);
+    };
+
+    const handleCloseViewer = () => {
+        setIsViewerOpen(false);
+        setSelectedFileForViewer(null);
+    };
 
     // Registro del acceso para descubrimiento
     const recordUserAccess = async (userId: string | null) => {
@@ -414,17 +427,16 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                                     </div>
 
                                     <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
-                                        {/* Previsualizar */}
-                                        <a
-                                            href={`/api/archivos/${file.id}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                        {/* Previsualizar In-App */}
+                                        <button
+                                            type="button"
+                                            onClick={() => handleOpenFileViewer(file)}
                                             className="btn btn-secondary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                                            aria-label={`Ver archivo ${file.nombre} (se abre en nueva pestaña)`}
+                                            aria-label={`Ver archivo ${file.nombre} en la aplicación`}
                                         >
                                             <EyeIcon size={15} />
                                             <span>Ver</span>
-                                        </a>
+                                        </button>
 
                                         {/* Descargar */}
                                         {!isExternalVideo && (
@@ -464,6 +476,14 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                     </div>
                 )}
             </div>
+
+            {/* Modal de Previsualización In-App */}
+            <FileViewerModal
+                file={selectedFileForViewer}
+                isOpen={isViewerOpen}
+                onClose={handleCloseViewer}
+                evaluationTitle={evaluacion.titulo}
+            />
         </div>
     );
 };
