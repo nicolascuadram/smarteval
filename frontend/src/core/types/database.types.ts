@@ -260,6 +260,7 @@ export interface OpenRouterCatalogModel {
     context_length: number;
     is_free: boolean;
     is_embedding: boolean;
+    is_vision?: boolean;
     is_multimodal: boolean;
     pricing?: {
         prompt: number;

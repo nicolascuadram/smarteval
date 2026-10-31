@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 from typing import Any
@@ -120,57 +121,117 @@ async def validate_openrouter_key(body: ValidateKeyDTO) -> dict[str, Any]:
 
 
 @router.get("/openrouter-catalog")
-async def get_openrouter_catalog() -> dict[str, Any]:
+async def get_openrouter_catalog(force_refresh: bool = False) -> dict[str, Any]:
     """
-    Consulta el catálogo de modelos disponibles en OpenRouter y clasifica
-    los modelos generativos, multimodales y gratuitos.
+    Consulta en paralelo el catálogo de modelos generativos, visión y embeddings en OpenRouter.
+    Utiliza la API Key activa para autenticarse y soporta refresco forzado.
     """
     global _catalog_cache, _catalog_cache_time
     now = time.time()
 
-    if _catalog_cache and (now - _catalog_cache_time < 300):
+    if not force_refresh and _catalog_cache and (now - _catalog_cache_time < 300):
         return {"models": _catalog_cache, "cached": True}
+
+    api_key = config_service.get_active_api_key()
+    headers: dict[str, str] = {}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
 
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
-            resp = await client.get("https://openrouter.ai/api/v1/models")
+            tasks = [
+                client.get("https://openrouter.ai/api/v1/models", headers=headers),
+                client.get("https://openrouter.ai/api/v1/embeddings/models", headers=headers),
+            ]
+            responses = await asyncio.gather(*tasks, return_exceptions=True)
 
-        if resp.status_code != 200:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"OpenRouter devolvió código {resp.status_code} al consultar el catálogo.",
-            )
+        models_resp, embeddings_resp = responses[0], responses[1]
 
-        data = resp.json().get("data", [])
-        parsed_models = []
+        parsed_models: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
 
-        for m in data:
-            model_id = m.get("id", "")
-            pricing = m.get("pricing", {})
-            p_prompt = float(pricing.get("prompt", 0) or 0)
-            p_compl = float(pricing.get("completion", 0) or 0)
-            is_free = (p_prompt == 0.0 and p_compl == 0.0) or (":free" in model_id)
+        # 1. Procesar modelos generales (LLMs y Visión)
+        if isinstance(models_resp, httpx.Response) and models_resp.status_code == 200:
+            models_data = models_resp.json().get("data", [])
+            for m in models_data:
+                model_id = m.get("id", "")
+                if not model_id:
+                    continue
 
-            arch = m.get("architecture", {})
-            out_modalities = arch.get("output_modalities", []) or []
-            in_modalities = arch.get("input_modalities", []) or []
+                pricing = m.get("pricing", {}) or {}
+                p_prompt = float(pricing.get("prompt", 0) or 0)
+                p_compl = float(pricing.get("completion", 0) or 0)
+                is_free = (p_prompt == 0.0 and p_compl == 0.0) or (":free" in model_id)
 
-            is_embedding = "embeddings" in out_modalities or "embedding" in model_id.lower()
-            is_multimodal = "image" in in_modalities or "image" in out_modalities
+                arch = m.get("architecture", {}) or {}
+                in_modalities = arch.get("input_modalities", []) or []
+                out_modalities = arch.get("output_modalities", []) or []
 
-            parsed_models.append({
-                "id": model_id,
-                "name": m.get("name") or model_id,
-                "description": m.get("description", ""),
-                "context_length": m.get("context_length", 0),
-                "is_free": is_free,
-                "is_embedding": is_embedding,
-                "is_multimodal": is_multimodal,
-                "pricing": {
-                    "prompt": p_prompt,
-                    "completion": p_compl,
-                },
-            })
+                is_vision = "image" in in_modalities
+                is_multimodal = "image" in in_modalities or "image" in out_modalities
+                is_embedding = "embeddings" in out_modalities or "embedding" in model_id.lower()
+
+                parsed_models.append({
+                    "id": model_id,
+                    "name": m.get("name") or model_id,
+                    "description": m.get("description", ""),
+                    "context_length": m.get("context_length", 0),
+                    "is_free": is_free,
+                    "is_embedding": is_embedding,
+                    "is_vision": is_vision,
+                    "is_multimodal": is_multimodal,
+                    "pricing": {
+                        "prompt": p_prompt,
+                        "completion": p_compl,
+                    },
+                })
+                seen_ids.add(model_id)
+        elif isinstance(models_resp, Exception):
+            logger.warning(f"Error consultando /api/v1/models de OpenRouter: {models_resp}")
+
+        # 2. Procesar modelos de embeddings dedicados
+        if isinstance(embeddings_resp, httpx.Response) and embeddings_resp.status_code == 200:
+            emb_data = embeddings_resp.json().get("data", [])
+            for m in emb_data:
+                model_id = m.get("id", "")
+                if not model_id:
+                    continue
+
+                pricing = m.get("pricing", {}) or {}
+                p_prompt = float(pricing.get("prompt", 0) or 0)
+                p_compl = float(pricing.get("completion", 0) or 0)
+                is_free = (p_prompt == 0.0 and p_compl == 0.0) or (":free" in model_id)
+
+                if model_id in seen_ids:
+                    for existing in parsed_models:
+                        if existing["id"] == model_id:
+                            existing["is_embedding"] = True
+                            break
+                else:
+                    arch = m.get("architecture", {}) or {}
+                    in_modalities = arch.get("input_modalities", []) or []
+                    out_modalities = arch.get("output_modalities", []) or []
+
+                    parsed_models.append({
+                        "id": model_id,
+                        "name": m.get("name") or model_id,
+                        "description": m.get("description", ""),
+                        "context_length": m.get("context_length", 0),
+                        "is_free": is_free,
+                        "is_embedding": True,
+                        "is_vision": "image" in in_modalities,
+                        "is_multimodal": "image" in in_modalities or "image" in out_modalities,
+                        "pricing": {
+                            "prompt": p_prompt,
+                            "completion": p_compl,
+                        },
+                    })
+                    seen_ids.add(model_id)
+        elif isinstance(embeddings_resp, Exception):
+            logger.warning(f"Error consultando /api/v1/embeddings/models de OpenRouter: {embeddings_resp}")
+
+        if not parsed_models:
+            raise RuntimeError("No se pudieron obtener modelos de OpenRouter.")
 
         _catalog_cache = parsed_models
         _catalog_cache_time = now
@@ -178,16 +239,18 @@ async def get_openrouter_catalog() -> dict[str, Any]:
 
     except Exception as e:
         logger.error(f"Error al obtener catálogo de OpenRouter: {e}", exc_info=True)
-        # Si falla la red exterior, retornar catálogo mínimo de emergencia
+        # Catálogo de contingencia de emergencia
         fallback = [
             {
                 "id": "google/gemini-2.5-flash",
                 "name": "Gemini 2.5 Flash",
-                "description": "Rápido y excelente precisión para rúbricas",
+                "description": "Rápido y excelente precisión para rúbricas y visión",
                 "context_length": 1000000,
                 "is_free": False,
                 "is_embedding": False,
+                "is_vision": True,
                 "is_multimodal": True,
+                "pricing": {"prompt": 0.000075, "completion": 0.0003},
             },
             {
                 "id": "deepseek/deepseek-v4-flash:free",
@@ -196,7 +259,9 @@ async def get_openrouter_catalog() -> dict[str, Any]:
                 "context_length": 128000,
                 "is_free": True,
                 "is_embedding": False,
+                "is_vision": False,
                 "is_multimodal": False,
+                "pricing": {"prompt": 0.0, "completion": 0.0},
             },
             {
                 "id": "google/gemma-4-31b:free",
@@ -205,7 +270,9 @@ async def get_openrouter_catalog() -> dict[str, Any]:
                 "context_length": 128000,
                 "is_free": True,
                 "is_embedding": False,
+                "is_vision": False,
                 "is_multimodal": False,
+                "pricing": {"prompt": 0.0, "completion": 0.0},
             },
             {
                 "id": "qwen/qwen3.8-27b:free",
@@ -214,16 +281,20 @@ async def get_openrouter_catalog() -> dict[str, Any]:
                 "context_length": 128000,
                 "is_free": True,
                 "is_embedding": False,
+                "is_vision": False,
                 "is_multimodal": False,
+                "pricing": {"prompt": 0.0, "completion": 0.0},
             },
             {
-                "id": "liquid/lfm-2.5-embedding-350m",
-                "name": "LFM 2.5 Embedding 350M (Free)",
+                "id": "liquid/lfm-2.5-embedding-350m:free",
+                "name": "Liquid AI LFM 2.5 Embedding 350M (Free)",
                 "description": "Embeddings de texto compactos de 1024 dimensiones",
                 "context_length": 8192,
                 "is_free": True,
                 "is_embedding": True,
+                "is_vision": False,
                 "is_multimodal": False,
+                "pricing": {"prompt": 0.0, "completion": 0.0},
             },
             {
                 "id": "openai/text-embedding-3-small",
@@ -232,8 +303,32 @@ async def get_openrouter_catalog() -> dict[str, Any]:
                 "context_length": 8191,
                 "is_free": False,
                 "is_embedding": True,
+                "is_vision": False,
                 "is_multimodal": False,
-            }
+                "pricing": {"prompt": 0.00002, "completion": 0.0},
+            },
+            {
+                "id": "nvidia/nemotron-3-embed-1b:free",
+                "name": "NVIDIA Nemotron 3 Embed 1B (Free)",
+                "description": "Embeddings de alta fidelidad de 2048 dimensiones",
+                "context_length": 8192,
+                "is_free": True,
+                "is_embedding": True,
+                "is_vision": False,
+                "is_multimodal": False,
+                "pricing": {"prompt": 0.0, "completion": 0.0},
+            },
+            {
+                "id": "ling-3.0-flash-vl:free",
+                "name": "Ling 3.0 Flash VL (Free)",
+                "description": "Modelo de visión ligero y gratuito para transcripción de gráficos escolares",
+                "context_length": 128000,
+                "is_free": True,
+                "is_embedding": False,
+                "is_vision": True,
+                "is_multimodal": True,
+                "pricing": {"prompt": 0.0, "completion": 0.0},
+            },
         ]
         return {"models": fallback, "cached": True, "error": str(e)}
 
@@ -261,7 +356,35 @@ async def probe_embedding_model(body: ProbeEmbeddingDTO) -> dict[str, Any]:
         "liquid/lfm-2.5-embedding-350m": 1024,
         "liquid/lfm2.5-embedding-350m": 1024,
         "nvidia/nemotron-3-embed-1b": 2048,
+        "nvidia/nemotron-3.5-embed-1b": 2048,
+        "nvidia/nemotron-3.5-embed-8b": 4096,
         "nvidia/llama-nemotron-embed-vl-1b-v2": 2048,
+        "google/gemini-embedding-001": 768,
+        "google/gemini-embedding-2": 768,
+        "google/gemini-embedding-2-preview": 768,
+        "baai/bge-m3": 1024,
+        "baai/bge-large-en-v1.5": 1024,
+        "baai/bge-base-en-v1.5": 768,
+        "sentence-transformers/all-minilm-l6-v2": 384,
+        "sentence-transformers/all-minilm-l12-v2": 384,
+        "sentence-transformers/all-mpnet-base-v2": 768,
+        "thenlper/gte-base": 768,
+        "thenlper/gte-large": 1024,
+        "intfloat/e5-base-v2": 768,
+        "intfloat/e5-large-v2": 1024,
+        "intfloat/multilingual-e5-large": 1024,
+        "mistralai/mistral-embed-2312": 1024,
+        "mistralai/codestral-embed-2505": 1024,
+        "qwen/qwen3-embedding-8b": 4096,
+        "qwen/qwen3-embedding-4b": 2048,
+        "amazon/titan-embed-text-v1": 1536,
+        "amazon/titan-embed-text-v2": 1024,
+        "voyageai/voyage-4": 1024,
+        "voyageai/voyage-4-large": 1024,
+        "voyageai/voyage-4-lite": 1024,
+        "voyageai/voyage-code-4": 1024,
+        "perplexity/pplx-embed-v1-4b": 4096,
+        "perplexity/pplx-embed-v1-0.6b": 1024,
     }
 
     norm_id = body.model_id.lower().replace(":free", "").strip()

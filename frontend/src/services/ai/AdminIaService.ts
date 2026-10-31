@@ -55,9 +55,11 @@ export class AdminIaService {
 
     /**
      * Obtiene el catálogo de modelos disponibles en OpenRouter.
+     * @param forceRefresh Si es true, fuerza la actualización evitando la caché en memoria.
      */
-    static async getCatalog(): Promise<{ models: OpenRouterCatalogModel[]; cached: boolean }> {
-        const res = await fetch('/api/admin/config-ia?action=catalog');
+    static async getCatalog(forceRefresh: boolean = false): Promise<{ models: OpenRouterCatalogModel[]; cached: boolean }> {
+        const query = forceRefresh ? '?action=catalog&force_refresh=true' : '?action=catalog';
+        const res = await fetch(`/api/admin/config-ia${query}`);
         if (!res.ok) {
             const err = await res.json().catch(() => ({}));
             throw new Error(err.message || err.detail || 'Error al obtener el catálogo de modelos.');
