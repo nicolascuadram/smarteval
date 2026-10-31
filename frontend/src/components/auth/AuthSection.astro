@@ -4,27 +4,30 @@ import { AuthForm } from "./AuthForm.tsx";
 import InstitutionalLoginButton from "./InstitutionalLoginButton.tsx";
 ---
 
-<section class="w-full max-w-4xl p-0 lg:py-8 lg:px-0">
+<section class="w-full max-w-6xl xl:max-w-7xl p-0 lg:py-8 lg:px-0">
     <div
-        class="flex flex-col lg:flex-row justify-between items-stretch w-full lg:bg-surface lg:rounded-xl lg:border lg:border-border p-8 lg:p-12 gap-8 lg:gap-16"
+        class="flex flex-col lg:flex-row justify-between items-stretch w-full lg:bg-surface lg:rounded-xl lg:border lg:border-border p-8 lg:p-12 gap-8 lg:gap-20 xl:gap-24"
     >
         <!-- Lado izquierdo -->
         <div class="flex flex-col justify-between w-full lg:w-1/2">
             <!-- Logo, Titular e Instrucción Institucional -->
-            <div class="flex flex-col items-center lg:items-start gap-4">
+            <div class="flex flex-col items-center lg:items-start">
                 <Logo size="lg" subtitle="Universidad de Talca" href="/" />
-                <h1 class="text-3xl font-bold text-heading text-center lg:text-left">
-                    Accede a tu cuenta.
-                </h1>
-                <p
-                    class="text-center lg:text-start text-sm lg:text-base font-medium text-heading"
-                >
-                    Usa tu correo institucional @utalca.cl o @alumnos.utalca.cl
-                </p>
+
+                <div class="flex flex-col items-center lg:items-start gap-1 sm:gap-1.5 mt-6 lg:mt-8">
+                    <h1 class="text-3xl font-bold text-heading text-center lg:text-left">
+                        Accede a tu cuenta.
+                    </h1>
+                    <p
+                        class="text-center lg:text-start text-sm lg:text-base font-medium text-neutral"
+                    >
+                        Usa tu correo institucional @utalca.cl o @alumnos.utalca.cl
+                    </p>
+                </div>
             </div>
 
             <!-- Botón acceso institucional -->
-            <div class="w-full mt-6 lg:mt-auto">
+            <div class="w-full mt-8 lg:mt-auto">
                 <InstitutionalLoginButton client:load />
             </div>
         </div>

@@ -100,11 +100,11 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Nombre</TableHead>
-                        <TableHead>Creador</TableHead>
-                        <TableHead>Disponibilidad</TableHead>
-                        <TableHead>Estado</TableHead>
-                        <TableHead align="right">Acciones</TableHead>
+                        <TableHead className="w-[32%] min-w-[200px] px-4 py-3.5">Nombre</TableHead>
+                        <TableHead className="w-[18%] min-w-[120px] px-4 py-3.5">Creador</TableHead>
+                        <TableHead className="w-[18%] min-w-[120px] px-4 py-3.5">Disponibilidad</TableHead>
+                        <TableHead className="w-[12%] min-w-[85px] px-4 py-3.5">Estado</TableHead>
+                        <TableHead align="right" className="w-[20%] min-w-[170px] text-right px-4 py-3.5">Acciones</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
