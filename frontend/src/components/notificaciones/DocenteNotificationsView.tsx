@@ -200,7 +200,7 @@ export const DocenteNotificationsView: React.FC = () => {
 
     if (loading) {
         return (
-            <div className="flex flex-col gap-4 max-w-4xl">
+            <div className="w-full flex flex-col gap-4">
                 <div className="h-8 w-56 bg-border/60 rounded-xl animate-pulse" />
                 <div className="flex gap-2">
                     <div className="h-9 w-24 bg-border/60 rounded-xl animate-pulse" />
@@ -223,7 +223,7 @@ export const DocenteNotificationsView: React.FC = () => {
     }
 
     return (
-        <div className="flex flex-col gap-6 max-w-4xl">
+        <div className="w-full flex flex-col gap-6">
             {/* Cabecera y Acción Rápida */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex flex-col">

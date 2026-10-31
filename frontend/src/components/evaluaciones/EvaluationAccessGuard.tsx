@@ -15,7 +15,6 @@ import {
     LockIcon,
     ShieldAlertIcon,
     InfoIcon,
-    CircleCheckIcon,
     EyeIcon,
     EyeOffIcon,
 } from '@components/icons/react/Icons';
@@ -310,21 +309,6 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
     // 5. Estado: Acceso concedido y evaluación VISIBLE
     return (
         <div className="flex flex-col gap-6 sm:gap-8 w-full">
-            {/* Aviso de acceso restringido pero autorizado */}
-            {!isPublic && user && hasAccess && (
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-success-bg border border-success-border text-xs text-success flex items-center justify-between gap-3 shadow-xs">
-                    <div className="flex items-center gap-2.5">
-                        <CircleCheckIcon size={18} className="text-success shrink-0" />
-                        <span>
-                            Acceso verificado para <strong>{user.correo}</strong> en lista de estudiantes autorizados.
-                        </span>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-md bg-success/15 text-success font-bold text-badge uppercase shrink-0">
-                        Autorizado
-                    </span>
-                </div>
-            )}
-
             {/* Soft Prompt de Permiso de Notificaciones Push Web */}
             <NotificationPermissionPrompt />
 

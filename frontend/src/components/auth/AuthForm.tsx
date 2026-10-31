@@ -250,98 +250,100 @@ export const AuthForm = () => {
                     </div>
                 </div>
             ) : (
-                <form className="flex flex-col gap-4" onSubmit={handleSignIn}>
-                    {unconfirmedEmail && (
-                        <div className="bg-warning-bg border border-warning-border text-heading rounded-lg p-3.5 flex flex-col gap-2 text-xs">
-                            <div className="flex items-start gap-2">
-                                <AlertCircleIcon size={18} className="shrink-0 text-warning mt-0.5" />
-                                <div>
-                                    <strong className="font-semibold block text-heading">Cuenta no confirmada</strong>
-                                    <p className="text-warning">
-                                        Debes confirmar tu correo electrónico antes de ingresar. Hemos enviado un correo a <strong className="font-medium break-all">{unconfirmedEmail}</strong>.
-                                    </p>
+                <form className="flex flex-col justify-between h-full w-full" onSubmit={handleSignIn}>
+                    <div className="flex flex-col gap-4">
+                        {unconfirmedEmail && (
+                            <div className="bg-warning-bg border border-warning-border text-heading rounded-lg p-3.5 flex flex-col gap-2 text-xs">
+                                <div className="flex items-start gap-2">
+                                    <AlertCircleIcon size={18} className="shrink-0 text-warning mt-0.5" />
+                                    <div>
+                                        <strong className="font-semibold block text-heading">Cuenta no confirmada</strong>
+                                        <p className="text-warning">
+                                            Debes confirmar tu correo electrónico antes de ingresar. Hemos enviado un correo a <strong className="font-medium break-all">{unconfirmedEmail}</strong>.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex justify-end pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleResendConfirmation(unconfirmedEmail)}
+                                        disabled={resendLoading}
+                                        className="btn btn-secondary btn-sm text-xs inline-flex items-center gap-1.5"
+                                    >
+                                        {resendLoading && <RotateCwIcon size={14} className="animate-spin" />}
+                                        {resendLoading ? 'Reenviando...' : 'Reenviar enlace de confirmación'}
+                                    </button>
                                 </div>
                             </div>
-                            <div className="flex justify-end pt-1">
-                                <button
-                                    type="button"
-                                    onClick={() => handleResendConfirmation(unconfirmedEmail)}
-                                    disabled={resendLoading}
-                                    className="btn btn-secondary btn-sm text-xs inline-flex items-center gap-1.5"
-                                >
-                                    {resendLoading && <RotateCwIcon size={14} className="animate-spin" />}
-                                    {resendLoading ? 'Reenviando...' : 'Reenviar enlace de confirmación'}
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                    <div className="flex flex-col gap-1">
-                        <label htmlFor="email" className="text-sm font-semibold text-heading">
-                            Correo Electrónico:
-                        </label>
-                        <input
-                            type="email"
-                            id="email"
-                            name="email"
-                            autoComplete="username"
-                            className="bg-surface border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-                            placeholder="usuario@utalca.cl o @alumnos.utalca.cl"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            disabled={loading}
-                            required
-                        />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                        <div className="flex justify-between items-center">
-                            <label htmlFor="password" className="text-sm font-semibold text-heading">Contraseña:</label>
-                            <button
-                                type="button"
-                                className="text-xs font-medium text-primary hover:underline cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
-                                onClick={handleOpenForgotPassword}
-                            >
-                                ¿Olvidaste tu contraseña?
-                            </button>
-                        </div>
-                        <div className="relative w-full">
+                        )}
+                        <div className="flex flex-col gap-1">
+                            <label htmlFor="email" className="text-sm font-semibold text-heading">
+                                Correo Electrónico:
+                            </label>
                             <input
-                                type={showPassword ? 'text' : 'password'}
-                                id="password"
-                                name="password"
-                                autoComplete="current-password"
-                                className={`w-full bg-surface border border-border rounded-lg pl-4 pr-11 py-2 focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
-                                style={!showPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
-                                placeholder="••••••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                type="email"
+                                id="email"
+                                name="email"
+                                autoComplete="username"
+                                className="bg-surface border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="usuario@utalca.cl o @alumnos.utalca.cl"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                                 disabled={loading}
                                 required
                             />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-neutral hover:text-heading transition-colors focus:outline-none rounded cursor-pointer"
-                                title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                                aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                                tabIndex={-1}
-                            >
-                                {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
-                            </button>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            <div className="flex justify-between items-center">
+                                <label htmlFor="password" className="text-sm font-semibold text-heading">Contraseña:</label>
+                                <button
+                                    type="button"
+                                    className="text-xs font-medium text-primary hover:underline cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
+                                    onClick={handleOpenForgotPassword}
+                                >
+                                    ¿Olvidaste tu contraseña?
+                                </button>
+                            </div>
+                            <div className="relative w-full">
+                                <input
+                                    type={showPassword ? 'text' : 'password'}
+                                    id="password"
+                                    name="password"
+                                    autoComplete="current-password"
+                                    className={`w-full bg-surface border border-border rounded-lg pl-4 pr-11 py-2 focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
+                                    style={!showPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
+                                    placeholder="••••••••••••"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    disabled={loading}
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-neutral hover:text-heading transition-colors focus:outline-none rounded cursor-pointer"
+                                    title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                    aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                    tabIndex={-1}
+                                >
+                                    {showPassword ? <EyeOffIcon size={18} /> : <EyeIcon size={18} />}
+                                </button>
+                            </div>
                         </div>
                     </div>
-                    <div className="flex justify-between gap-2">
+                    <div className="flex justify-between gap-2 mt-6 lg:mt-auto">
                         <button
                             type="button"
                             onClick={handleSignUp}
                             disabled={loading}
-                            className="btn btn-secondary w-full"
+                            className="btn btn-secondary w-full h-11 text-sm font-semibold"
                         >
                             {loading ? 'Cargando...' : 'Crear Cuenta'}
                         </button>
                         <button
                             type="submit"
                             disabled={loading}
-                            className="btn btn-primary w-full"
+                            className="btn btn-primary w-full h-11 text-sm font-semibold"
                         >
                             {loading ? 'Cargando...' : 'Iniciar Sesión'}
                         </button>

@@ -141,27 +141,25 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                                     type="button"
                                     disabled={loading}
                                     onClick={() => setEstado('OCULTO')}
-                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
-                                        estado === 'OCULTO'
-                                            ? 'bg-surface text-heading shadow-2xs border border-border font-bold'
-                                            : 'text-neutral hover:text-heading border border-transparent'
-                                    }`}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${estado === 'OCULTO'
+                                        ? 'bg-surface text-heading shadow-2xs border border-border font-bold'
+                                        : 'text-neutral hover:text-heading border border-transparent'
+                                        }`}
                                 >
                                     <EyeOffIcon size={14} />
-                                    <span>Oculto (Privado)</span>
+                                    <span>Oculto</span>
                                 </button>
                                 <button
                                     type="button"
                                     disabled={loading}
                                     onClick={() => setEstado('VISIBLE')}
-                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
-                                        estado === 'VISIBLE'
-                                            ? 'bg-success-bg text-success shadow-2xs border border-success-border font-bold'
-                                            : 'text-neutral hover:text-heading border border-transparent'
-                                    }`}
+                                    className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${estado === 'VISIBLE'
+                                        ? 'bg-success-bg text-success shadow-2xs border border-success-border font-bold'
+                                        : 'text-neutral hover:text-heading border border-transparent'
+                                        }`}
                                 >
                                     <EyeIcon size={14} />
-                                    <span>Visible (Publicado)</span>
+                                    <span>Visible</span>
                                 </button>
                             </div>
                         </div>
