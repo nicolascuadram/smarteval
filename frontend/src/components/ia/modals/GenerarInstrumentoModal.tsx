@@ -40,9 +40,9 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
     preselectedDocJson,
     onSuccess,
 }) => {
-    // Documentos evaluables que pueden servir como base para formular rúbricas o pautas (excluyendo otros instrumentos y videos)
+    // Documentos evaluables que pueden servir como base para formular rúbricas o pautas (exclusivamente archivos tipo 'DOCUMENTO')
     const docFiles = files.filter(
-        (f) => f.tipo_documento !== 'INSTRUMENTO' && !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
+        (f) => f.tipo_documento === 'DOCUMENTO' && !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
     );
 
     const [tipoInstrumento, setTipoInstrumento] = useState<TipoInstrumentoGenerativo>('RUBRICA');
@@ -217,17 +217,23 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                     )}
                 </div>
 
-                {/* Paso 3: Instrucciones o Enfoques Específicos */}
+                {/* Paso 3: Instrucciones o Énfasis de Corrección */}
                 <div>
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1.5">
                         <label className="text-xs font-bold uppercase tracking-wider text-heading">
-                            3. Instrucciones o Énfasis de Corrección (Opcional)
+                            3. Énfasis Pedagógico y Criterios de Corrección (Opcional)
                         </label>
+                        <span className="text-micro text-neutral/80">
+                            Ponderaciones, criterios clave y descriptores
+                        </span>
                     </div>
+                    <p className="text-micro text-neutral/70 mb-2">
+                        Define directrices cualitativas para los descriptores de desempeño, énfasis pedagógico en criterios clave o requisitos formativos que el instrumento deba priorizar al evaluar el documento base.
+                    </p>
                     <textarea
                         value={prompt}
                         onChange={(e) => setPrompt(e.target.value)}
-                        placeholder="Ej: Dar mayor ponderación al análisis crítico y modularidad de código; incluir descriptores detallados para niveles intermedios..."
+                        placeholder="Ej: Ponderar con mayor peso el análisis crítico, la justificación técnica de soluciones y el rigor conceptual; definir descriptores claros para niveles en desarrollo y competente..."
                         rows={3}
                         className="w-full bg-surface rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
                     />
