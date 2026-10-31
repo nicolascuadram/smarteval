@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    GraduationCapIcon,
     PanelLeftCloseIcon,
     CircleUserRoundIcon,
     BellIcon,
 } from '@components/icons/react/Icons';
+import { Logo } from './Logo';
 import { useAuth } from '@core/hooks/useAuth';
 import { feedback } from '@core/utils/feedback';
 import type { Usuario } from '@core/types/database.types';
@@ -166,7 +166,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     className={`transition-all duration-200 ${isHeaderHovered ? 'opacity-0 scale-75 pointer-events-none' : 'opacity-100 scale-100'
                                         }`}
                                 >
-                                    <GraduationCapIcon size={28} className="text-primary shrink-0" />
+                                    <Logo size="md" mode="icon" variant="badge" />
                                 </div>
                                 <div
                                     className={`absolute inset-0 flex items-center justify-center transition-all duration-200 ${isHeaderHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
@@ -178,10 +178,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                     ) : (
                         <div className="flex items-center justify-between px-6 py-6 border-b border-border/50 min-h-20 h-20">
-                            <a href={brandHref} className="flex items-center gap-2.5 no-underline text-heading rounded-lg focus-visible:outline-2 focus-visible:outline-primary">
-                                <GraduationCapIcon size={28} className="text-primary shrink-0" />
-                                <span className="text-xl font-bold tracking-tight text-heading">SmartEval</span>
-                            </a>
+                            <Logo
+                                size="md"
+                                href={brandHref}
+                                subtitle={roleBadgeText === 'ADMINISTRADOR' ? 'Administración' : 'Docente'}
+                            />
                             <button
                                 type="button"
                                 onClick={() => setSidebarCollapsed(true)}
