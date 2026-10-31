@@ -1,5 +1,5 @@
 ---
-import GraduationCapIcon from "@assets/icons/GraduationCapIcon.astro";
+import Logo from "@components/ui/Logo.astro";
 import { AuthForm } from "./AuthForm.tsx";
 import InstitutionalLoginButton from "./InstitutionalLoginButton.tsx";
 ---
@@ -9,11 +9,11 @@ import InstitutionalLoginButton from "./InstitutionalLoginButton.tsx";
         class="flex flex-col lg:flex-row justify-center items-start w-full h-full lg:bg-surface lg:rounded-lg lg:border lg:border-border p-8 lg:p-12 gap-6 lg:gap-24"
     >
         <!-- Lado izquierdo -->
-        <div class="flex flex-col gap-4 lg:gap-1 w-full h-full">
-            <!-- Icono -->
-            <div class="flex flex-col items-center lg:items-start">
-                <GraduationCapIcon size={48} class="text-primary" />
-                <h1 class="text-3xl font-bold text-heading">
+        <div class="flex flex-col gap-6 lg:gap-8 w-full h-full">
+            <!-- Logo y Titular Institucional -->
+            <div class="flex flex-col items-center lg:items-start gap-4">
+                <Logo size="lg" subtitle="Universidad de Talca" href="/" />
+                <h1 class="text-3xl font-bold text-heading text-center lg:text-left">
                     Accede a tu cuenta.
                 </h1>
             </div>

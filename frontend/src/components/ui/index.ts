@@ -5,3 +5,4 @@ export * from './SearchInput';
 export * from './Sidebar';
 export * from './FeedbackContainer';
 export * from './PwaInstallBanner';
+export * from './Logo';

@@ -3,12 +3,12 @@ import { useAuth } from '@core/hooks/useAuth';
 import { NotificationService } from '@services/NotificationService';
 import { NotificationRealtimeClient } from '@services/NotificationRealtimeClient';
 import {
-    GraduationCapIcon,
     ScanQrCodeIcon,
     BellIcon,
     ArrowLeftIcon,
     LogInIcon,
 } from '@components/icons/react/Icons';
+import { Logo } from '@components/ui';
 
 interface StudentTopBarProps {
     title?: string;
@@ -109,22 +109,11 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                             <ArrowLeftIcon size={18} />
                         </a>
                     ) : (
-                        <a
+                        <Logo
+                            size="md"
                             href={isAuthenticated ? '/estudiante' : '/'}
-                            className="flex items-center gap-2.5 text-heading no-underline group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xl"
-                        >
-                            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all">
-                                <GraduationCapIcon size={22} />
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="font-bold text-base tracking-tight leading-none text-heading">
-                                    SmartEval
-                                </span>
-                                <span className="text-badge text-neutral font-medium uppercase tracking-wider">
-                                    Portal Alumno
-                                </span>
-                            </div>
-                        </a>
+                            subtitle="Portal Alumno"
+                        />
                     )}
 
                     {/* Título en subpáginas móviles */}

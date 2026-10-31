@@ -187,7 +187,7 @@ export const AdminMetricsView: React.FC = () => {
 
                                 {/* Docentes Activos */}
                                 <div className="p-3.5 bg-success-bg border border-success-border rounded-xl flex flex-col gap-1">
-                                    <span className="text-micro font-bold text-success uppercase">Docentes Activos</span>
+                                    <span className="text-micro font-bold text-success uppercase">Docentes</span>
                                     <span className="text-2xl font-extrabold text-heading tabular-nums">{metrics.kpis.totalDocentesActivos}</span>
                                     <span className="text-badge text-success">Registrados</span>
                                 </div>
@@ -201,7 +201,7 @@ export const AdminMetricsView: React.FC = () => {
 
                                 {/* Administradores */}
                                 <div className="p-3.5 bg-error-bg border border-error-border rounded-xl flex flex-col gap-1">
-                                    <span className="text-micro font-bold text-error uppercase">Administradores</span>
+                                    <span className="text-micro font-bold text-error uppercase">Administrador</span>
                                     <span className="text-2xl font-extrabold text-heading tabular-nums">{metrics.kpis.totalAdministradores}</span>
                                     <span className="text-badge text-error">Gobernanza global</span>
                                 </div>

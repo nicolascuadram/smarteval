@@ -1,0 +1,125 @@
+---
+import GraduationCapIcon from "@assets/icons/GraduationCapIcon.astro";
+
+export type LogoSize = 'sm' | 'md' | 'lg' | 'xl';
+export type LogoMode = 'full' | 'icon' | 'text';
+export type LogoVariant = 'badge' | 'solid' | 'bare';
+
+interface Props {
+    size?: LogoSize;
+    mode?: LogoMode;
+    variant?: LogoVariant;
+    subtitle?: string;
+    href?: string;
+    class?: string;
+    'aria-label'?: string;
+}
+
+const {
+    size = 'md',
+    mode = 'full',
+    variant = 'badge',
+    subtitle,
+    href,
+    class: className = '',
+    'aria-label': ariaLabel,
+} = Astro.props;
+
+const SIZE_CONFIG = {
+    sm: {
+        container: 'w-7 h-7 rounded-lg',
+        iconSize: 16,
+        text: 'text-base font-bold',
+        gap: 'gap-2',
+        subtitle: 'text-badge',
+    },
+    md: {
+        container: 'w-9 h-9 rounded-xl',
+        iconSize: 20,
+        text: 'text-lg font-bold',
+        gap: 'gap-2.5',
+        subtitle: 'text-badge',
+    },
+    lg: {
+        container: 'w-12 h-12 rounded-2xl',
+        iconSize: 26,
+        text: 'text-2xl font-bold',
+        gap: 'gap-3',
+        subtitle: 'text-micro',
+    },
+    xl: {
+        container: 'w-14 h-14 rounded-2xl',
+        iconSize: 32,
+        text: 'text-3xl font-extrabold',
+        gap: 'gap-3.5',
+        subtitle: 'text-xs',
+    },
+};
+
+const config = SIZE_CONFIG[size];
+
+const emblemClass = variant === 'bare'
+    ? 'text-primary shrink-0'
+    : variant === 'solid'
+    ? `${config.container} bg-primary text-white shadow-xs flex items-center justify-center shrink-0`
+    : `${config.container} bg-primary/10 text-primary flex items-center justify-center shrink-0 ${
+        href ? 'group-hover:bg-primary group-hover:text-white transition-all duration-200' : ''
+    }`;
+
+const baseClasses = `inline-flex items-center ${config.gap} select-none ${className}`;
+const defaultLabel = ariaLabel || (subtitle ? `SmartEval — ${subtitle}` : 'SmartEval — Inicio');
+---
+
+{href ? (
+    <a
+        href={href}
+        class={`group ${baseClasses} no-underline rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
+        aria-label={defaultLabel}
+    >
+        {mode !== 'text' && (
+            variant === 'bare' ? (
+                <GraduationCapIcon size={config.iconSize} class="text-primary shrink-0" />
+            ) : (
+                <div class={emblemClass}>
+                    <GraduationCapIcon size={config.iconSize} />
+                </div>
+            )
+        )}
+        {mode !== 'icon' && (
+            <div class="flex flex-col">
+                <span class={`${config.text} tracking-tight leading-none text-heading`}>
+                    SmartEval
+                </span>
+                {subtitle && (
+                    <span class={`${config.subtitle} text-neutral font-medium uppercase tracking-wider leading-none mt-1`}>
+                        {subtitle}
+                    </span>
+                )}
+            </div>
+        )}
+    </a>
+) : (
+    <div class={baseClasses} role="img" aria-label={defaultLabel}>
+        {mode !== 'text' && (
+            variant === 'bare' ? (
+                <GraduationCapIcon size={config.iconSize} class="text-primary shrink-0" />
+            ) : (
+                <div class={emblemClass}>
+                    <GraduationCapIcon size={config.iconSize} />
+                </div>
+            )
+        )}
+        {mode !== 'icon' && (
+            <div class="flex flex-col">
+                <span class={`${config.text} tracking-tight leading-none text-heading`}>
+                    SmartEval
+                </span>
+                {subtitle && (
+                    <span class={`${config.subtitle} text-neutral font-medium uppercase tracking-wider leading-none mt-1`}>
+                        {subtitle}
+                    </span>
+                )}
+            </div>
+        )}
+    </div>
+)}

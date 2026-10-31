@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { GraduationCapIcon, XIcon } from '@components/icons/react/Icons';
+import { XIcon } from '@components/icons/react/Icons';
+import { Logo } from './Logo';
 
 export const PwaInstallBanner: React.FC = () => {
     const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -103,9 +104,7 @@ export const PwaInstallBanner: React.FC = () => {
             >
                 <div className="bg-surface border border-border/80 rounded-2xl p-4 shadow-xl flex items-center justify-between gap-3 backdrop-blur-xs">
                     {/* Icono de la App */}
-                    <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                        <GraduationCapIcon size={24} className="text-primary" />
-                    </div>
+                    <Logo size="md" mode="icon" variant="badge" />
 
                     {/* Textos */}
                     <div className="flex-1 min-w-0 pr-1">
