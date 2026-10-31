@@ -57,12 +57,12 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
             className="cursor-pointer"
         >
             {/* Nombre con icono y badges (Tipo, Origen, QR) */}
-            <TableCell>
-                <div className="flex items-center gap-3 min-w-0">
+            <TableCell className="w-[32%] max-w-[280px] px-4 py-3.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                     {renderFileIcon(file.tipo_mime)}
-                    <div className="flex items-center gap-2 min-w-0 flex-wrap sm:flex-nowrap">
+                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap sm:flex-nowrap">
                         <span
-                            className="font-bold text-heading group-hover:text-primary transition-colors truncate max-w-xs sm:max-w-sm md:max-w-md"
+                            className="font-bold text-heading group-hover:text-primary transition-colors truncate max-w-[120px] sm:max-w-[150px] md:max-w-[180px] lg:max-w-[210px]"
                             title={file.nombre}
                         >
                             {file.nombre}
@@ -108,17 +108,17 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
             </TableCell>
 
             {/* Creador */}
-            <TableCell className="text-neutral font-medium">
+            <TableCell className="w-[18%] px-4 py-3.5 text-neutral font-medium truncate max-w-[130px]">
                 {creatorName}
             </TableCell>
 
             {/* Disponibilidad */}
-            <TableCell className="text-neutral font-medium text-xs">
+            <TableCell className="w-[18%] px-4 py-3.5 text-neutral font-medium text-xs">
                 {formatDisponibilidad(file)}
             </TableCell>
 
             {/* Estado */}
-            <TableCell onClick={(e) => e.stopPropagation()}>
+            <TableCell className="w-[12%] px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                 {estado === 'Visible' && (
                     <button
                         type="button"
@@ -155,8 +155,8 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
             </TableCell>
 
             {/* Acciones */}
-            <TableCell align="right" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-end gap-2">
+            <TableCell align="right" className="w-[20%] px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-end gap-1.5 sm:gap-2">
                     {/* Botón Rápido Alternar Visibilidad */}
                     <button
                         type="button"
