@@ -61,7 +61,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                         onClick={onConfirm}
                         className={`btn btn-sm flex items-center justify-center gap-2 ${
                             effectiveIsDanger
-                                ? 'bg-red-600 hover:bg-red-700 text-white border-red-600'
+                                ? 'btn-danger'
                                 : 'btn-primary'
                         }`}
                         disabled={isBusy}

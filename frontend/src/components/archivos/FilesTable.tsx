@@ -3,7 +3,7 @@ import { useAuth } from '@core/hooks/useAuth';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
 import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
-import { FileTextIcon } from '@components/icons/react/Icons';
+import { FileTextIcon, ChevronLeftIcon, ChevronRightIcon } from '@components/icons/react/Icons';
 import {
     Table,
     TableHeader,
@@ -147,11 +147,21 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                         Mostrando {filteredFiles.length} de {files.length} archivos
                     </span>
                     <div className="flex items-center gap-2">
-                        <button className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40" disabled>
-                            &lt;
+                        <button
+                            type="button"
+                            aria-label="Página anterior"
+                            className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40"
+                            disabled
+                        >
+                            <ChevronLeftIcon size={16} />
                         </button>
-                        <button className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40" disabled>
-                            &gt;
+                        <button
+                            type="button"
+                            aria-label="Página siguiente"
+                            className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40"
+                            disabled
+                        >
+                            <ChevronRightIcon size={16} />
                         </button>
                     </div>
                 </TableFooter>

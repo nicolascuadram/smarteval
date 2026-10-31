@@ -19,11 +19,11 @@ const variant = customVariant ?? getNavbarVariant(pathname);
 		<>
 			{/* Variante Mínima: Solo Logo */}
 			{variant === "minimal" && (
-				<nav class="block lg:sticky top-0 z-50 bg-white border-b border-border min-h-16">
+				<nav class="block lg:sticky top-0 z-50 bg-surface border-b border-border min-h-16">
 					<div class="flex items-center justify-start w-full h-full px-4 lg:px-12 py-3">
 						<a
 							href="/"
-							class="flex items-center gap-2 no-underline text-heading"
+							class="flex items-center gap-2 no-underline text-heading rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
 							aria-label="SmartEval — Ir al inicio"
 						>
 							<GraduationCapIcon size={32} class="text-primary" />
@@ -37,11 +37,11 @@ const variant = customVariant ?? getNavbarVariant(pathname);
 
 			{/* Variante Estudiante */}
 			{variant === "student" && (
-				<nav class="block lg:sticky top-0 z-50 bg-white border-b border-border min-h-16">
+				<nav class="block lg:sticky top-0 z-50 bg-surface border-b border-border min-h-16">
 					<div class="flex items-center justify-between w-full h-full px-4 lg:px-12 py-3">
 						<a
 							href="/estudiante"
-							class="flex items-center gap-2 no-underline text-heading"
+							class="flex items-center gap-2 no-underline text-heading rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
 							aria-label="SmartEval — Portal Estudiante"
 						>
 							<GraduationCapIcon size={32} class="text-primary" />
@@ -65,7 +65,7 @@ const variant = customVariant ?? getNavbarVariant(pathname);
 							</a>
 							<button
 								id="student-logout-btn"
-								class="p-2 text-neutral hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+								class="p-2 text-neutral hover:text-error hover:bg-error-bg focus-visible:outline-2 focus-visible:outline-error rounded-xl transition-colors cursor-pointer"
 								title="Cerrar Sesión"
 								type="button"
 							>
@@ -78,11 +78,11 @@ const variant = customVariant ?? getNavbarVariant(pathname);
 
 			{/* Variante Principal: Botones de acceso y Logo centrado en Móvil */}
 			{variant === "main" && (
-				<nav class="block lg:sticky top-0 z-50 lg:bg-white lg:border-b lg:border-border min-h-16">
+				<nav class="block lg:sticky top-0 z-50 lg:bg-surface lg:border-b lg:border-border min-h-16">
 					<div class="flex items-center justify-center lg:justify-between w-full h-full py-8 lg:px-12 lg:py-3">
 						<a
 							href="/"
-							class="flex items-center gap-1 lg:gap-2 no-underline text-heading"
+							class="flex items-center gap-1 lg:gap-2 no-underline text-heading rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
 							aria-label="SmartEval — Ir al inicio"
 						>
 							<GraduationCapIcon size={32} class="text-primary" />
@@ -137,4 +137,3 @@ const variant = customVariant ?? getNavbarVariant(pathname);
 		}
 	});
 </script>
-

@@ -30,7 +30,7 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
             tipo: 'PRUEBA',
             titulo: 'Plantilla de Prueba / Control',
             icono: FileTextIcon,
-            iconoBg: 'bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white',
+            iconoBg: 'bg-secondary/60 text-primary group-hover:bg-primary group-hover:text-white',
             descripcion:
                 'Certamen formal con membrete institucional de la Universidad de Talca, recuadro de datos de estudiante, preguntas de desarrollo pautado, alternativas y sub-incisos con puntajes asignados.',
             tags: ['Membrete UTalca', 'Puntajes Pautados', 'Alternativas', 'QR de Validación'],
@@ -40,7 +40,7 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
             tipo: 'RUBRICA',
             titulo: 'Plantilla de Rúbrica Analítica',
             icono: TableIcon,
-            iconoBg: 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white',
+            iconoBg: 'bg-secondary/60 text-primary group-hover:bg-primary group-hover:text-white',
             descripcion:
                 'Matriz estructurada de evaluación con la escala canónica chilena de 5 niveles (1.0 a 7.0), descriptores cualitativos observables por celda y ponderación porcentual acumulada al 100%.',
             tags: ['Escala 1.0 - 7.0', '5 Niveles Canónicos', 'Ponderación 100%', 'Retroalimentación'],
@@ -50,7 +50,7 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
             tipo: 'PAUTA_COTEJO',
             titulo: 'Plantilla de Pauta / Lista de Cotejo',
             icono: CheckSquareIcon,
-            iconoBg: 'bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white',
+            iconoBg: 'bg-tertiary text-heading group-hover:bg-primary group-hover:text-white',
             descripcion:
                 'Lista de verificación binaria con indicadores observables concretos, puntajes máximos por ítem, campo de observaciones técnicas y recuadro de firma para evaluadores.',
             tags: ['Indicadores Observables', 'Puntajes Máximos', 'Observaciones', 'Firma Evaluador'],
@@ -81,7 +81,7 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
                         <div
                             key={item.id}
                             onClick={() => handleSelectPlantilla(item.tipo)}
-                            className="group relative flex flex-col justify-between bg-white rounded-2xl border-2 border-border/80 hover:border-primary/60 hover:shadow-lg transition-all duration-200 p-6 cursor-pointer"
+                            className="group relative flex flex-col justify-between bg-surface rounded-2xl border-2 border-border/80 hover:border-primary/60 hover:shadow-lg transition-all duration-200 p-6 cursor-pointer"
                         >
                             <div className="space-y-4">
                                 {/* Icono */}
@@ -106,7 +106,7 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
                                     {item.tags.map((tag) => (
                                         <span
                                             key={tag}
-                                            className="text-[11px] font-medium bg-tertiary text-neutral/80 px-2 py-0.5 rounded-md"
+                                            className="text-micro font-medium bg-tertiary text-neutral/80 px-2 py-0.5 rounded-md"
                                         >
                                             {tag}
                                         </span>

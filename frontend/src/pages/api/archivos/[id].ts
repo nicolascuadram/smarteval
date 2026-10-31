@@ -3,6 +3,67 @@ import { supabase, getAdminClient } from '../../../utils/supabase';
 
 const BUCKET_NAME = 'material-evaluaciones';
 
+interface StatusHtmlOptions {
+    pageTitle: string;
+    badgeText?: string;
+    badgeVariant?: 'error' | 'neutral' | 'warning';
+    heading: string;
+    description: string;
+    dateText?: string;
+    actionText: string;
+    actionHref: string;
+}
+
+function renderStatusHtml({
+    pageTitle,
+    badgeText,
+    badgeVariant = 'neutral',
+    heading,
+    description,
+    dateText,
+    actionText,
+    actionHref,
+}: StatusHtmlOptions): string {
+    const cardBorder = badgeVariant === 'error' ? '#FECACA' : '#E5E7EB';
+    const badgeStyles =
+        badgeVariant === 'error'
+            ? 'background: #FEF2F2; color: #BA1A1A; border: 1px solid #FECACA;'
+            : badgeVariant === 'warning'
+              ? 'background: #FFFBEB; color: #BC4800; border: 1px solid #FDE68A;'
+              : 'background: #F0F3FF; color: #434655; border: 1px solid #E5E7EB;';
+
+    return `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${pageTitle} — SmartEval</title>
+    <style>
+        body { font-family: 'Public Sans', 'Inter', system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 1rem; background: #F9F9FF; color: #434655; box-sizing: border-box; }
+        .card { background: #FFFFFF; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid ${cardBorder}; text-align: center; max-width: 30rem; width: 100%; box-sizing: border-box; }
+        .badge { display: inline-block; ${badgeStyles} font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; }
+        h1 { font-size: 1.5rem; margin-top: 0; margin-bottom: 0.5rem; color: #111C2D; }
+        p { font-size: 0.875rem; color: #434655; margin-bottom: 1.5rem; line-height: 1.5; }
+        .date-box { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; background: #F0F3FF; color: #111C2D; border: 1px solid #E5E7EB; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 600; margin-bottom: 1.5rem; }
+        a { display: inline-block; background: #004AC6; color: #FFFFFF; text-decoration: none; padding: 0.625rem 1.25rem; border-radius: 0.75rem; font-weight: 600; font-size: 0.875rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        ${badgeText ? `<span class="badge">${badgeText}</span>` : ''}
+        <h1>${heading}</h1>
+        <p>${description}</p>
+        ${
+            dateText
+                ? `<div class="date-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3M16 2v3"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/></svg><span>${dateText}</span></div><br>`
+                : ''
+        }
+        <a href="${actionHref}">${actionText}</a>
+    </div>
+</body>
+</html>`;
+}
+
 /**
  * Extrae el token de autenticación desde la cabecera Authorization (Bearer),
  * el parámetro de consulta ?token=, o la cookie de sesión (sb-access-token).
@@ -75,27 +136,13 @@ export const GET: APIRoute = async ({ params, request }) => {
 
     if (dbError || !archivo) {
         return new Response(
-            `<!DOCTYPE html>
-            <html lang="es">
-            <head>
-                <meta charset="UTF-8">
-                <title>Archivo no encontrado — SmartEval</title>
-                <style>
-                    body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
-                    .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #E2E8F0; text-align: center; max-width: 28rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
-                    h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #0F172A; }
-                    p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.5rem; }
-                    a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
-                </style>
-            </head>
-            <body>
-                <div class="card">
-                    <h1>Archivo no encontrado</h1>
-                    <p>El documento solicitado no existe o ha sido eliminado.</p>
-                    <a href="/">Volver al inicio</a>
-                </div>
-            </body>
-            </html>`,
+            renderStatusHtml({
+                pageTitle: 'Archivo no encontrado',
+                heading: 'Archivo no encontrado',
+                description: 'El documento solicitado no existe o ha sido eliminado.',
+                actionText: 'Volver al inicio',
+                actionHref: '/',
+            }),
             {
                 status: 404,
                 headers: { 'Content-Type': 'text/html; charset=utf-8' },
@@ -172,29 +219,16 @@ export const GET: APIRoute = async ({ params, request }) => {
 
             if (!isAuthorized) {
                 return new Response(
-                    `<!DOCTYPE html>
-                    <html lang="es">
-                    <head>
-                        <meta charset="UTF-8">
-                        <title>Acceso Restringido — SmartEval</title>
-                        <style>
-                            body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
-                            .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #FECACA; text-align: center; max-width: 30rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
-                            .badge { display: inline-block; background: #FEE2E2; color: #991B1B; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #FECACA; }
-                            h1 { font-size: 1.35rem; margin-bottom: 0.5rem; color: #0F172A; }
-                            p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.5rem; line-height: 1.5; }
-                            a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="card">
-                            <span class="badge">ACCESO RESTRINGIDO</span>
-                            <h1>Documento protegido</h1>
-                            <p>Este material pertenece a una asignatura con lista de estudiantes autorizados. Inicia sesión con tu cuenta institucional para acceder.</p>
-                            <a href="/e/${archivo.ref_evaluacion}">Ir a la evaluación</a>
-                        </div>
-                    </body>
-                    </html>`,
+                    renderStatusHtml({
+                        pageTitle: 'Acceso Restringido',
+                        badgeText: 'ACCESO RESTRINGIDO',
+                        badgeVariant: 'error',
+                        heading: 'Documento protegido',
+                        description:
+                            'Este material pertenece a una asignatura con lista de estudiantes autorizados. Inicia sesión con tu cuenta institucional para acceder.',
+                        actionText: 'Ir a la evaluación',
+                        actionHref: `/e/${archivo.ref_evaluacion}`,
+                    }),
                     {
                         status: 403,
                         headers: { 'Content-Type': 'text/html; charset=utf-8' },
@@ -251,29 +285,16 @@ export const GET: APIRoute = async ({ params, request }) => {
 
         if (!isGestorOrAdmin) {
             return new Response(
-                `<!DOCTYPE html>
-                <html lang="es">
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Evaluación no disponible — SmartEval</title>
-                    <style>
-                        body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
-                        .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #E2E8F0; text-align: center; max-width: 30rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
-                        .badge { display: inline-block; background: #F1F5F9; color: #475569; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #E2E8F0; }
-                        h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #0F172A; }
-                        p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.5rem; line-height: 1.5; }
-                        a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
-                    </style>
-                </head>
-                <body>
-                    <div class="card">
-                        <span class="badge">EVALUACIÓN OCULTA</span>
-                        <h1>Evaluación no disponible</h1>
-                        <p>Esta evaluación se encuentra actualmente en preparación o privada. El equipo docente la habilitará próximamente.</p>
-                        <a href="/">Volver al inicio</a>
-                    </div>
-                </body>
-                </html>`,
+                renderStatusHtml({
+                    pageTitle: 'Evaluación no disponible',
+                    badgeText: 'EVALUACIÓN OCULTA',
+                    badgeVariant: 'neutral',
+                    heading: 'Evaluación no disponible',
+                    description:
+                        'Esta evaluación se encuentra actualmente en preparación o privada. El equipo docente la habilitará próximamente.',
+                    actionText: 'Volver al inicio',
+                    actionHref: '/',
+                }),
                 {
                     status: 403,
                     headers: {
@@ -292,29 +313,16 @@ export const GET: APIRoute = async ({ params, request }) => {
 
     if (estadoVisibilidad === 'OCULTO') {
         return new Response(
-            `<!DOCTYPE html>
-            <html lang="es">
-            <head>
-                <meta charset="UTF-8">
-                <title>Documento no disponible — SmartEval</title>
-                <style>
-                    body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
-                    .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #E2E8F0; text-align: center; max-width: 30rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
-                    .badge { display: inline-block; background: #F1F5F9; color: #475569; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #E2E8F0; }
-                    h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #0F172A; }
-                    p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.5rem; line-height: 1.5; }
-                    a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
-                </style>
-            </head>
-            <body>
-                <div class="card">
-                    <span class="badge">DOCUMENTO OCULTO</span>
-                    <h1>Documento no disponible</h1>
-                    <p>Este documento se encuentra actualmente oculto por el equipo docente de la evaluación.</p>
-                    <a href="/e/${archivo.ref_evaluacion}">Volver a la evaluación</a>
-                </div>
-            </body>
-            </html>`,
+            renderStatusHtml({
+                pageTitle: 'Documento no disponible',
+                badgeText: 'DOCUMENTO OCULTO',
+                badgeVariant: 'neutral',
+                heading: 'Documento no disponible',
+                description:
+                    'Este documento se encuentra actualmente oculto por el equipo docente de la evaluación.',
+                actionText: 'Volver a la evaluación',
+                actionHref: `/e/${archivo.ref_evaluacion}`,
+            }),
             {
                 status: 403,
                 headers: {
@@ -338,31 +346,17 @@ export const GET: APIRoute = async ({ params, request }) => {
             });
 
             return new Response(
-                `<!DOCTYPE html>
-                <html lang="es">
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Documento no disponible — SmartEval</title>
-                    <style>
-                        body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
-                        .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #E2E8F0; text-align: center; max-width: 30rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
-                        .badge { display: inline-block; background: #FEF3C7; color: #92400E; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #FDE68A; }
-                        h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #0F172A; }
-                        p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.25rem; line-height: 1.5; }
-                        .date-box { background: #F1F5F9; padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 1.5rem; }
-                        a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
-                    </style>
-                </head>
-                <body>
-                    <div class="card">
-                        <span class="badge">DOCUMENTO PROGRAMADO</span>
-                        <h1>Documento no disponible</h1>
-                        <p>El docente ha configurado este documento para ser liberado en la siguiente fecha:</p>
-                        <div class="date-box">📅 ${formattedDate}</div>
-                        <a href="/e/${archivo.ref_evaluacion}">Volver a la evaluación</a>
-                    </div>
-                </body>
-                </html>`,
+                renderStatusHtml({
+                    pageTitle: 'Documento no disponible',
+                    badgeText: 'DOCUMENTO PROGRAMADO',
+                    badgeVariant: 'warning',
+                    heading: 'Documento no disponible',
+                    description:
+                        'El docente ha configurado este documento para ser liberado en la siguiente fecha:',
+                    dateText: formattedDate,
+                    actionText: 'Volver a la evaluación',
+                    actionHref: `/e/${archivo.ref_evaluacion}`,
+                }),
                 {
                     status: 403,
                     headers: {

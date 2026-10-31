@@ -89,7 +89,7 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
         <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col gap-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-border/60 pb-4">
                 <div>
-                    <h3 className="text-lg font-bold text-headline flex items-center gap-2">
+                    <h3 className="text-lg font-bold text-heading flex items-center gap-2">
                         <SparklesIcon size={18} className="text-primary" />
                         Modelos Generativos para Docentes (LLMs)
                     </h3>
@@ -101,7 +101,7 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                     type="button"
                     onClick={loadCatalog}
                     disabled={loadingCatalog}
-                    className="self-start md:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-neutral/80 hover:bg-neutral-50 transition"
+                    className="self-start md:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-neutral/80 hover:bg-tertiary transition"
                 >
                     <RotateCwIcon size={13} className={loadingCatalog ? 'animate-spin' : ''} />
                     Actualizar Catálogo
@@ -184,35 +184,35 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                                     isDefault
                                         ? 'bg-primary/5'
                                         : isEnabled
-                                        ? 'bg-surface hover:bg-neutral-50/70'
-                                        : 'bg-background/40 opacity-75 hover:opacity-100 hover:bg-neutral-50/50'
+                                        ? 'bg-surface hover:bg-tertiary/60'
+                                        : 'bg-background/40 opacity-75 hover:opacity-100 hover:bg-tertiary/60'
                                 }`}
                             >
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <h4 className="text-xs font-bold text-headline truncate">{m.name}</h4>
-                                        <code className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-700">
+                                        <h4 className="text-xs font-bold text-heading truncate">{m.name}</h4>
+                                        <code className="text-badge font-mono px-1.5 py-0.5 rounded bg-tertiary text-body">
                                             {m.id}
                                         </code>
                                         {m.is_free && (
-                                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                            <span className="text-badge font-bold px-1.5 py-0.5 rounded bg-success-bg text-success border border-success-border">
                                                 GRATIS
                                             </span>
                                         )}
                                         {m.is_multimodal && (
-                                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">
+                                            <span className="text-badge font-semibold px-1.5 py-0.5 rounded bg-secondary text-primary">
                                                 Visión
                                             </span>
                                         )}
                                         {isDefault && (
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
-                                                <StarIcon size={10} className="fill-amber-500 text-amber-500" />
+                                            <span className="text-badge font-bold px-2 py-0.5 rounded-full bg-warning-bg text-warning border border-warning-border flex items-center gap-1">
+                                                <StarIcon size={10} className="fill-warning text-warning" />
                                                 RECOMENDADO / DEFECTO
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-[11px] text-neutral/70 mt-1 line-clamp-2">{m.description}</p>
-                                    <div className="flex items-center gap-3 mt-1 text-[10px] text-neutral/50">
+                                    <p className="text-micro text-neutral/70 mt-1 line-clamp-2">{m.description}</p>
+                                    <div className="flex items-center gap-3 mt-1 text-badge text-neutral/50">
                                         <span>Contexto: {(m.context_length / 1000).toFixed(0)}k tokens</span>
                                     </div>
                                 </div>
@@ -225,12 +225,12 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                                             onClick={() => onDefaultModelChange(m.id)}
                                             className={`p-2 rounded-lg transition text-xs flex items-center gap-1 font-semibold ${
                                                 isDefault
-                                                    ? 'text-amber-700 bg-amber-50 border border-amber-200 cursor-default'
-                                                    : 'text-neutral/50 hover:text-amber-600 hover:bg-amber-50'
+                                                    ? 'text-warning bg-warning-bg border border-warning-border cursor-default'
+                                                    : 'text-neutral/50 hover:text-warning hover:bg-warning-bg'
                                             }`}
                                             title={isDefault ? 'Modelo predeterminado actual' : 'Establecer como modelo por defecto'}
                                         >
-                                            <StarIcon size={15} className={isDefault ? 'fill-amber-500 text-amber-500' : ''} />
+                                            <StarIcon size={15} className={isDefault ? 'fill-warning text-warning' : ''} />
                                             <span className="hidden md:inline">{isDefault ? 'Defecto' : 'Hacer Defecto'}</span>
                                         </button>
                                     )}
@@ -241,8 +241,8 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                                         onClick={() => handleToggleModel(m)}
                                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                                             isEnabled
-                                                ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
-                                                : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
+                                                ? 'bg-success text-white hover:opacity-90 shadow-sm'
+                                                : 'bg-tertiary text-neutral hover:bg-secondary/40'
                                         }`}
                                     >
                                         {isEnabled ? (

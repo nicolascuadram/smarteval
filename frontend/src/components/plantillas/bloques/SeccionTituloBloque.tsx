@@ -32,7 +32,7 @@ export const SeccionTituloBloque: React.FC<SeccionTituloBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Título de Sección"
                 badge="Separador Temático"
@@ -57,7 +57,7 @@ export const SeccionTituloBloque: React.FC<SeccionTituloBloqueProps> = ({
                             value={contenido.numero_seccion}
                             onChange={(e) => handleChange('numero_seccion', e.target.value)}
                             placeholder="1 ó Parte I"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div className="sm:col-span-2">
@@ -69,7 +69,7 @@ export const SeccionTituloBloque: React.FC<SeccionTituloBloqueProps> = ({
                             value={contenido.titulo}
                             onChange={(e) => handleChange('titulo', e.target.value)}
                             placeholder="Ej. Diseño Modular y Cohesión"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -81,7 +81,7 @@ export const SeccionTituloBloque: React.FC<SeccionTituloBloqueProps> = ({
                             value={contenido.puntaje_seccion}
                             onChange={(e) => handleChange('puntaje_seccion', e.target.value)}
                             placeholder="3.0 puntos"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>
@@ -95,7 +95,7 @@ export const SeccionTituloBloque: React.FC<SeccionTituloBloqueProps> = ({
                         value={contenido.descripcion}
                         onChange={(e) => handleChange('descripcion', e.target.value)}
                         placeholder="Ej. Responda con precisión justificando cada afirmación..."
-                        className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                 </div>
             </div>

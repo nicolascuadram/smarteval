@@ -142,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     return (
         <aside
-            className={`h-screen sticky top-0 bg-white border-r border-border flex flex-col justify-between transition-all duration-300 z-40 ${isCollapsed ? 'w-20' : 'w-64'
+            className={`h-screen sticky top-0 bg-surface border-r border-border flex flex-col justify-between transition-all duration-300 z-40 ${isCollapsed ? 'w-20' : 'w-64'
                 }`}
         >
             {/* Header del Sidebar */}
@@ -158,7 +158,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 }}
                                 onMouseEnter={() => setIsHeaderHovered(true)}
                                 onMouseLeave={() => setIsHeaderHovered(false)}
-                                className="relative rounded-xl hover:bg-tertiary text-primary transition-colors flex items-center justify-center cursor-pointer w-11 h-11"
+                                className="relative rounded-xl hover:bg-tertiary text-primary focus-visible:outline-2 focus-visible:outline-primary transition-colors flex items-center justify-center cursor-pointer w-11 h-11"
                                 title="Expandir menú"
                                 aria-label="Expandir menú"
                             >
@@ -178,14 +178,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                     ) : (
                         <div className="flex items-center justify-between px-6 py-6 border-b border-border/50 min-h-20 h-20">
-                            <a href={brandHref} className="flex items-center gap-2.5 no-underline text-heading">
+                            <a href={brandHref} className="flex items-center gap-2.5 no-underline text-heading rounded-lg focus-visible:outline-2 focus-visible:outline-primary">
                                 <GraduationCapIcon size={28} className="text-primary shrink-0" />
                                 <span className="text-xl font-bold tracking-tight text-heading">SmartEval</span>
                             </a>
                             <button
                                 type="button"
                                 onClick={() => setSidebarCollapsed(true)}
-                                className="text-neutral hover:text-heading p-1.5 rounded-lg hover:bg-tertiary transition-colors cursor-pointer"
+                                className="text-neutral hover:text-heading p-1.5 rounded-lg hover:bg-tertiary focus-visible:outline-2 focus-visible:outline-primary transition-colors cursor-pointer"
                                 title="Colapsar menú"
                                 aria-label="Colapsar menú"
                             >
@@ -205,7 +205,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <a
                                 key={item.id}
                                 href={item.href}
-                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline ${isActive
+                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline focus-visible:outline-2 focus-visible:outline-primary ${isActive
                                         ? 'bg-secondary/40 text-primary font-semibold'
                                         : 'text-neutral hover:bg-tertiary/80 hover:text-heading'
                                     } ${isCollapsed ? 'justify-center' : ''}`}
@@ -226,7 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {showNotifications && (
                     <a
                         href={notificationsHref}
-                        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline ${
+                        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline focus-visible:outline-2 focus-visible:outline-primary ${
                             activeTab === 'notificaciones'
                                 ? 'bg-secondary/40 text-primary font-semibold'
                                 : 'text-neutral hover:bg-tertiary/80 hover:text-heading'
@@ -237,7 +237,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <div className="relative flex items-center justify-center shrink-0">
                                 <BellIcon size={20} className={activeTab === 'notificaciones' ? 'text-primary' : 'text-neutral'} />
                                 {unreadCount > 0 && isCollapsed && (
-                                    <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-3.5 h-3.5 px-0.5 rounded-full bg-primary text-white text-[9px] font-bold leading-none shadow-xs">
+                                    <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-3.5 h-3.5 px-0.5 rounded-full bg-primary text-white text-badge font-bold leading-none shadow-xs">
                                         {unreadCount > 99 ? '99+' : unreadCount}
                                     </span>
                                 )}
@@ -245,7 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             {!isCollapsed && <span className="truncate">Notificaciones</span>}
                         </div>
                         {!isCollapsed && unreadCount > 0 && (
-                            <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-bold leading-none shrink-0 shadow-xs">
+                            <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-micro font-bold leading-none shrink-0 shadow-xs">
                                 {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                         )}
@@ -257,7 +257,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <button
                         type="button"
                         onClick={() => setShowUserMenu(!showUserMenu)}
-                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral hover:bg-tertiary hover:text-heading transition-colors text-left cursor-pointer ${isCollapsed ? 'justify-center' : ''
+                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral hover:bg-tertiary hover:text-heading focus-visible:outline-2 focus-visible:outline-primary transition-colors text-left cursor-pointer ${isCollapsed ? 'justify-center' : ''
                             }`}
                     >
                         <CircleUserRoundIcon size={22} className="text-neutral shrink-0" />
@@ -279,18 +279,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </button>
 
                     {showUserMenu && (
-                        <div className="absolute bottom-full left-0 mb-2 w-56 bg-white border border-border rounded-xl shadow-lg p-2 z-50 animate-in fade-in slide-in-from-bottom-2">
+                        <div className="absolute bottom-full left-0 mb-2 w-56 bg-surface border border-border rounded-xl shadow-lg p-2 z-50 animate-in fade-in slide-in-from-bottom-2">
                             <div className="px-3 py-2 border-b border-border/50">
                                 <p className="text-sm font-semibold text-heading truncate" suppressHydrationWarning>{user?.nombre_completo || defaultUserName}</p>
                                 <p className="text-xs text-placeholder truncate" suppressHydrationWarning>{user?.correo || defaultUserEmail}</p>
-                                <span className={`inline-block mt-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${roleBadgeColor}`}>
+                                <span className={`inline-block mt-1 text-badge font-bold uppercase tracking-wider px-2 py-0.5 rounded ${roleBadgeColor}`}>
                                     {roleBadgeText}
                                 </span>
                             </div>
                             <button
                                 type="button"
                                 onClick={handleSignOut}
-                                className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg mt-1 font-medium transition-colors cursor-pointer"
+                                className="w-full text-left px-3 py-2 text-sm text-error hover:bg-error-bg focus-visible:outline-2 focus-visible:outline-error rounded-lg mt-1 font-medium transition-colors cursor-pointer"
                             >
                                 Cerrar Sesión
                             </button>

@@ -69,7 +69,7 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                             name="email"
                             autoComplete="email"
                             placeholder="profesor@utalca.cl"
-                            className="w-full bg-white border border-border rounded-lg pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                             value={correo}
                             onChange={(e) => setCorreo(e.target.value)}
                             required
@@ -79,7 +79,7 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                             <MailIcon size={18} />
                         </div>
                     </div>
-                    <span className="text-[11px] text-placeholder">
+                    <span className="text-micro text-placeholder">
                         Debe pertenecer obligatoriamente al dominio @utalca.cl
                     </span>
                 </div>
@@ -94,12 +94,12 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
                         name="nombreCompleto"
                         autoComplete="name"
                         placeholder="Nombre y apellido del docente (opcional)"
-                        className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                         value={nombreCompleto}
                         onChange={(e) => setNombreCompleto(e.target.value)}
                         disabled={loading}
                     />
-                    <span className="text-[11px] text-placeholder">
+                    <span className="text-micro text-placeholder">
                         Si se omite, se autocompletará con el nombre configurado por el docente durante su registro.
                     </span>
                 </div>

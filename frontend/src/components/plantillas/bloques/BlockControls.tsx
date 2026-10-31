@@ -39,7 +39,7 @@ export const BlockControls: React.FC<BlockControlsProps> = ({
                     {title}
                 </span>
                 {badge && (
-                    <span className="text-[10px] font-semibold bg-primary/10 text-primary px-2 py-0.5 rounded-md">
+                    <span className="text-badge font-semibold bg-primary/10 text-primary px-2 py-0.5 rounded-md">
                         {badge}
                     </span>
                 )}
@@ -54,11 +54,11 @@ export const BlockControls: React.FC<BlockControlsProps> = ({
                         className={`p-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors ${
                             pageBreakBefore
                                 ? 'bg-primary text-white shadow-xs'
-                                : 'text-neutral hover:bg-white hover:text-heading'
+                                : 'text-neutral hover:bg-surface hover:text-heading'
                         }`}
                     >
                         <FileTextIcon size={14} />
-                        <span className="hidden sm:inline text-[11px]">Salto Pág</span>
+                        <span className="hidden sm:inline text-micro">Salto Pág</span>
                     </button>
                 )}
 
@@ -68,7 +68,7 @@ export const BlockControls: React.FC<BlockControlsProps> = ({
                         onClick={onMoveUp}
                         disabled={!canMoveUp}
                         title="Mover arriba"
-                        className="p-1.5 rounded-lg text-neutral hover:bg-white hover:text-heading disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                        className="p-1.5 rounded-lg text-neutral hover:bg-surface hover:text-heading disabled:opacity-30 disabled:pointer-events-none transition-colors"
                     >
                         <ChevronUpIcon size={15} />
                     </button>
@@ -80,7 +80,7 @@ export const BlockControls: React.FC<BlockControlsProps> = ({
                         onClick={onMoveDown}
                         disabled={!canMoveDown}
                         title="Mover abajo"
-                        className="p-1.5 rounded-lg text-neutral hover:bg-white hover:text-heading disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                        className="p-1.5 rounded-lg text-neutral hover:bg-surface hover:text-heading disabled:opacity-30 disabled:pointer-events-none transition-colors"
                     >
                         <ChevronDownIcon size={15} />
                     </button>
@@ -91,7 +91,7 @@ export const BlockControls: React.FC<BlockControlsProps> = ({
                         type="button"
                         onClick={onDuplicate}
                         title="Duplicar bloque"
-                        className="p-1.5 rounded-lg text-neutral hover:bg-white hover:text-primary transition-colors"
+                        className="p-1.5 rounded-lg text-neutral hover:bg-surface hover:text-primary transition-colors"
                     >
                         <CopyIcon size={14} />
                     </button>
@@ -102,7 +102,7 @@ export const BlockControls: React.FC<BlockControlsProps> = ({
                         type="button"
                         onClick={onDelete}
                         title="Eliminar bloque"
-                        className="p-1.5 rounded-lg text-neutral hover:bg-error/10 hover:text-error transition-colors"
+                        className="p-1.5 rounded-lg text-neutral hover:bg-error-bg hover:text-error transition-colors"
                     >
                         <Trash2Icon size={14} />
                     </button>

@@ -84,7 +84,7 @@ export const NotificationPermissionPrompt: React.FC = () => {
     return (
         <aside
             aria-label="Aviso para activar notificaciones"
-            className="w-full bg-linear-to-r from-primary/10 via-secondary/30 to-primary/5 border border-primary/25 rounded-2xl p-4 sm:p-5 shadow-xs transition-all duration-300 animate-in fade-in slide-in-from-top-3 relative overflow-hidden"
+            className="w-full bg-tertiary border border-primary/20 rounded-2xl p-4 sm:p-5 shadow-xs transition-all duration-300 animate-in fade-in slide-in-from-top-3 relative overflow-hidden"
         >
             <div className="flex items-start gap-3.5">
                 <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-xs mt-0.5">
@@ -136,7 +136,7 @@ export const NotificationPermissionPrompt: React.FC = () => {
                 <button
                     type="button"
                     onClick={handleDismiss}
-                    className="absolute top-3 right-3 p-1.5 rounded-lg text-neutral hover:text-heading hover:bg-black/5 transition-colors cursor-pointer"
+                    className="absolute top-3 right-3 w-9 h-9 flex items-center justify-center rounded-lg text-neutral hover:text-heading hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary transition-colors cursor-pointer"
                     aria-label="Cerrar aviso"
                     title="Cerrar aviso"
                 >

@@ -76,7 +76,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                 {/* Formulario */}
                 <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
                     {!teacherId && (
-                        <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
+                        <div className="bg-warning-bg border border-warning-border text-warning text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
                             <span>Inicia sesión con tu cuenta institucional para registrar cursos a tu nombre.</span>
                             <a href="/auth" className="font-bold underline ml-2 shrink-0">Ir a Iniciar Sesión</a>
                         </div>
@@ -91,7 +91,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                             type="text"
                             id="nombre"
                             placeholder="Ej: Introducción a la Biología"
-                            className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                             value={nombre}
                             onChange={(e) => setNombre(e.target.value)}
                             required
@@ -109,7 +109,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                                 type="text"
                                 id="codigo"
                                 placeholder="Ej: BIO-101"
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={codigo}
                                 onChange={(e) => setCodigo(e.target.value)}
                                 required
@@ -126,7 +126,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                                 type="text"
                                 id="periodo"
                                 placeholder="Ej: 2024-1"
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={periodo}
                                 onChange={(e) => setPeriodo(e.target.value)}
                                 required
@@ -143,7 +143,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                             id="descripcion"
                             rows={3}
                             placeholder="Breve descripción del programa o contenidos del curso..."
-                            className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                            className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                             value={descripcion}
                             onChange={(e) => setDescripcion(e.target.value)}
                             disabled={loading}

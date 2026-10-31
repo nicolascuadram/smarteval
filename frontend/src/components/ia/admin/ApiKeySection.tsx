@@ -40,11 +40,11 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
         <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col gap-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-border/60 pb-4">
                 <div>
-                    <h3 className="text-lg font-bold text-headline flex items-center gap-2">
+                    <h3 className="text-lg font-bold text-heading flex items-center gap-2">
                         Clave de API de OpenRouter
                         {hasKey && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+                            <span className="inline-flex items-center gap-1 text-micro font-bold px-2.5 py-0.5 rounded-full bg-success-bg text-success border border-success-border">
+                                <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
                                 Configurada
                             </span>
                         )}
@@ -56,7 +56,7 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
             </div>
 
             <div className="flex flex-col gap-3">
-                <label htmlFor="openrouter-api-key" className="text-xs font-semibold text-headline">
+                <label htmlFor="openrouter-api-key" className="text-xs font-semibold text-heading">
                     {hasKey ? 'Modificar o ingresar nueva API Key:' : 'Ingresar API Key:'}
                 </label>
                 <form onSubmit={(e) => e.preventDefault()} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -85,7 +85,7 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
                         type="button"
                         onClick={handleValidate}
                         disabled={validating || (!apiKeyInput && !hasKey)}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold transition disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-tertiary hover:bg-secondary/40 text-heading border border-border text-xs font-bold transition disabled:opacity-50"
                     >
                         {validating ? (
                             <>
@@ -97,7 +97,7 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
                     </button>
                 </form>
                 {hasKey && !apiKeyInput && (
-                    <span className="text-[11px] text-neutral/60">
+                    <span className="text-micro text-neutral/60">
                         La clave actual está activa y protegida en el servidor. Deja este campo vacío si no deseas cambiarla.
                     </span>
                 )}
@@ -108,41 +108,41 @@ export const ApiKeySection: React.FC<ApiKeySectionProps> = ({
                 <div
                     className={`p-4 rounded-xl border flex flex-col gap-2 text-xs transition ${
                         validationResult.valid
-                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                            : 'bg-rose-50/70 border-rose-200 text-rose-900'
+                            ? 'bg-success-bg border-success-border text-heading'
+                            : 'bg-error-bg border-error-border text-heading'
                     }`}
                 >
                     <div className="flex items-center gap-2 font-bold">
                         {validationResult.valid ? (
                             <>
-                                <CheckIcon size={16} className="text-emerald-600" />
+                                <CheckIcon size={16} className="text-success" />
                                 <span>Conexión exitosa con OpenRouter</span>
                             </>
                         ) : (
                             <>
-                                <AlertCircleIcon size={16} className="text-rose-600" />
+                                <AlertCircleIcon size={16} className="text-error" />
                                 <span>Error de autenticación en OpenRouter</span>
                             </>
                         )}
                     </div>
-                    <p className="text-[11px] text-neutral/80">{validationResult.message}</p>
+                    <p className="text-micro text-body">{validationResult.message}</p>
                     {validationResult.valid && (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-emerald-200/60 text-[11px]">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-success-border text-micro">
                             <div>
-                                <span className="text-neutral/60 block">Etiqueta:</span>
-                                <span className="font-semibold">{validationResult.label || 'Principal'}</span>
+                                <span className="text-neutral block">Etiqueta:</span>
+                                <span className="font-semibold text-heading">{validationResult.label || 'Principal'}</span>
                             </div>
                             <div>
-                                <span className="text-neutral/60 block">Nivel de cuenta:</span>
-                                <span className="font-semibold">{validationResult.is_free_tier ? 'Cuenta Free Tier' : 'Cuenta con Créditos'}</span>
+                                <span className="text-neutral block">Nivel de cuenta:</span>
+                                <span className="font-semibold text-heading">{validationResult.is_free_tier ? 'Cuenta Free Tier' : 'Cuenta con Créditos'}</span>
                             </div>
                             <div>
-                                <span className="text-neutral/60 block">Consumo acumulado:</span>
-                                <span className="font-semibold">${validationResult.usage?.toFixed(4) || '0.0000'} USD</span>
+                                <span className="text-neutral block">Consumo acumulado:</span>
+                                <span className="font-semibold text-heading tabular-nums">${validationResult.usage?.toFixed(4) || '0.0000'} USD</span>
                             </div>
                             <div>
-                                <span className="text-neutral/60 block">Límite asignado:</span>
-                                <span className="font-semibold">{validationResult.limit ? `$${validationResult.limit} USD` : 'Sin límite fijado'}</span>
+                                <span className="text-neutral block">Límite asignado:</span>
+                                <span className="font-semibold text-heading tabular-nums">{validationResult.limit ? `$${validationResult.limit} USD` : 'Sin límite fijado'}</span>
                             </div>
                         </div>
                     )}

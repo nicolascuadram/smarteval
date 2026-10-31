@@ -82,7 +82,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
     return (
         <nav
             aria-label="Navegación principal del estudiante"
-            className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white/95 backdrop-blur-md border-t border-border shadow-[0_-4px_25px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom,0px)]"
+            className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-surface/95 backdrop-blur-md border-t border-border shadow-[0_-4px_25px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom,0px)]"
         >
             <div className="flex items-center justify-around h-16 max-w-md mx-auto px-2 relative">
                 {isAuthenticated ? (
@@ -96,7 +96,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
                             }`}
                         >
                             <HouseIcon size={22} className={isInicio ? 'stroke-[2.5]' : 'stroke-2'} />
-                            <span className="text-[11px] mt-1 tracking-tight">Inicio</span>
+                            <span className="text-micro mt-1 tracking-tight">Inicio</span>
                             {isInicio && (
                                 <span className="absolute bottom-0 w-8 h-0.5 bg-primary rounded-full" />
                             )}
@@ -111,7 +111,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
                             }`}
                         >
                             <BookOpenIcon size={22} className={isCursos ? 'stroke-[2.5]' : 'stroke-2'} />
-                            <span className="text-[11px] mt-1 tracking-tight">Cursos</span>
+                            <span className="text-micro mt-1 tracking-tight">Cursos</span>
                             {isCursos && (
                                 <span className="absolute bottom-0 w-8 h-0.5 bg-primary rounded-full" />
                             )}
@@ -124,12 +124,12 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
                                 aria-label="Abrir cámara y escanear código QR"
                                 aria-current={isEscaner ? 'page' : undefined}
                                 className={`w-14 h-14 rounded-full bg-primary hover:bg-primary/95 text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/60 ${
-                                    isEscaner ? 'ring-4 ring-primary/40' : 'ring-4 ring-white'
+                                    isEscaner ? 'ring-4 ring-primary/40' : 'ring-4 ring-surface'
                                 }`}
                             >
                                 <ScanQrCodeIcon size={26} className="stroke-[2.2]" />
                             </a>
-                            <span className={`text-[10px] font-bold mt-1 tracking-wider uppercase ${
+                            <span className={`text-badge font-bold mt-1 tracking-wider uppercase ${
                                 isEscaner ? 'text-primary font-extrabold' : 'text-neutral'
                             }`}>
                                 QR
@@ -147,12 +147,12 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
                             <div className="relative">
                                 <BellIcon size={22} className={isAvisos ? 'stroke-[2.5]' : 'stroke-2'} />
                                 {unreadCount > 0 && (
-                                    <span className="absolute -top-1.5 -right-2 bg-error text-white text-[10px] font-bold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center ring-2 ring-white animate-pulse">
+                                    <span className="absolute -top-1.5 -right-2 bg-error text-white text-badge font-bold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center ring-2 ring-surface animate-pulse">
                                         {unreadCount > 99 ? '99+' : unreadCount}
                                     </span>
                                 )}
                             </div>
-                            <span className="text-[11px] mt-1 tracking-tight">Avisos</span>
+                            <span className="text-micro mt-1 tracking-tight">Avisos</span>
                             {isAvisos && (
                                 <span className="absolute bottom-0 w-8 h-0.5 bg-primary rounded-full" />
                             )}
@@ -167,7 +167,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
                             }`}
                         >
                             <CircleUserRoundIcon size={22} className={isPerfil ? 'stroke-[2.5]' : 'stroke-2'} />
-                            <span className="text-[11px] mt-1 tracking-tight">Perfil</span>
+                            <span className="text-micro mt-1 tracking-tight">Perfil</span>
                             {isPerfil && (
                                 <span className="absolute bottom-0 w-8 h-0.5 bg-primary rounded-full" />
                             )}
@@ -184,7 +184,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
                             }`}
                         >
                             <HouseIcon size={22} className={isPublicHome ? 'stroke-[2.5]' : 'stroke-2'} />
-                            <span className="text-[11px] mt-1 tracking-tight">Inicio</span>
+                            <span className="text-micro mt-1 tracking-tight">Inicio</span>
                             {isPublicHome && (
                                 <span className="absolute bottom-0 w-8 h-0.5 bg-primary rounded-full" />
                             )}
@@ -197,12 +197,12 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
                                 aria-label="Abrir cámara y escanear código QR"
                                 aria-current={isEscaner ? 'page' : undefined}
                                 className={`w-14 h-14 rounded-full bg-primary hover:bg-primary/95 text-white flex items-center justify-center shadow-lg shadow-primary/35 active:scale-95 transition-all transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/60 ${
-                                    isEscaner ? 'ring-4 ring-primary/40' : 'ring-4 ring-white'
+                                    isEscaner ? 'ring-4 ring-primary/40' : 'ring-4 ring-surface'
                                 }`}
                             >
                                 <ScanQrCodeIcon size={26} className="stroke-[2.2]" />
                             </a>
-                            <span className={`text-[10px] font-bold mt-1 tracking-wider uppercase ${
+                            <span className={`text-badge font-bold mt-1 tracking-wider uppercase ${
                                 isEscaner ? 'text-primary font-extrabold' : 'text-neutral'
                             }`}>
                                 QR
@@ -218,7 +218,7 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
                             }`}
                         >
                             <LogInIcon size={22} className={isAuth ? 'stroke-[2.5]' : 'stroke-2'} />
-                            <span className="text-[11px] mt-1 tracking-tight">Ingresar</span>
+                            <span className="text-micro mt-1 tracking-tight">Ingresar</span>
                             {isAuth && (
                                 <span className="absolute bottom-0 w-8 h-0.5 bg-primary rounded-full" />
                             )}

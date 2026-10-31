@@ -29,17 +29,17 @@ export const EvaluationVisibilityPromptModal: React.FC<EvaluationVisibilityPromp
         >
             <div className="p-6 flex flex-col gap-5">
                 {/* Banner informativo ámbar */}
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
-                    <div className="p-2 bg-amber-100 text-amber-700 rounded-lg shrink-0">
+                <div className="bg-warning-bg border border-warning-border rounded-xl p-4 flex items-start gap-3">
+                    <div className="p-2 bg-warning/15 text-warning rounded-lg shrink-0">
                         <EyeOffIcon size={20} />
                     </div>
-                    <div className="flex flex-col gap-1 text-xs text-amber-900 leading-relaxed">
-                        <p className="font-semibold text-amber-950 text-sm">
+                    <div className="flex flex-col gap-1 text-xs text-warning leading-relaxed">
+                        <p className="font-semibold text-heading text-sm">
                             La evaluación {evalTitle ? `"${evalTitle}" ` : ''}se encuentra actualmente en estado{' '}
                             <span className="font-bold">Oculto</span> para los estudiantes.
                         </p>
                         {fileName && (
-                            <p className="text-amber-800">
+                            <p className="text-warning/90">
                                 Archivo a publicar: <span className="font-semibold">{fileName}</span>
                             </p>
                         )}

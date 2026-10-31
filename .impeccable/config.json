@@ -1,0 +1,34 @@
+{
+  "$schema": "https://impeccable.style/schema/config.json",
+  "detector": {
+    "extensions": [],
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-10-30T23:14:35.049Z",
+        "reason": "Fallback font for local WOFF2 assets"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "helvetica",
+        "createdAt": "2026-10-30T23:16:08.532Z",
+        "reason": "React-PDF standard PostScript font"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "helvetica-bold",
+        "createdAt": "2026-10-30T23:16:09.160Z",
+        "reason": "React-PDF standard PostScript font"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "courier",
+        "createdAt": "2026-10-30T23:16:09.789Z",
+        "reason": "React-PDF standard PostScript font"
+      }
+    ]
+  }
+}

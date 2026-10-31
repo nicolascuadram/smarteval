@@ -44,7 +44,7 @@ export const InstruccionesBloque: React.FC<InstruccionesBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Instrucciones Generales"
                 badge="Directrices"
@@ -68,7 +68,7 @@ export const InstruccionesBloque: React.FC<InstruccionesBloqueProps> = ({
                                 value={item}
                                 onChange={(e) => handleItemChange(idx, e.target.value)}
                                 placeholder="Escriba una instrucción..."
-                                className="flex-1 bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                             />
                             {contenido.items.length > 1 && (
                                 <button
@@ -117,7 +117,7 @@ export const InstruccionesBloque: React.FC<InstruccionesBloqueProps> = ({
                                 onChange({ ...contenido, texto_alerta_copia: e.target.value })
                             }
                             placeholder="Cualquier copia total o parcial será sancionada..."
-                            className="w-full bg-error/5 border border-error/20 rounded-lg px-3 py-1.5 text-xs text-error font-medium focus:outline-none focus:ring-2 focus:ring-error"
+                            className="w-full bg-error-bg border border-error-border rounded-lg px-3 py-1.5 text-xs text-error font-medium focus:outline-none focus:ring-2 focus:ring-error"
                         />
                     )}
                 </div>

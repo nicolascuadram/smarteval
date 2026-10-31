@@ -232,7 +232,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
             >
             <div className="flex flex-col">
                 {/* Tabs */}
-                <div className="flex p-1 border-b border-border bg-white">
+                <div className="flex p-1 border-b border-border bg-surface">
                     <button
                         onClick={() => setTab('file')}
                         type="button"
@@ -258,7 +258,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                 </div>
 
                 {!userId && (
-                    <div className="mx-6 mt-4 bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
+                    <div className="mx-6 mt-4 bg-warning-bg border border-warning-border text-warning text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
                         <span>Inicia sesión con tu cuenta para subir archivos a la evaluación.</span>
                         <a href="/auth" className="font-bold underline ml-2 shrink-0">Iniciar Sesión</a>
                     </div>
@@ -282,11 +282,11 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                         setCustomName(f.name);
                                     }
                                 }}
-                                className="bg-white border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-white hover:file:bg-primary/90 cursor-pointer"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-white hover:file:bg-primary-hover cursor-pointer"
                                 required
                                 disabled={loading}
                             />
-                            <span className="text-[11px] text-placeholder">
+                            <span className="text-micro text-placeholder">
                                 Formatos admitidos: PDF, imágenes JPG/PNG, audio MP3 o video MP4 (Máx 50MB).
                             </span>
                         </div>
@@ -301,7 +301,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                 type="text"
                                 id="custom-name"
                                 placeholder="Ej: Prueba 1 Biología 2024-1.pdf"
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={customName}
                                 onChange={(e) => setCustomName(e.target.value)}
                                 required
@@ -326,8 +326,8 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                         />
 
                         {visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO' && (
-                            <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
-                                <AlertCircleIcon size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                            <div className="bg-warning-bg border border-warning-border text-warning text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
+                                <AlertCircleIcon size={15} className="text-warning shrink-0 mt-0.5" />
                                 <span>
                                     La evaluación está actualmente <strong>Oculta</strong>. Al guardar el archivo como visible, se solicitará hacer visible la evaluación.
                                 </span>
@@ -364,7 +364,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                 type="text"
                                 id="link-name"
                                 placeholder="Ej: Video Explicativo"
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={linkName}
                                 onChange={(e) => setLinkName(e.target.value)}
                                 required
@@ -381,7 +381,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                 type="url"
                                 id="link-url"
                                 placeholder="https://www.youtube.com/watch?v=..."
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={linkUrl}
                                 onChange={(e) => setLinkUrl(e.target.value)}
                                 required
@@ -402,7 +402,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                     onClick={() => setVisibilidad('OCULTO')}
                                     className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                                         visibilidad === 'OCULTO'
-                                            ? 'bg-white text-slate-800 shadow-2xs border border-slate-200 font-bold'
+                                            ? 'bg-surface text-heading shadow-2xs border border-border font-bold'
                                             : 'text-neutral hover:text-heading border border-transparent'
                                     }`}
                                 >
@@ -416,7 +416,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                     onClick={() => setVisibilidad('VISIBLE')}
                                     className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                                         visibilidad === 'VISIBLE'
-                                            ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200 font-bold'
+                                            ? 'bg-success-bg text-success shadow-2xs border border-success-border font-bold'
                                             : 'text-neutral hover:text-heading border border-transparent'
                                     }`}
                                 >
@@ -430,7 +430,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                     onClick={() => setVisibilidad('PROGRAMADO')}
                                     className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                                         visibilidad === 'PROGRAMADO'
-                                            ? 'bg-amber-50 text-amber-700 shadow-2xs border border-amber-200 font-bold'
+                                            ? 'bg-warning-bg text-warning shadow-2xs border border-warning-border font-bold'
                                             : 'text-neutral hover:text-heading border border-transparent'
                                     }`}
                                 >
@@ -440,20 +440,20 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                             </div>
 
                             {visibilidad === 'OCULTO' && (
-                                <span className="text-[11px] text-placeholder leading-relaxed">
+                                <span className="text-micro text-placeholder leading-relaxed">
                                     El archivo permanecerá privado y oculto para los estudiantes hasta que decidas publicarlo.
                                 </span>
                             )}
 
                             {visibilidad === 'VISIBLE' && (
-                                <span className="text-[11px] text-emerald-700 leading-relaxed font-medium">
+                                <span className="text-micro text-success leading-relaxed font-medium">
                                     El archivo estará disponible de inmediato para los estudiantes y se enviará una notificación.
                                 </span>
                             )}
 
                             {visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO' && (
-                                <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
-                                    <AlertCircleIcon size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                                <div className="bg-warning-bg border border-warning-border text-warning text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
+                                    <AlertCircleIcon size={15} className="text-warning shrink-0 mt-0.5" />
                                     <span>
                                         La evaluación está actualmente <strong>Oculta</strong>. Al guardar el enlace como visible, se solicitará hacer visible la evaluación.
                                     </span>
@@ -466,11 +466,11 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                         type="datetime-local"
                                         value={scheduledDate}
                                         onChange={(e) => setScheduledDate(e.target.value)}
-                                        className="bg-white border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                        className="bg-surface border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                                         required
                                         disabled={loading}
                                     />
-                                    <span className="text-[11px] text-placeholder leading-relaxed">
+                                    <span className="text-micro text-placeholder leading-relaxed">
                                         El archivo permanecerá oculto y se revelará automáticamente en la fecha y hora indicadas.
                                     </span>
                                 </div>

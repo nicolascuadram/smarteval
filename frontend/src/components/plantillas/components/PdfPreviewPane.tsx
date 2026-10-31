@@ -19,7 +19,7 @@ export const PdfPreviewPane: React.FC<PdfPreviewPaneProps> = ({
 }) => {
     return (
         <div
-            className={`h-full flex flex-col bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-md ${
+            className={`h-full flex flex-col bg-heading border border-heading rounded-2xl overflow-hidden shadow-md ${
                 viewMode === 'SPLIT' ? 'lg:col-span-6' : 'w-full max-w-4xl mx-auto'
             }`}
         >

@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckIcon, XIcon } from '@components/icons/react/Icons';
+import { CheckIcon } from '@components/icons/react/Icons';
 
 interface DraftRecoveryBannerProps {
     draftAge: string;
@@ -13,16 +13,16 @@ export const DraftRecoveryBanner: React.FC<DraftRecoveryBannerProps> = ({
     onDiscard,
 }) => {
     return (
-        <div className="bg-amber-50 border border-amber-200/80 rounded-2xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-in slide-in-from-top-2 duration-200 shrink-0">
+        <div className="bg-warning-bg border border-warning-border rounded-2xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs animate-in slide-in-from-top-2 duration-200 shrink-0">
             <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-xl bg-warning/15 text-warning flex items-center justify-center shrink-0">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
                 <div className="text-xs">
-                    <span className="font-bold text-amber-900">Borrador no guardado recuperado: </span>
-                    <span className="text-amber-800">Se encontraron cambios locales ({draftAge}). ¿Deseas restaurar tu trabajo previo?</span>
+                    <span className="font-bold text-heading">Borrador no guardado recuperado: </span>
+                    <span className="text-warning">Se encontraron cambios locales ({draftAge}). ¿Deseas restaurar tu trabajo previo?</span>
                 </div>
             </div>
 
@@ -38,7 +38,7 @@ export const DraftRecoveryBanner: React.FC<DraftRecoveryBannerProps> = ({
                 <button
                     type="button"
                     onClick={onDiscard}
-                    className="py-1 px-2.5 text-xs font-medium text-amber-800 hover:text-amber-950 hover:bg-amber-100/80 rounded-lg transition-colors cursor-pointer"
+                    className="py-1 px-2.5 text-xs font-medium text-warning hover:text-heading hover:bg-warning/15 rounded-lg transition-colors cursor-pointer"
                 >
                     Descartar
                 </button>

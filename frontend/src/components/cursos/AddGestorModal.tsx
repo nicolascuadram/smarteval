@@ -77,11 +77,11 @@ export const AddGestorModal: React.FC<AddGestorModalProps> = ({
                     <p className="text-sm text-neutral">
                         Ingresa el correo institucional de la persona que deseas incorporar al equipo de este curso.
                     </p>
-                    <div className="mt-2 p-3.5 bg-blue-50/70 border border-blue-200/60 rounded-xl flex items-start gap-3 text-xs text-blue-900 leading-relaxed">
-                        <ShieldCheckIcon size={18} className="text-blue-600 shrink-0 mt-0.5" />
+                    <div className="mt-2 p-3.5 bg-tertiary border border-border rounded-xl flex items-start gap-3 text-xs text-heading leading-relaxed">
+                        <ShieldCheckIcon size={18} className="text-primary shrink-0 mt-0.5" />
                         <div className="flex-1 min-w-0">
                             <strong>Permisos automáticos según su cuenta:</strong>
-                            <ul className="list-disc list-inside mt-1 space-y-0.5 text-blue-800">
+                            <ul className="list-disc list-inside mt-1 space-y-0.5 text-body">
                                 <li>Cuentas <code>@utalca.cl</code> con rol docente se añaden como <strong>Co-Docentes</strong>.</li>
                                 <li>Cuentas <code>@alumnos.utalca.cl</code> se añaden como <strong>Ayudantes</strong>.</li>
                             </ul>
@@ -105,13 +105,13 @@ export const AddGestorModal: React.FC<AddGestorModalProps> = ({
                                 if (errorMessage) setErrorMessage(null);
                             }}
                             placeholder="ej. docente@utalca.cl o alumno@alumnos.utalca.cl"
-                            className="input w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                            className="input w-full bg-surface pl-10 pr-4 py-2.5 text-sm rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                             disabled={loading}
                             autoFocus
                         />
                     </div>
                     {errorMessage && (
-                        <p className="text-xs text-red-600 font-medium mt-1">
+                        <p className="text-xs text-error font-medium mt-1">
                             {errorMessage}
                         </p>
                     )}

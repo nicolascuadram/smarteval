@@ -228,7 +228,7 @@ export const AddBlockMenu: React.FC<AddBlockMenuProps> = ({ onAddBlock }) => {
                     <span>Agregar Nuevo Bloque al Documento</span>
                 </button>
             ) : (
-                <div className="bg-white border border-border rounded-xl shadow-lg p-4 animate-in fade-in zoom-in-95 duration-150">
+                <div className="bg-surface border border-border rounded-xl shadow-lg p-4 animate-in fade-in zoom-in-95 duration-150">
                     <div className="flex items-center justify-between pb-3 mb-3 border-b border-border/70">
                         <p className="text-xs font-bold uppercase tracking-wider text-heading">
                             Selecciona el tipo de bloque a insertar:
@@ -259,7 +259,7 @@ export const AddBlockMenu: React.FC<AddBlockMenuProps> = ({ onAddBlock }) => {
                                         <p className="text-xs font-bold text-heading group-hover:text-primary transition-colors">
                                             {opc.titulo}
                                         </p>
-                                        <p className="text-[11px] text-neutral leading-tight mt-0.5">
+                                        <p className="text-micro text-neutral leading-tight mt-0.5">
                                             {opc.desc}
                                         </p>
                                     </div>

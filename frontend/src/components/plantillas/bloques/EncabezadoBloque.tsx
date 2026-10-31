@@ -32,7 +32,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Encabezado Institucional"
                 badge="Identidad Oficial"
@@ -57,7 +57,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                         />
                         <div>
                             <p className="text-xs font-bold text-heading">Logo Universidad de Talca</p>
-                            <p className="text-[11px] text-neutral">Se mostrará en la cabecera central del documento.</p>
+                            <p className="text-micro text-neutral">Se mostrará en la cabecera central del documento.</p>
                         </div>
                     </div>
                     <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -81,7 +81,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                         value={contenido.titulo_evaluacion}
                         onChange={(e) => handleChange('titulo_evaluacion', e.target.value)}
                         placeholder="Ej. CONTROL UNIDAD 1: FUNDAMENTOS DE DISEÑO"
-                        className="w-full bg-white border border-border rounded-lg px-3 py-2 text-sm text-heading font-semibold focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
+                        className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-heading font-semibold focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
                     />
                 </div>
 
@@ -95,7 +95,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             type="text"
                             value={contenido.asignatura}
                             onChange={(e) => handleChange('asignatura', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -107,7 +107,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             value={contenido.codigo_asignatura}
                             onChange={(e) => handleChange('codigo_asignatura', e.target.value)}
                             placeholder="COMP-412"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>
@@ -122,7 +122,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             type="text"
                             value={contenido.docente}
                             onChange={(e) => handleChange('docente', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -133,7 +133,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             type="text"
                             value={contenido.fecha}
                             onChange={(e) => handleChange('fecha', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>
@@ -148,7 +148,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             type="text"
                             value={contenido.facultad}
                             onChange={(e) => handleChange('facultad', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -159,7 +159,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             type="text"
                             value={contenido.carrera}
                             onChange={(e) => handleChange('carrera', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>
@@ -175,7 +175,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             value={contenido.puntaje_total}
                             onChange={(e) => handleChange('puntaje_total', e.target.value)}
                             placeholder="6.0 puntos"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -187,7 +187,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             value={contenido.exigencia}
                             onChange={(e) => handleChange('exigencia', e.target.value)}
                             placeholder="60% para Nota 4.0"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -199,7 +199,7 @@ export const EncabezadoBloque: React.FC<EncabezadoBloqueProps> = ({
                             value={contenido.tiempo_estimado}
                             onChange={(e) => handleChange('tiempo_estimado', e.target.value)}
                             placeholder="90 minutos"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>

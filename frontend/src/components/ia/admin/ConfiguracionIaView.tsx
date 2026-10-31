@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { RotateCwIcon, CheckIcon, SparklesIcon } from '@components/icons/react/Icons';
+import { RotateCwIcon, CheckIcon, SparklesIcon, XIcon } from '@components/icons/react/Icons';
 import { AdminIaService } from '@services/AdminIaService';
 import type { ConfiguracionIA, ModeloLlmInfo } from '@core/types/database.types';
 import { ApiKeySection } from './ApiKeySection';
@@ -123,7 +123,7 @@ export const ConfiguracionIaView: React.FC = () => {
             {/* Encabezado Principal */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-headline tracking-tight flex items-center gap-2.5">
+                    <h1 className="text-2xl font-black text-heading tracking-tight flex items-center gap-2.5">
                         <SparklesIcon size={26} className="text-primary" />
                         Configuración de Inteligencia Artificial
                     </h1>
@@ -135,17 +135,17 @@ export const ConfiguracionIaView: React.FC = () => {
 
             {/* Banner de Estado y Control de Cambios (Al inicio) */}
             {hasChanges ? (
-                <div className="bg-amber-50/90 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="bg-warning-bg border border-warning-border rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-200">
                     <div className="flex items-center gap-3">
                         <span className="flex h-3 w-3 relative">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-warning/70 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-warning"></span>
                         </span>
                         <div>
-                            <span className="text-xs font-bold text-amber-950 block">
+                            <span className="text-xs font-bold text-heading block">
                                 Tienes cambios sin guardar
                             </span>
-                            <span className="text-[11px] text-amber-800">
+                            <span className="text-micro text-warning">
                                 Los cambios surtirán efecto de inmediato en todas las evaluaciones y procesos de RAG al guardar.
                             </span>
                         </div>
@@ -155,7 +155,7 @@ export const ConfiguracionIaView: React.FC = () => {
                             type="button"
                             onClick={handleDiscard}
                             disabled={saving}
-                            className="px-3.5 py-1.5 rounded-xl border border-amber-300 bg-white hover:bg-amber-100/60 text-xs font-bold text-amber-900 transition disabled:opacity-50"
+                            className="px-3.5 py-1.5 rounded-xl border border-warning-border bg-surface hover:bg-warning/10 text-xs font-bold text-warning transition disabled:opacity-50"
                         >
                             Descartar
                         </button>
@@ -178,7 +178,7 @@ export const ConfiguracionIaView: React.FC = () => {
             ) : (
                 <div className="bg-surface border border-border/80 rounded-2xl px-4 py-3 shadow-xs flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-xs text-neutral/70">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-success-bg text-success border border-success-border">
                             <CheckIcon size={12} /> Guardado
                         </span>
                         <span className="hidden sm:inline">
@@ -186,7 +186,7 @@ export const ConfiguracionIaView: React.FC = () => {
                         </span>
                     </div>
                     {config?.updated_at && (
-                        <span className="text-[11px] text-neutral/50 font-mono">
+                        <span className="text-micro text-neutral/50 font-mono">
                             Última actualización: {new Date(config.updated_at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}
                         </span>
                     )}
@@ -195,21 +195,22 @@ export const ConfiguracionIaView: React.FC = () => {
 
             {/* Mensajes de Estado Global (Error o Éxito) */}
             {errorMessage && (
-                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between">
+                <div className="p-4 rounded-xl bg-error-bg border border-error-border text-error text-xs font-semibold flex items-center justify-between">
                     <span>{errorMessage}</span>
                     <button
                         type="button"
                         onClick={() => setErrorMessage(null)}
-                        className="text-rose-600 hover:text-rose-900 ml-2"
+                        aria-label="Cerrar mensaje de error"
+                        className="text-error hover:opacity-80 ml-2 p-1 rounded"
                     >
-                        ✕
+                        <XIcon size={16} />
                     </button>
                 </div>
             )}
 
             {saveSuccess && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
-                    <CheckIcon size={16} className="text-emerald-600" />
+                <div className="p-4 rounded-xl bg-success-bg border border-success-border text-success text-xs font-semibold flex items-center gap-2">
+                    <CheckIcon size={16} className="text-success" />
                     <span>¡Configuración de IA actualizada y propagada con éxito!</span>
                 </div>
             )}
@@ -249,4 +250,3 @@ export const ConfiguracionIaView: React.FC = () => {
         </div>
     );
 };
-

@@ -112,7 +112,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                     type="button"
                     disabled={togglingId === ev.id}
                     onClick={(e) => handleToggleEstado(ev, e)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-micro font-bold bg-success-bg text-success border border-success-border shadow-2xs hover:bg-success/10 transition-colors cursor-pointer disabled:opacity-50"
                     title="Visible para estudiantes. Haz clic para ocultar."
                 >
                     <EyeIcon size={13} className="shrink-0" />
@@ -126,7 +126,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                 type="button"
                 disabled={togglingId === ev.id}
                 onClick={(e) => handleToggleEstado(ev, e)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shadow-2xs hover:bg-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-micro font-bold bg-tertiary text-neutral border border-border shadow-2xs hover:bg-border/60 transition-colors cursor-pointer disabled:opacity-50"
                 title="Oculto para estudiantes. Haz clic para hacer visible."
             >
                 <EyeOffIcon size={13} className="shrink-0" />
@@ -199,9 +199,9 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                     </button>
 
                     {showFilterMenu && (
-                        <div className="absolute right-0 mt-2 w-56 bg-white border border-border rounded-xl shadow-lg p-3 z-30 animate-in fade-in duration-100 flex flex-col gap-2">
+                        <div className="absolute right-0 mt-2 w-56 bg-surface border border-border rounded-xl shadow-lg p-3 z-30 animate-in fade-in duration-100 flex flex-col gap-2">
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-placeholder px-2 mb-1">
+                                <p className="text-micro font-bold uppercase tracking-wider text-placeholder px-2 mb-1">
                                     Estado
                                 </p>
                                 <div className="flex flex-col gap-0.5">
@@ -279,7 +279,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                         <button
                                             onClick={(e) => handleCopyLink(e, ev.slug_url, ev.id)}
                                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isCopied
-                                                ? 'bg-green-100 text-green-700 font-bold'
+                                                ? 'bg-success-bg text-success font-bold'
                                                 : 'text-primary hover:bg-primary/10'
                                                 }`}
                                         >
@@ -303,8 +303,8 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                                 disabled={togglingId === ev.id}
                                                 className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
                                                     isVisible
-                                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                                        : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                                                        ? 'bg-success hover:bg-success/90 text-white'
+                                                        : 'bg-tertiary hover:bg-border/80 text-body border border-border'
                                                 }`}
                                                 title={
                                                     isVisible

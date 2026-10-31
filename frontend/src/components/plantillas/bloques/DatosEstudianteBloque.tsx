@@ -32,7 +32,7 @@ export const DatosEstudianteBloque: React.FC<DatosEstudianteBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Identificación del Estudiante"
                 badge="Recuadro Formal"
@@ -112,7 +112,7 @@ export const DatosEstudianteBloque: React.FC<DatosEstudianteBloqueProps> = ({
                             type="text"
                             value={contenido.etiqueta_seccion || 'SECCION:'}
                             onChange={(e) => handleChange('etiqueta_seccion', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -123,7 +123,7 @@ export const DatosEstudianteBloque: React.FC<DatosEstudianteBloqueProps> = ({
                             type="text"
                             value={contenido.texto_nombre_placeholder || 'NOMBRE (NO LLENAR):'}
                             onChange={(e) => handleChange('texto_nombre_placeholder', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>

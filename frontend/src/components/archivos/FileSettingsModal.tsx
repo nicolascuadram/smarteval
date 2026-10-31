@@ -155,7 +155,7 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                         <input
                             type="text"
                             id="edit-file-name"
-                            className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                             value={nombre}
                             onChange={(e) => setNombre(e.target.value)}
                             required
@@ -179,8 +179,8 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                     />
 
                     {visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO' && (
-                        <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
-                            <AlertCircleIcon size={15} className="text-amber-600 shrink-0 mt-0.5" />
+                        <div className="bg-warning-bg border border-warning-border text-warning text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
+                            <AlertCircleIcon size={15} className="text-warning shrink-0 mt-0.5" />
                             <span>
                                 La evaluación está actualmente <strong>Oculta</strong>. Al guardar el archivo como visible, se solicitará hacer visible la evaluación.
                             </span>

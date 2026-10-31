@@ -66,7 +66,7 @@ export const DocenteMetricsView: React.FC = () => {
                             value={selectedCourseId}
                             onChange={handleCourseChange}
                             disabled={loading}
-                            className="bg-white border border-border rounded-xl px-4 py-2 text-sm font-semibold text-heading appearance-none pr-9 focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs cursor-pointer min-w-[200px]"
+                            className="bg-surface border border-border rounded-xl px-4 py-2 text-sm font-semibold text-heading appearance-none pr-9 focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs cursor-pointer min-w-[200px]"
                         >
                             <option value="todos">Todos mis cursos</option>
                             {metrics?.cursosDisponibles?.map((c) => (
@@ -102,7 +102,7 @@ export const DocenteMetricsView: React.FC = () => {
                     {/* Tarjetas Clave (KPIs) */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                         {/* Cursos */}
-                        <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+                        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-neutral uppercase tracking-wider">Cursos</span>
                                 <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
@@ -110,74 +110,74 @@ export const DocenteMetricsView: React.FC = () => {
                                 </div>
                             </div>
                             <div>
-                                <span className="text-2xl sm:text-3xl font-extrabold text-heading">
+                                <span className="text-2xl sm:text-3xl font-extrabold text-heading tabular-nums">
                                     {metrics.kpis.totalCursos}
                                 </span>
-                                <p className="text-[11px] text-neutral mt-0.5">Asignaturas activas</p>
+                                <p className="text-micro text-neutral mt-0.5">Asignaturas activas</p>
                             </div>
                         </div>
 
                         {/* Evaluaciones */}
-                        <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+                        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-neutral uppercase tracking-wider">Evaluaciones</span>
-                                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <div className="w-8 h-8 rounded-lg bg-secondary/60 text-primary flex items-center justify-center">
                                     <FileSlidersIcon size={18} />
                                 </div>
                             </div>
                             <div>
-                                <span className="text-2xl sm:text-3xl font-extrabold text-heading">
+                                <span className="text-2xl sm:text-3xl font-extrabold text-heading tabular-nums">
                                     {metrics.kpis.totalEvaluaciones}
                                 </span>
-                                <p className="text-[11px] text-neutral mt-0.5">Repositorios creados</p>
+                                <p className="text-micro text-neutral mt-0.5">Repositorios creados</p>
                             </div>
                         </div>
 
                         {/* Materiales */}
-                        <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+                        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-neutral uppercase tracking-wider">Materiales</span>
-                                <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+                                <div className="w-8 h-8 rounded-lg bg-tertiary text-primary flex items-center justify-center">
                                     <FileTextIcon size={18} />
                                 </div>
                             </div>
                             <div>
-                                <span className="text-2xl sm:text-3xl font-extrabold text-heading">
+                                <span className="text-2xl sm:text-3xl font-extrabold text-heading tabular-nums">
                                     {metrics.kpis.totalMateriales}
                                 </span>
-                                <p className="text-[11px] text-neutral mt-0.5">Documentos e instrumentos</p>
+                                <p className="text-micro text-neutral mt-0.5">Documentos e instrumentos</p>
                             </div>
                         </div>
 
                         {/* Estudiantes Enrolados */}
-                        <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
+                        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-neutral uppercase tracking-wider">Estudiantes</span>
-                                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <div className="w-8 h-8 rounded-lg bg-success-bg text-success flex items-center justify-center">
                                     <UsersIcon size={18} />
                                 </div>
                             </div>
                             <div>
-                                <span className="text-2xl sm:text-3xl font-extrabold text-heading">
+                                <span className="text-2xl sm:text-3xl font-extrabold text-heading tabular-nums">
                                     {metrics.kpis.totalEstudiantesEnrolados}
                                 </span>
-                                <p className="text-[11px] text-neutral mt-0.5">Alumnos autorizados</p>
+                                <p className="text-micro text-neutral mt-0.5">Alumnos autorizados</p>
                             </div>
                         </div>
 
                         {/* Accesos Totales */}
-                        <div className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3 col-span-2 sm:col-span-1">
+                        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between gap-3 col-span-2 sm:col-span-1">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-neutral uppercase tracking-wider">Interacciones</span>
-                                <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <div className="w-8 h-8 rounded-lg bg-warning-bg text-warning flex items-center justify-center">
                                     <ScanQrCodeIcon size={18} />
                                 </div>
                             </div>
                             <div>
-                                <span className="text-2xl sm:text-3xl font-extrabold text-heading">
+                                <span className="text-2xl sm:text-3xl font-extrabold text-heading tabular-nums">
                                     {metrics.kpis.totalAccesos}
                                 </span>
-                                <p className="text-[11px] text-neutral mt-0.5">Visitas y escaneos</p>
+                                <p className="text-micro text-neutral mt-0.5">Visitas y escaneos</p>
                             </div>
                         </div>
                     </div>
@@ -185,14 +185,14 @@ export const DocenteMetricsView: React.FC = () => {
                     {/* Fila 2: Metodología de Autoría (IA vs Plantillas vs Subidos) y Balance de Visibilidad */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Adopción de Métodos de Creación de Documentos */}
-                        <div className="bg-white border border-border rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-6">
+                        <div className="bg-surface border border-border rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-6">
                             <div>
                                 <div className="flex items-center justify-between">
                                     <h2 className="text-base font-bold text-heading flex items-center gap-2">
                                         <SparklesIcon size={18} className="text-primary" />
                                         <span>Origen de Materiales Académicos</span>
                                     </h2>
-                                    <span className="text-xs font-semibold text-neutral">
+                                    <span className="text-xs font-semibold text-neutral tabular-nums">
                                         {metrics.kpis.totalMateriales} docs totales
                                     </span>
                                 </div>
@@ -211,12 +211,12 @@ export const DocenteMetricsView: React.FC = () => {
                                     />
                                     <div
                                         style={{ width: `${metrics.origenes.porcentajePlantilla}%` }}
-                                        className="bg-sky-500 transition-all duration-500"
+                                        className="bg-secondary transition-all duration-500"
                                         title={`Plantillas: ${metrics.origenes.plantilla} (${metrics.origenes.porcentajePlantilla}%)`}
                                     />
                                     <div
                                         style={{ width: `${metrics.origenes.porcentajeSubido}%` }}
-                                        className="bg-slate-400 transition-all duration-500"
+                                        className="bg-neutral/40 transition-all duration-500"
                                         title={`Subidos: ${metrics.origenes.subido} (${metrics.origenes.porcentajeSubido}%)`}
                                     />
                                 </div>
@@ -228,31 +228,31 @@ export const DocenteMetricsView: React.FC = () => {
                                             <div className="w-2.5 h-2.5 rounded-full bg-primary" />
                                             <span>Generado con IA</span>
                                         </div>
-                                        <div className="flex items-baseline gap-1.5 mt-1">
+                                        <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
                                             <span className="text-xl font-bold text-heading">{metrics.origenes.ia}</span>
                                             <span className="text-xs font-semibold text-neutral">({metrics.origenes.porcentajeIA}%)</span>
                                         </div>
                                     </div>
 
                                     {/* Plantillas */}
-                                    <div className="p-3 bg-sky-50/70 border border-sky-200/60 rounded-xl flex flex-col gap-1">
-                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-700">
-                                            <div className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+                                    <div className="p-3 bg-secondary/30 border border-secondary rounded-xl flex flex-col gap-1">
+                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                                            <div className="w-2.5 h-2.5 rounded-full bg-secondary" />
                                             <span>Plantillas</span>
                                         </div>
-                                        <div className="flex items-baseline gap-1.5 mt-1">
+                                        <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
                                             <span className="text-xl font-bold text-heading">{metrics.origenes.plantilla}</span>
                                             <span className="text-xs font-semibold text-neutral">({metrics.origenes.porcentajePlantilla}%)</span>
                                         </div>
                                     </div>
 
                                     {/* Subidos */}
-                                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex flex-col gap-1">
-                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                                            <div className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+                                    <div className="p-3 bg-tertiary border border-border rounded-xl flex flex-col gap-1">
+                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral">
+                                            <div className="w-2.5 h-2.5 rounded-full bg-neutral/40" />
                                             <span>Subidos (PDF)</span>
                                         </div>
-                                        <div className="flex items-baseline gap-1.5 mt-1">
+                                        <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
                                             <span className="text-xl font-bold text-heading">{metrics.origenes.subido}</span>
                                             <span className="text-xs font-semibold text-neutral">({metrics.origenes.porcentajeSubido}%)</span>
                                         </div>
@@ -262,10 +262,10 @@ export const DocenteMetricsView: React.FC = () => {
                         </div>
 
                         {/* Estado de Visibilidad de Archivos */}
-                        <div className="bg-white border border-border rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-6">
+                        <div className="bg-surface border border-border rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-6">
                             <div>
                                 <h2 className="text-base font-bold text-heading flex items-center gap-2">
-                                    <EyeIcon size={18} className="text-emerald-600" />
+                                    <EyeIcon size={18} className="text-success" />
                                     <span>Estado de Disponibilidad de Materiales</span>
                                 </h2>
                                 <p className="text-xs text-neutral mt-1">
@@ -275,51 +275,51 @@ export const DocenteMetricsView: React.FC = () => {
 
                             <div className="grid grid-cols-3 gap-3">
                                 {/* Visibles */}
-                                <div className="p-4 bg-emerald-50/70 border border-emerald-200/60 rounded-xl flex flex-col justify-between gap-2">
+                                <div className="p-4 bg-success-bg border border-success-border rounded-xl flex flex-col justify-between gap-2">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-emerald-800 uppercase tracking-wide">Visibles</span>
-                                        <CheckIcon size={16} className="text-emerald-600" />
+                                        <span className="text-xs font-bold text-success uppercase tracking-wide">Visibles</span>
+                                        <CheckIcon size={16} className="text-success" />
                                     </div>
                                     <div>
-                                        <span className="text-2xl font-extrabold text-emerald-950">
+                                        <span className="text-2xl font-extrabold text-heading tabular-nums">
                                             {metrics.visibilidad.visibles}
                                         </span>
-                                        <p className="text-[11px] text-emerald-700 mt-0.5">Accesibles hoy</p>
+                                        <p className="text-micro text-success mt-0.5">Accesibles hoy</p>
                                     </div>
                                 </div>
 
                                 {/* Ocultos */}
-                                <div className="p-4 bg-amber-50/70 border border-amber-200/60 rounded-xl flex flex-col justify-between gap-2">
+                                <div className="p-4 bg-warning-bg border border-warning-border rounded-xl flex flex-col justify-between gap-2">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-amber-800 uppercase tracking-wide">Ocultos</span>
-                                        <EyeOffIcon size={16} className="text-amber-600" />
+                                        <span className="text-xs font-bold text-warning uppercase tracking-wide">Ocultos</span>
+                                        <EyeOffIcon size={16} className="text-warning" />
                                     </div>
                                     <div>
-                                        <span className="text-2xl font-extrabold text-amber-950">
+                                        <span className="text-2xl font-extrabold text-heading tabular-nums">
                                             {metrics.visibilidad.ocultos}
                                         </span>
-                                        <p className="text-[11px] text-amber-700 mt-0.5">Privados / borrador</p>
+                                        <p className="text-micro text-warning mt-0.5">Privados / borrador</p>
                                     </div>
                                 </div>
 
                                 {/* Programados */}
-                                <div className="p-4 bg-indigo-50/70 border border-indigo-200/60 rounded-xl flex flex-col justify-between gap-2">
+                                <div className="p-4 bg-tertiary/70 border border-border rounded-xl flex flex-col justify-between gap-2">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-indigo-800 uppercase tracking-wide">Programados</span>
-                                        <ClockIcon size={16} className="text-indigo-600" />
+                                        <span className="text-xs font-bold text-neutral uppercase tracking-wide">Programados</span>
+                                        <ClockIcon size={16} className="text-neutral" />
                                     </div>
                                     <div>
-                                        <span className="text-2xl font-extrabold text-indigo-950">
+                                        <span className="text-2xl font-extrabold text-heading tabular-nums">
                                             {metrics.visibilidad.programados}
                                         </span>
-                                        <p className="text-[11px] text-indigo-700 mt-0.5">Apertura futura</p>
+                                        <p className="text-micro text-neutral mt-0.5">Apertura futura</p>
                                     </div>
                                 </div>
                             </div>
 
                             <div className="bg-tertiary/40 rounded-xl p-3 text-xs text-neutral">
                                 <p>
-                                    💡 <strong>Nota:</strong> Los archivos programados cambian automáticamente a <span className="text-emerald-700 font-semibold">Visibles</span> cuando expira su fecha fijada, notificando a los alumnos suscritos.
+                                    <strong className="text-heading">Nota:</strong> Los archivos programados cambian automáticamente a <span className="text-success font-semibold">Visibles</span> cuando expira su fecha fijada, notificando a los alumnos suscritos.
                                 </p>
                             </div>
                         </div>
@@ -328,7 +328,7 @@ export const DocenteMetricsView: React.FC = () => {
                     {/* Fila 3: Canales de Interacción Estudiantil y Ranking de Evaluaciones */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         {/* Canales de Acceso */}
-                        <div className="bg-white border border-border rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-5">
+                        <div className="bg-surface border border-border rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-5">
                             <div>
                                 <h2 className="text-base font-bold text-heading flex items-center gap-2">
                                     <ScanQrCodeIcon size={18} className="text-primary" />
@@ -348,34 +348,34 @@ export const DocenteMetricsView: React.FC = () => {
                                         </div>
                                         <div>
                                             <p className="text-xs font-bold text-heading">Escaneo de Código QR</p>
-                                            <p className="text-[11px] text-neutral">En papel o pantalla</p>
+                                            <p className="text-micro text-neutral">En papel o pantalla</p>
                                         </div>
                                     </div>
-                                    <span className="text-base font-extrabold text-heading">{metrics.accesos.qrScan}</span>
+                                    <span className="text-base font-extrabold text-heading tabular-nums">{metrics.accesos.qrScan}</span>
                                 </div>
 
                                 <div className="p-3.5 bg-secondary/30 rounded-xl flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center font-bold">
+                                        <div className="w-9 h-9 rounded-lg bg-tertiary text-primary flex items-center justify-center font-bold">
                                             <BookOpenIcon size={18} />
                                         </div>
                                         <div>
                                             <p className="text-xs font-bold text-heading">Enlace Directo / Portal</p>
-                                            <p className="text-[11px] text-neutral">Ingreso desde el navegador</p>
+                                            <p className="text-micro text-neutral">Ingreso desde el navegador</p>
                                         </div>
                                     </div>
-                                    <span className="text-base font-extrabold text-heading">{metrics.accesos.directLink}</span>
+                                    <span className="text-base font-extrabold text-heading tabular-nums">{metrics.accesos.directLink}</span>
                                 </div>
                             </div>
 
                             <div className="border-t border-border/80 pt-4 flex justify-between text-xs text-neutral">
-                                <span>Alumnos identificados: <strong className="text-heading font-semibold">{metrics.accesos.estudiantesIdentificados}</strong></span>
-                                <span>Invitados/Anónimos: <strong className="text-heading font-semibold">{metrics.accesos.estudiantesAnonimos}</strong></span>
+                                <span>Alumnos identificados: <strong className="text-heading font-semibold tabular-nums">{metrics.accesos.estudiantesIdentificados}</strong></span>
+                                <span>Invitados/Anónimos: <strong className="text-heading font-semibold tabular-nums">{metrics.accesos.estudiantesAnonimos}</strong></span>
                             </div>
                         </div>
 
                         {/* Ranking de Evaluaciones con Mayor Interacción */}
-                        <div className="lg:col-span-2 bg-white border border-border rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-5">
+                        <div className="lg:col-span-2 bg-surface border border-border rounded-2xl p-6 shadow-2xs flex flex-col justify-between gap-5">
                             <div>
                                 <h2 className="text-base font-bold text-heading flex items-center gap-2">
                                     <GraduationCapIcon size={18} className="text-primary" />
@@ -402,7 +402,7 @@ export const DocenteMetricsView: React.FC = () => {
                                             {metrics.rankingEvaluaciones.map((ev, index) => (
                                                 <tr key={ev.id} className="hover:bg-secondary/10 transition-colors">
                                                     <td className="py-3 px-3 font-bold text-heading flex items-center gap-2">
-                                                        <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center font-extrabold">
+                                                        <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-badge flex items-center justify-center font-extrabold tabular-nums">
                                                             {index + 1}
                                                         </span>
                                                         <span className="truncate max-w-[180px]">{ev.titulo}</span>
@@ -411,14 +411,14 @@ export const DocenteMetricsView: React.FC = () => {
                                                         {ev.cursoNombre}
                                                     </td>
                                                     <td className="py-3 px-3">
-                                                        <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-tertiary text-heading">
+                                                        <span className="inline-flex px-2 py-0.5 rounded-full text-badge font-semibold bg-tertiary text-heading">
                                                             {ev.tipo}
                                                         </span>
                                                     </td>
-                                                    <td className="py-3 px-3 text-right font-semibold text-neutral">
+                                                    <td className="py-3 px-3 text-right font-semibold text-neutral tabular-nums">
                                                         {ev.qrAccesos}
                                                     </td>
-                                                    <td className="py-3 px-3 text-right font-extrabold text-heading">
+                                                    <td className="py-3 px-3 text-right font-extrabold text-heading tabular-nums">
                                                         {ev.totalAccesos}
                                                     </td>
                                                 </tr>
