@@ -110,14 +110,14 @@ const PdfPageItem: React.FC<PdfPageItemProps> = ({ pdfDoc, pageNum, scale, onRen
         >
             {/* Hoja A4 con sombra y borde sutil */}
             <div
-                className="bg-white rounded-xs shadow-2xl border border-slate-700/60 overflow-hidden"
+                className="bg-surface rounded-xs shadow-2xl border border-surface/20 overflow-hidden"
                 style={{ width: dimensions.width, height: dimensions.height }}
             >
                 <canvas ref={canvasRef} className="block" />
             </div>
 
             {/* Número de hoja */}
-            <span className="text-[10px] text-slate-500 font-mono mt-2 select-none">
+            <span className="text-badge text-secondary/70 font-mono mt-2 select-none">
                 Hoja {pageNum}
             </span>
         </div>
@@ -246,9 +246,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
     };
 
     return (
-        <div className="flex flex-col h-full bg-slate-900 overflow-hidden select-none">
+        <div className="flex flex-col h-full bg-heading overflow-hidden select-none">
             {/* Barra de Controles Superior */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-950 border-b border-slate-800 text-xs text-slate-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-heading border-b border-surface/10 text-xs text-secondary">
                 {/* Navegación de páginas */}
                 <div className="flex items-center gap-1.5">
                     <button
@@ -256,14 +256,14 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                         onClick={() => scrollToPage(Math.max(currentPage - 1, 1))}
                         disabled={currentPage <= 1}
                         title="Página anterior"
-                        className="p-1 rounded hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent text-slate-300 cursor-pointer disabled:cursor-not-allowed"
+                        className="p-1 rounded hover:bg-surface/10 disabled:opacity-40 disabled:hover:bg-transparent text-secondary cursor-pointer disabled:cursor-not-allowed"
                     >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
                         </svg>
                     </button>
 
-                    <span className="font-medium text-slate-200 px-1">
+                    <span className="font-medium text-surface px-1">
                         Pág. {currentPage} {numPages > 0 ? `de ${numPages}` : ''}
                     </span>
 
@@ -272,7 +272,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                         onClick={() => scrollToPage(Math.min(currentPage + 1, numPages))}
                         disabled={currentPage >= numPages}
                         title="Página siguiente"
-                        className="p-1 rounded hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent text-slate-300 cursor-pointer disabled:cursor-not-allowed"
+                        className="p-1 rounded hover:bg-surface/10 disabled:opacity-40 disabled:hover:bg-transparent text-secondary cursor-pointer disabled:cursor-not-allowed"
                     >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -284,7 +284,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                             type="button"
                             onClick={scrollToBottom}
                             title="Ir a la última página"
-                            className="ml-1 px-1.5 py-0.5 text-[10px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 rounded cursor-pointer transition-colors"
+                            className="ml-1 px-1.5 py-0.5 text-badge font-medium bg-surface/10 hover:bg-surface/20 text-secondary rounded cursor-pointer transition-colors"
                         >
                             Ir al final ↓
                         </button>
@@ -294,8 +294,8 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                 {/* Estado de carga sutil */}
                 <div className="flex items-center gap-1.5">
                     {loading && (
-                        <span className="flex items-center gap-1.5 text-[11px] text-primary font-medium animate-pulse">
-                            <span className="w-1.5 h-1.5 bg-primary rounded-full animate-ping" />
+                        <span className="flex items-center gap-1.5 text-micro text-secondary font-medium animate-pulse">
+                            <span className="w-1.5 h-1.5 bg-secondary rounded-full animate-ping" />
                             Actualizando...
                         </span>
                     )}
@@ -310,7 +310,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                             setZoom((prev) => Math.max(Number((prev - 0.15).toFixed(2)), 0.5));
                         }}
                         title="Reducir zoom"
-                        className="p-1 rounded hover:bg-slate-800 text-slate-300 cursor-pointer"
+                        className="p-1 rounded hover:bg-surface/10 text-secondary cursor-pointer"
                     >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
@@ -324,9 +324,9 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                             setZoom(1.0);
                         }}
                         title="Ajustar al ancho disponible"
-                        className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${autoFitWidth
-                                ? 'bg-primary/20 text-primary border border-primary/30'
-                                : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                        className={`px-2 py-0.5 rounded text-micro font-medium cursor-pointer transition-colors ${autoFitWidth
+                                ? 'bg-primary text-surface border border-primary'
+                                : 'bg-surface/10 hover:bg-surface/20 text-secondary'
                             }`}
                     >
                         {autoFitWidth ? 'Ajustado' : `${Math.round(zoom * 100)}%`}
@@ -339,7 +339,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                             setZoom((prev) => Math.min(Number((prev + 0.15).toFixed(2)), 2.0));
                         }}
                         title="Aumentar zoom"
-                        className="p-1 rounded hover:bg-slate-800 text-slate-300 cursor-pointer"
+                        className="p-1 rounded hover:bg-surface/10 text-secondary cursor-pointer"
                     >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -352,11 +352,11 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
             <div
                 ref={containerRef}
                 onScroll={handleScroll}
-                className="flex-1 overflow-y-auto p-4 flex flex-col items-center gap-6 bg-slate-900/90 scroll-smooth"
+                className="flex-1 overflow-y-auto p-4 flex flex-col items-center gap-6 bg-heading/95 scroll-smooth"
             >
                 {!pdfDoc ? (
-                    <div className="w-full h-full min-h-[300px] flex flex-col items-center justify-center text-slate-400 gap-2">
-                        <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                    <div className="w-full h-full min-h-[300px] flex flex-col items-center justify-center text-secondary/80 gap-2">
+                        <div className="w-6 h-6 border-2 border-secondary/30 border-t-secondary rounded-full animate-spin" />
                         <p className="text-xs">Generando vista previa del documento...</p>
                     </div>
                 ) : (

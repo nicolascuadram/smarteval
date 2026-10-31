@@ -100,7 +100,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                         <input
                             type="text"
                             id="edit-nombre"
-                            className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                             value={nombre}
                             onChange={(e) => setNombre(e.target.value)}
                             required
@@ -117,7 +117,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                             <input
                                 type="text"
                                 id="edit-codigo"
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={codigo}
                                 onChange={(e) => setCodigo(e.target.value)}
                                 required
@@ -133,7 +133,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                             <input
                                 type="text"
                                 id="edit-periodo"
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={periodo}
                                 onChange={(e) => setPeriodo(e.target.value)}
                                 required
@@ -149,7 +149,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                         <textarea
                             id="edit-descripcion"
                             rows={3}
-                            className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                            className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                             value={descripcion}
                             onChange={(e) => setDescripcion(e.target.value)}
                             disabled={loading}
@@ -161,7 +161,7 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                         <button
                             type="button"
                             onClick={() => setDeleteConfirm(true)}
-                            className="btn btn-sm flex justify-center items-center gap-1 text-red-600 hover:bg-red-50"
+                            className="btn btn-sm flex justify-center items-center gap-1 text-error hover:bg-error-bg"
                             disabled={loading}
                         >
                             <Trash2Icon size={16} />

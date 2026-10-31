@@ -10,13 +10,13 @@ interface CourseCardProps {
     onEdit?: (course: Curso) => void;
 }
 
-// Paleta de gradientes atractivos estilo moderno para las cabeceras de los cursos
+// Paleta de gradientes institucionales basados en tokens del sistema de diseño
 const GRADIENTS = [
-    'from-[#3B82F6] to-[#60A5FA]', // Blue gradient (BIO-101)
-    'from-[#D97706] via-[#B45309] to-[#3B4265]', // Sunset/Orange-Dark gradient (CHEM-202)
-    'from-[#C7D2FE] via-[#93C5FD] to-[#BFDBFE]', // Soft blue/slate gradient (PHY-301)
-    'from-[#10B981] to-[#3B82F6]', // Emerald to blue
-    'from-[#8B5CF6] to-[#EC4899]', // Purple to pink
+    'from-primary to-primary-hover',
+    'from-heading to-primary',
+    'from-primary-hover to-heading',
+    'from-primary via-primary-hover to-heading',
+    'from-heading via-body to-primary',
 ];
 
 export const CourseCard: React.FC<CourseCardProps> = ({
@@ -33,16 +33,16 @@ export const CourseCard: React.FC<CourseCardProps> = ({
 
     return (
         <a href={`/docente/curso/${course.id}/evaluaciones`}
-            className="group bg-white rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between no-underline text-inherit cursor-pointer">
+            className="group bg-surface rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between no-underline text-inherit cursor-pointer">
             <div>
                 {/* Banner superior con degradado */}
                 <div className={`h-28 w-full bg-gradient-to-r ${gradient} p-4 flex items-start justify-between relative`}>
                     <div className="flex items-center gap-2 flex-wrap">
-                        <span className="bg-white/90 backdrop-blur-sm text-heading text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-xs">
+                        <span className="bg-surface/90 backdrop-blur-sm text-heading text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-xs">
                             {course.codigo}
                         </span>
                         {isCollaborator && (
-                            <span className="bg-blue-600/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
+                            <span className="bg-primary/90 text-white text-badge font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
                                 Co-Docente
                             </span>
                         )}
@@ -55,7 +55,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                                 e.stopPropagation();
                                 onEdit(course);
                             }}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 bg-white/80 hover:bg-white text-heading rounded-lg shadow-xs text-xs font-medium cursor-pointer"
+                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 bg-surface/80 hover:bg-surface text-heading rounded-lg shadow-xs text-xs font-medium cursor-pointer"
                             title="Editar curso"
                         >
                             Editar

@@ -53,7 +53,7 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                 <select
                     value={tipoDoc}
                     onChange={(e) => onTipoDocChange(e.target.value as TipoDocumentoAcademico)}
-                    className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer disabled:opacity-50"
+                    className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer disabled:opacity-50"
                     disabled={disabled}
                     required
                 >
@@ -76,7 +76,7 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                         onClick={() => onVisibilidadChange('OCULTO')}
                         className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                             visibilidad === 'OCULTO'
-                                ? 'bg-white text-slate-800 shadow-2xs border border-slate-200 font-bold'
+                                ? 'bg-surface text-heading shadow-2xs border border-border font-bold'
                                 : 'text-neutral hover:text-heading border border-transparent'
                         }`}
                     >
@@ -90,7 +90,7 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                         onClick={() => onVisibilidadChange('VISIBLE')}
                         className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                             visibilidad === 'VISIBLE'
-                                ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200 font-bold'
+                                ? 'bg-success-bg text-success shadow-2xs border border-success-border font-bold'
                                 : 'text-neutral hover:text-heading border border-transparent'
                         }`}
                     >
@@ -104,7 +104,7 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                         onClick={() => onVisibilidadChange('PROGRAMADO')}
                         className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                             visibilidad === 'PROGRAMADO'
-                                ? 'bg-amber-50 text-amber-700 shadow-2xs border border-amber-200 font-bold'
+                                ? 'bg-warning-bg text-warning shadow-2xs border border-warning-border font-bold'
                                 : 'text-neutral hover:text-heading border border-transparent'
                         }`}
                     >
@@ -114,13 +114,13 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                 </div>
 
                 {visibilidad === 'OCULTO' && (
-                    <span className="text-[11px] text-placeholder leading-relaxed">
+                    <span className="text-micro text-placeholder leading-relaxed">
                         El archivo permanecerá privado y oculto para los estudiantes hasta que decidas publicarlo.
                     </span>
                 )}
 
                 {visibilidad === 'VISIBLE' && (
-                    <span className="text-[11px] text-emerald-700 leading-relaxed font-medium">
+                    <span className="text-micro text-success leading-relaxed font-medium">
                         El archivo estará disponible de inmediato para los estudiantes y se enviará una notificación.
                     </span>
                 )}
@@ -131,11 +131,11 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                             type="datetime-local"
                             value={scheduledDate}
                             onChange={(e) => onScheduledDateChange(e.target.value)}
-                            className="bg-white border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="bg-surface border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                             required
                             disabled={disabled}
                         />
-                        <span className="text-[11px] text-placeholder leading-relaxed">
+                        <span className="text-micro text-placeholder leading-relaxed">
                             El archivo permanecerá oculto y se revelará automáticamente en la fecha y hora indicadas.
                         </span>
                     </div>
@@ -158,7 +158,7 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
 
                     {injectQr && (
                         <div className="bg-tertiary/60 p-3 rounded-xl border border-border/60 flex flex-col gap-2 animate-in fade-in duration-100">
-                            <label className="text-[11px] font-bold text-neutral uppercase tracking-wider">
+                            <label className="text-micro font-bold text-neutral uppercase tracking-wider">
                                 Posición del Código QR (Página 1)
                             </label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -171,7 +171,7 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                                         className={`px-3 py-2 text-xs rounded-lg border text-left font-medium transition-all cursor-pointer ${
                                             qrPosition === pos.id
                                                 ? 'border-primary bg-primary/10 text-primary font-bold shadow-2xs'
-                                                : 'border-border bg-white text-neutral hover:text-heading hover:bg-neutral/5'
+                                                : 'border-border bg-surface text-neutral hover:text-heading hover:bg-neutral/5'
                                         }`}
                                     >
                                         {pos.label}

@@ -209,7 +209,7 @@ export const AuthForm = () => {
     return (
         <>
             {confirmationSentEmail ? (
-                <div className="flex flex-col items-center text-center gap-4 bg-white p-6 sm:p-8 rounded-xl border border-border shadow-sm w-full">
+                <div className="flex flex-col items-center text-center gap-4 bg-surface p-6 sm:p-8 rounded-xl border border-border shadow-sm w-full">
                     <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                         <MailIcon size={32} />
                     </div>
@@ -252,12 +252,12 @@ export const AuthForm = () => {
             ) : (
                 <form className="flex flex-col gap-4" onSubmit={handleSignIn}>
                     {unconfirmedEmail && (
-                        <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-3.5 flex flex-col gap-2 text-xs">
+                        <div className="bg-warning-bg border border-warning-border text-heading rounded-lg p-3.5 flex flex-col gap-2 text-xs">
                             <div className="flex items-start gap-2">
-                                <AlertCircleIcon size={18} className="shrink-0 text-amber-600 mt-0.5" />
+                                <AlertCircleIcon size={18} className="shrink-0 text-warning mt-0.5" />
                                 <div>
-                                    <strong className="font-semibold block text-amber-950">Cuenta no confirmada</strong>
-                                    <p className="text-amber-800">
+                                    <strong className="font-semibold block text-heading">Cuenta no confirmada</strong>
+                                    <p className="text-warning">
                                         Debes confirmar tu correo electrónico antes de ingresar. Hemos enviado un correo a <strong className="font-medium break-all">{unconfirmedEmail}</strong>.
                                     </p>
                                 </div>
@@ -284,7 +284,7 @@ export const AuthForm = () => {
                             id="email"
                             name="email"
                             autoComplete="username"
-                            className="bg-white border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="bg-surface border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
                             placeholder="usuario@utalca.cl o @alumnos.utalca.cl"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -309,7 +309,7 @@ export const AuthForm = () => {
                                 id="password"
                                 name="password"
                                 autoComplete="current-password"
-                                className={`w-full bg-white border border-border rounded-lg pl-4 pr-11 py-2 focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
+                                className={`w-full bg-surface border border-border rounded-lg pl-4 pr-11 py-2 focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
                                 style={!showPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
                                 placeholder="••••••••••••"
                                 value={password}
@@ -393,7 +393,7 @@ export const AuthForm = () => {
             ) : (
                 <form onSubmit={handleSendRecoveryLink} className="p-6 flex flex-col gap-4">
                     {forgotError && (
-                        <div className="bg-red-50 border border-error/30 text-error text-xs rounded-lg p-3 flex items-start gap-2">
+                        <div className="bg-error-bg border border-error-border text-error text-xs rounded-lg p-3 flex items-start gap-2">
                             <AlertCircleIcon size={16} className="shrink-0 mt-0.5" />
                             <span>{forgotError}</span>
                         </div>
@@ -410,7 +410,7 @@ export const AuthForm = () => {
                                 id="recovery-email"
                                 name="recovery-email"
                                 autoComplete="email"
-                                className="w-full bg-white border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading"
+                                className="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading"
                                 placeholder="ejemplo@utalca.cl o @alumnos.utalca.cl"
                                 value={forgotEmail}
                                 onChange={(e) => {
@@ -453,4 +453,3 @@ export const AuthForm = () => {
         </>
     );
 };
-

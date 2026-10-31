@@ -194,11 +194,11 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
                     <p className="text-sm text-neutral leading-relaxed">
                         Autoriza a los estudiantes que podrán acceder a los materiales y evaluaciones de este curso.
                     </p>
-                    <div className="p-3.5 bg-sky-50/70 border border-sky-200/60 rounded-xl flex items-start gap-3 text-xs text-sky-950 leading-relaxed">
-                        <InfoIcon size={18} className="text-sky-600 shrink-0 mt-0.5" />
+                    <div className="p-3.5 bg-tertiary border border-border rounded-xl flex items-start gap-3 text-xs text-heading leading-relaxed">
+                        <InfoIcon size={18} className="text-primary shrink-0 mt-0.5" />
                         <div className="flex-1 min-w-0">
                             <strong>Pre-autorización asíncrona:</strong>
-                            <p className="mt-0.5 text-sky-900">
+                            <p className="mt-0.5 text-body">
                                 Los alumnos no requieren haberse registrado previamente. Al autenticarse con su cuenta institucional, el sistema les concederá acceso inmediato.
                             </p>
                         </div>
@@ -308,7 +308,7 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
                                         type="button"
                                         onClick={handleRemoveFile}
                                         disabled={loading}
-                                        className="p-1.5 rounded-lg text-neutral hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                        className="p-1.5 rounded-lg text-neutral hover:text-error hover:bg-error-bg transition-colors cursor-pointer"
                                         title="Quitar archivo"
                                     >
                                         <XIcon size={16} />
@@ -317,32 +317,32 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
 
                                 {/* Vista previa de detecciones */}
                                 {csvEmails.length > 0 ? (
-                                    <div className="flex flex-col gap-2 p-3.5 bg-emerald-50/70 border border-emerald-200/60 rounded-xl">
-                                        <div className="flex items-center gap-2 text-xs font-bold text-emerald-900">
-                                            <CheckIcon size={16} className="text-emerald-600" />
+                                    <div className="flex flex-col gap-2 p-3.5 bg-success-bg border border-success-border rounded-xl">
+                                        <div className="flex items-center gap-2 text-xs font-bold text-heading">
+                                            <CheckIcon size={16} className="text-success" />
                                             <span>
-                                                Se detectaron <strong className="text-emerald-950 font-extrabold">{csvEmails.length}</strong> correos institucionales de alumnos
+                                                Se detectaron <strong className="text-success font-extrabold">{csvEmails.length}</strong> correos institucionales de alumnos
                                             </span>
                                         </div>
                                         <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pt-1">
                                             {csvEmails.slice(0, 8).map((email) => (
                                                 <span
                                                     key={email}
-                                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-white border border-emerald-200 text-emerald-800 font-mono"
+                                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-micro bg-surface border border-success-border text-success font-mono"
                                                 >
                                                     {email}
                                                 </span>
                                             ))}
                                             {csvEmails.length > 8 && (
-                                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-emerald-100/80 text-emerald-900 font-semibold">
+                                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-micro bg-success/15 text-success font-semibold">
                                                     +{csvEmails.length - 8} más
                                                 </span>
                                             )}
                                         </div>
                                     </div>
                                 ) : fileProcessedWithoutMatches ? (
-                                    <div className="p-3 bg-amber-50 border border-amber-200/80 rounded-xl text-xs text-amber-900 leading-relaxed">
-                                        <strong>No se detectaron correos estudiantiles:</strong> El archivo no contiene direcciones con formato <code className="bg-amber-100 px-1 py-0.5 rounded font-mono">@alumnos.utalca.cl</code>. Verifica que la nómina incluya correos de alumnos de la UTalca.
+                                    <div className="p-3 bg-warning-bg border border-warning-border rounded-xl text-xs text-warning leading-relaxed">
+                                        <strong>No se detectaron correos estudiantiles:</strong> El archivo no contiene direcciones con formato <code className="bg-warning/15 px-1 py-0.5 rounded font-mono">@alumnos.utalca.cl</code>. Verifica que la nómina incluya correos de alumnos de la UTalca.
                                     </div>
                                 ) : null}
                             </div>
@@ -369,7 +369,7 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
                                 <span className="text-xs text-neutral">
                                     <strong className="text-primary">{validManualEmails.length}</strong> detectado{validManualEmails.length === 1 ? '' : 's'}
                                     {invalidManualEmails.length > 0 && (
-                                        <span className="text-red-600 font-semibold ml-1.5">
+                                        <span className="text-error font-semibold ml-1.5">
                                             ({invalidManualEmails.length} inválido{invalidManualEmails.length === 1 ? '' : 's'})
                                         </span>
                                     )}
@@ -386,18 +386,18 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
                                 }}
                                 placeholder="alumno1@alumnos.utalca.cl, alumno2@alumnos.utalca.cl&#10;o pega una lista de correos..."
                                 rows={6}
-                                className="input w-full p-3.5 text-sm rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all font-mono leading-relaxed resize-y"
+                                className="input w-full bg-surface p-3.5 text-sm rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all font-mono leading-relaxed resize-y"
                                 disabled={loading}
                                 autoFocus={activeTab === 'manual'}
                             />
                         </div>
 
-                        <p className="text-[11px] text-neutral/80">
+                        <p className="text-micro text-neutral/80">
                             Separa múltiples correos con saltos de línea, comas o espacios.
                         </p>
 
                         {invalidManualEmails.length > 0 && (
-                            <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200/70 text-xs text-amber-900">
+                            <div className="p-2.5 rounded-lg bg-warning-bg border border-warning-border text-xs text-warning">
                                 <strong>Formato no reconocido:</strong> {invalidManualEmails.slice(0, 3).join(', ')}
                                 {invalidManualEmails.length > 3 && ` y ${invalidManualEmails.length - 3} más.`}
                             </div>
@@ -406,7 +406,7 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
                 )}
 
                 {errorMessage && (
-                    <p className="text-xs text-red-600 font-medium">
+                    <p className="text-xs text-error font-medium">
                         {errorMessage}
                     </p>
                 )}

@@ -124,8 +124,8 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
 
             {/* Aviso para colaboradores (modo lectura) */}
             {!canManage && !loading && (
-                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/60 flex items-center gap-3 text-xs text-amber-900 leading-relaxed">
-                    <InfoIcon size={18} className="text-amber-600 shrink-0" />
+                <div className="p-4 rounded-2xl bg-warning-bg border border-warning-border flex items-center gap-3 text-xs text-warning leading-relaxed">
+                    <InfoIcon size={18} className="text-warning shrink-0" />
                     <span>
                         <strong>Modo lectura:</strong> Puedes consultar quiénes integran el equipo del curso. Solo el
                         Docente Titular puede invitar a nuevos gestores o revocar accesos.
@@ -148,7 +148,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                         </h2>
 
                         {team.titular ? (
-                            <div className="bg-white border border-border/80 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="bg-surface border border-border/80 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                                 <div className="flex items-center gap-4 min-w-0">
                                     <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center text-lg font-bold shrink-0">
                                         {team.titular.nombre_completo.charAt(0).toUpperCase()}
@@ -158,7 +158,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                             <span className="font-bold text-base text-heading">
                                                 {team.titular.nombre_completo}
                                             </span>
-                                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+                                            <span className="px-2.5 py-0.5 rounded-full text-micro font-bold bg-primary/10 text-primary border border-primary/20">
                                                 Docente Titular
                                             </span>
                                         </div>
@@ -175,7 +175,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                 </div>
                             </div>
                         ) : (
-                            <div className="p-4 bg-white border border-border rounded-xl text-xs text-neutral">
+                            <div className="p-4 bg-surface border border-border rounded-xl text-xs text-neutral">
                                 No se pudo identificar al titular del curso.
                             </div>
                         )}
@@ -199,10 +199,10 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                     return (
                                         <div
                                             key={gestor.id}
-                                            className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 hover:border-border/80 transition-colors"
+                                            className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 hover:border-border/80 transition-colors"
                                         >
                                             <div className="flex items-center gap-3.5 min-w-0">
-                                                <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm shrink-0 border border-blue-100">
+                                                <div className="w-10 h-10 rounded-xl bg-secondary/60 text-primary flex items-center justify-center font-bold text-sm shrink-0 border border-secondary">
                                                     {u?.nombre_completo?.charAt(0).toUpperCase() || 'D'}
                                                 </div>
                                                 <div className="flex flex-col min-w-0">
@@ -210,7 +210,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                                         <span className="font-bold text-sm text-heading truncate">
                                                             {u?.nombre_completo || 'Docente'}
                                                         </span>
-                                                        <span className="px-2 py-0.2 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                                                        <span className="px-2 py-0.5 rounded-md text-badge font-bold bg-secondary text-primary border border-secondary shrink-0">
                                                             Co-Docente
                                                         </span>
                                                     </div>
@@ -223,7 +223,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                             {canManage && (
                                                 <button
                                                     onClick={() => setGestorToRemove(gestor)}
-                                                    className="p-2 rounded-xl text-neutral/70 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0 cursor-pointer"
+                                                    className="p-2 rounded-xl text-neutral/70 hover:text-error hover:bg-error-bg transition-colors shrink-0 cursor-pointer"
                                                     title="Revocar acceso al co-docente"
                                                 >
                                                     <TrashIcon size={16} />
@@ -234,7 +234,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                 })}
                             </div>
                         ) : (
-                            <div className="bg-white border border-dashed border-border rounded-2xl p-8 text-center text-xs text-neutral flex flex-col items-center justify-center gap-2">
+                            <div className="bg-surface border border-dashed border-border rounded-2xl p-8 text-center text-xs text-neutral flex flex-col items-center justify-center gap-2">
                                 <UsersIcon size={24} className="text-placeholder/60" />
                                 <span>No hay co-docentes asignados en este curso.</span>
                             </div>
@@ -246,7 +246,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                         <div className="flex items-center justify-between">
                             <h2 className="text-sm font-bold uppercase tracking-wider text-neutral flex items-center gap-2">
                                 <span>Ayudantes (Estudiantes)</span>
-                                <span className="px-2 py-0.5 rounded-full text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">
+                                <span className="px-2 py-0.5 rounded-full text-xs bg-tertiary text-body border border-border font-bold">
                                     {team.ayudantes.length}
                                 </span>
                             </h2>
@@ -259,10 +259,10 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                     return (
                                         <div
                                             key={gestor.id}
-                                            className="bg-white border border-border rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 hover:border-border/80 transition-colors"
+                                            className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3 hover:border-border/80 transition-colors"
                                         >
                                             <div className="flex items-center gap-3.5 min-w-0">
-                                                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm shrink-0 border border-indigo-100">
+                                                <div className="w-10 h-10 rounded-xl bg-tertiary text-body flex items-center justify-center font-bold text-sm shrink-0 border border-border">
                                                     {u?.nombre_completo?.charAt(0).toUpperCase() || 'A'}
                                                 </div>
                                                 <div className="flex flex-col min-w-0">
@@ -270,7 +270,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                                         <span className="font-bold text-sm text-heading truncate">
                                                             {u?.nombre_completo || 'Estudiante'}
                                                         </span>
-                                                        <span className="px-2 py-0.2 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">
+                                                        <span className="px-2 py-0.5 rounded-md text-badge font-bold bg-tertiary text-body border border-border shrink-0">
                                                             Ayudante
                                                         </span>
                                                     </div>
@@ -283,7 +283,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                             {canManage && (
                                                 <button
                                                     onClick={() => setGestorToRemove(gestor)}
-                                                    className="p-2 rounded-xl text-neutral/70 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0 cursor-pointer"
+                                                    className="p-2 rounded-xl text-neutral/70 hover:text-error hover:bg-error-bg transition-colors shrink-0 cursor-pointer"
                                                     title="Revocar permisos de ayudante"
                                                 >
                                                     <TrashIcon size={16} />
@@ -294,7 +294,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                                 })}
                             </div>
                         ) : (
-                            <div className="bg-white border border-dashed border-border rounded-2xl p-8 text-center text-xs text-neutral flex flex-col items-center justify-center gap-2">
+                            <div className="bg-surface border border-dashed border-border rounded-2xl p-8 text-center text-xs text-neutral flex flex-col items-center justify-center gap-2">
                                 <GraduationCapIcon size={24} className="text-placeholder/60" />
                                 <span>No hay ayudantes asignados en este curso.</span>
                             </div>

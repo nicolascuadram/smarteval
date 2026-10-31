@@ -27,7 +27,7 @@ export const PdfDatosEstudiante: React.FC<PdfDatosEstudianteProps> = ({ contenid
             </View>
             {contenido.mostrar_numero_copia && (
                 <View style={pdfStyles.studentBoxSide}>
-                    <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 8.5, color: '#475569' }}>
+                    <Text style={{ fontFamily: 'Helvetica-Bold', fontSize: 8.5, color: '#434655' }}>
                         NÚMERO
                     </Text>
                 </View>

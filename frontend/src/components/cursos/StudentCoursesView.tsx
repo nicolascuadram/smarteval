@@ -57,20 +57,20 @@ export const StudentCoursesView: React.FC = () => {
     if (loading) {
         return (
             <div className="flex flex-col gap-4">
-                <div className="h-10 w-full bg-gray-200 rounded-xl animate-pulse" />
+                <div className="h-10 w-full bg-secondary/60 rounded-xl animate-pulse" />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {[1, 2, 3, 4].map((i) => (
                         <div
                             key={i}
-                            className="bg-white border border-border rounded-2xl p-5 shadow-2xs flex flex-col gap-3 animate-pulse"
+                            className="bg-surface border border-border rounded-2xl p-5 shadow-2xs flex flex-col gap-3 animate-pulse"
                         >
                             <div className="flex justify-between items-center">
-                                <div className="h-5 w-20 bg-gray-200 rounded" />
-                                <div className="h-4 w-16 bg-gray-100 rounded" />
+                                <div className="h-5 w-20 bg-secondary/60 rounded" />
+                                <div className="h-4 w-16 bg-tertiary rounded" />
                             </div>
-                            <div className="h-6 w-3/4 bg-gray-200 rounded" />
-                            <div className="h-4 w-1/2 bg-gray-100 rounded" />
-                            <div className="h-9 w-full bg-gray-200 rounded-xl mt-2" />
+                            <div className="h-6 w-3/4 bg-secondary/60 rounded" />
+                            <div className="h-4 w-1/2 bg-tertiary rounded" />
+                            <div className="h-9 w-full bg-secondary/60 rounded-xl mt-2" />
                         </div>
                     ))}
                 </div>
@@ -100,7 +100,7 @@ export const StudentCoursesView: React.FC = () => {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Buscar asignatura..."
-                            className="w-full bg-white border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs"
+                            className="w-full bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs"
                         />
                         <SearchIcon
                             size={16}
@@ -122,7 +122,7 @@ export const StudentCoursesView: React.FC = () => {
 
             {/* Listado o Estado Vacío */}
             {courses.length === 0 ? (
-                <div className="bg-white border border-dashed border-border rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-4 shadow-2xs my-4">
+                <div className="bg-surface border border-dashed border-border rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-4 shadow-2xs my-4">
                     <div className="w-16 h-16 rounded-2xl bg-secondary/60 text-primary flex items-center justify-center">
                         <BookOpenIcon size={32} />
                     </div>
@@ -143,7 +143,7 @@ export const StudentCoursesView: React.FC = () => {
                     </a>
                 </div>
             ) : filteredCourses.length === 0 ? (
-                <div className="bg-white border border-border rounded-2xl p-6 text-center text-xs text-neutral">
+                <div className="bg-surface border border-border rounded-2xl p-6 text-center text-xs text-neutral">
                     No se encontraron asignaturas que coincidan con "{searchQuery}".
                 </div>
             ) : (
@@ -156,9 +156,9 @@ export const StudentCoursesView: React.FC = () => {
                         return (
                             <article
                                 key={course.id}
-                                className={`bg-white rounded-2xl p-5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-4 group ${
+                                className={`bg-surface rounded-2xl p-5 shadow-2xs hover:shadow-xs transition-all flex flex-col justify-between gap-4 group ${
                                     isAyudante
-                                        ? 'border-2 border-indigo-200/90 hover:border-indigo-400 bg-linear-to-b from-indigo-50/20 to-white'
+                                        ? 'border border-primary/30 hover:border-primary ring-1 ring-primary/10'
                                         : 'border border-border hover:border-primary/40'
                                 }`}
                             >
@@ -169,21 +169,21 @@ export const StudentCoursesView: React.FC = () => {
                                             <span
                                                 className={`text-xs font-bold px-2.5 py-0.5 rounded-lg uppercase tracking-wider ${
                                                     isAyudante
-                                                        ? 'bg-indigo-100 text-indigo-700 border border-indigo-200'
+                                                        ? 'bg-secondary text-primary border border-primary/20'
                                                         : 'bg-secondary/60 text-primary'
                                                 }`}
                                             >
                                                 {course.codigo}
                                             </span>
                                             {isAyudante && (
-                                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                                                <span className="inline-flex items-center gap-1 text-micro font-bold text-primary bg-tertiary px-2 py-0.5 rounded-full border border-primary/20">
                                                     <ShieldCheckIcon size={12} />
                                                     Ayudante
                                                 </span>
                                             )}
                                         </div>
 
-                                        <span className="text-[11px] font-medium text-neutral flex items-center gap-1 shrink-0">
+                                        <span className="text-micro font-medium text-neutral flex items-center gap-1 shrink-0">
                                             <CalendarIcon
                                                 size={13}
                                                 className="text-placeholder"
@@ -230,7 +230,7 @@ export const StudentCoursesView: React.FC = () => {
                                     {isAyudante && (
                                         <a
                                             href={`/docente/curso/${course.id}/evaluaciones`}
-                                            className="btn btn-sm bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold no-underline shrink-0 shadow-2xs"
+                                            className="btn btn-sm btn-primary flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold no-underline shrink-0 shadow-2xs"
                                             title="Ir al panel de gestión docente"
                                         >
                                             <FolderIcon size={14} />

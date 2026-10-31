@@ -22,17 +22,15 @@ El Agente Principal (Orquestador) debe preservar la claridad y capacidad de su v
      - Cada paquete de trabajo sustancial dentro de las fases se **delega a subagentes especializados**, ejecutándose en sus propios contextos aislados.
 
 ### Subagentes Especializados y sus Roles
-- **`feature-developer`:** Implementación de componentes React, páginas Astro, endpoints FastAPI y servicios TypeScript. Cuenta con herramientas completas de lectura, escritura y ejecución de comandos (`pnpm`).
+- **`feature-developer`:** Implementación de componentes React, páginas Astro, endpoints FastAPI y servicios TypeScript. Cuenta con herramientas completas de lectura, escritura y ejecución de comandos (`pnpm`). Consulta obligatoriamente `DESIGN.md` antes de crear o alterar estilos.
 - **`qa-tester`:** Creación y ejecución de suites de pruebas (Playwright E2E, Vitest, Pytest), validando caminos críticos y casos límite en segundo plano.
 - **`performance-optimizer`:** Detección de cuellos de botella en consultas SQL (Postgres/Supabase), reducción de bundle size en Astro/Vite y optimización de renderizado.
 - **`software-architect`:** Auditoría de arquitectura limpia, desacoplamiento, consistencia de tipos TypeScript y modelos de datos.
-- **`ui-ux-auditor`:** Auditoría de accesibilidad (WCAG), consistencia del sistema de diseño (Tailwind CSS, estados de carga y vacíos) y ergonomía visual para docentes y estudiantes.
+- **`ui-ux-auditor`:** Auditoría de accesibilidad (WCAG 2.1 AA), consistencia del sistema de diseño (Tailwind CSS, estados de carga y vacíos) y ergonomía visual para docentes y estudiantes. Ejecuta `pnpm run design:detect` e incorpora la heurística de Impeccable (`critique`, `audit`).
 
 ### Protocolo de Handoff (Entrega y Retorno)
 1. **Instrucción de delegación:** El orquestador proporciona contexto concreto, archivos objetivo, restricciones mandatorias (uso exclusivo de `pnpm`, sin editar LaTeX) y criterios de aceptación verificables.
-2. **Reporte condensado:** El subagente ejecuta de forma autónoma y devuelve un resumen conciso con los archivos modificados, decisiones clave y el resultado de la verificación técnica (tests/build).
-
-
+2. **Reporte condensado:** El subagente ejecuta de forma autónoma y devuelve un resumen conciso con los archivos modificados, decisiones clave y el resultado de la verificación técnica (tests/build/design detect).
 
 ## 4. Gestión de Especificaciones y Seguimiento con OpenSpec
 
@@ -52,3 +50,25 @@ Para mantener una fuente de verdad viva y trazable sin saturar el contexto de lo
 2. **Propuesta de Cambio (Delta):** Se inicializa el cambio en `openspec/changes/<nombre-cambio>/` usando las herramientas de OpenSpec.
 3. **Implementación:** `feature-developer` y `qa-tester` ejecutan exclusivamente las tareas de `tasks.md` respetando los contratos del delta.
 4. **Validación y Archivador:** Tras verificar con tests, se ejecuta `pnpm openspec archive <nombre-cambio>` para sincronizar automáticamente las especificaciones maestras en `openspec/specs/`.
+
+## 5. Estándares Visuales y Prevención de Anti-Patrones de Diseño (Impeccable)
+
+SmartEval utiliza **Impeccable** (`.agents/skills/impeccable/`) para garantizar una identidad visual académica, sobria y diferenciada, combatiendo la repetición estética de interfaces generadas por LLMs:
+
+### Autoridad de Diseño y Contexto
+- [`PRODUCT.md`](file:///c:/Users/nikoc/Desktop/Github/smarteval/PRODUCT.md): Define el contexto durable del producto, roles (docente, estudiante, administrador), entorno de aula y principios operativos.
+- [`DESIGN.md`](file:///c:/Users/nikoc/Desktop/Github/smarteval/DESIGN.md): Fuente de verdad normativa para tokens semánticos (paleta Azul UTalca `#004AC6`, superficies limpias, escala tipográfica, niveles de elevación y componentes).
+- [`openspec/specs/design-system/spec.md`](file:///c:/Users/nikoc/Desktop/Github/smarteval/openspec/specs/design-system/spec.md): Especificación viva de la capacidad de diseño.
+
+### Reglas Obligatorias en Desarrollo Frontend
+1. **Verificación Mecánica con Detector:**
+   - Antes de dar por finalizada cualquier tarea de frontend o refactorización visual, se debe ejecutar:
+     ```bash
+     pnpm run design:detect
+     ```
+   - No se admiten cambios que introduzcan anti-patrones como `[ai-color-palette]` (degradados violeta/índigo de IA), `[border-accent-on-rounded]` (bordes incompatibles en tarjetas curvas) o fuentes no autorizadas.
+2. **Comandos Especializados:**
+   - Para auditorías UX detalladas, utilizar las directrices de `impeccable critique` e `impeccable audit`.
+   - Para refinamiento estético: `polish`, `bolder`, `typeset`, `layout` o `harden`.
+3. **Protección de LaTeX:**
+   - Queda estrictamente prohibido alterar estilos, fuentes o selectores que afecten el renderizado matemático de KaTeX en los bloques de examen y plantillas.

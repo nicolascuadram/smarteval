@@ -113,7 +113,7 @@ export const ConfirmEmailView: React.FC = () => {
     }, []);
 
     return (
-        <div className="w-full max-w-md bg-white border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
+        <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
             {status === 'verifying' && (
                 <>
                     <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center">
@@ -132,7 +132,7 @@ export const ConfirmEmailView: React.FC = () => {
 
             {status === 'success' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-success-bg text-success flex items-center justify-center">
                         <CircleCheckIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">
@@ -143,7 +143,7 @@ export const ConfirmEmailView: React.FC = () => {
                             Tu correo institucional ha sido confirmado correctamente. Te estamos redirigiendo a tu portal de estudiante...
                         </p>
                     </div>
-                    <div className="w-full bg-emerald-50 text-emerald-800 text-xs rounded-lg p-3 border border-emerald-200">
+                    <div className="w-full bg-success-bg text-success text-xs rounded-lg p-3 border border-success-border">
                         Redirigiendo a tu portal en unos instantes...
                     </div>
                 </>
@@ -151,7 +151,7 @@ export const ConfirmEmailView: React.FC = () => {
 
             {status === 'error' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-red-50 text-error flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-error-bg text-error flex items-center justify-center">
                         <AlertCircleIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">

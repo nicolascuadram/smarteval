@@ -64,7 +64,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         </span>
                         {file.qr_inyectado && (
                             <span
-                                className="px-1.5 py-0.5 text-[10px] font-extrabold uppercase bg-primary/10 text-primary border border-primary/20 rounded-md shrink-0"
+                                className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-primary/10 text-primary border border-primary/20 rounded-md shrink-0"
                                 title="Este documento contiene un código QR inyectado"
                             >
                                 QR
@@ -101,7 +101,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         type="button"
                         disabled={isToggling}
                         onClick={(e) => onToggleVisibility(file, e)}
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-micro font-bold bg-success-bg text-success border border-success-border shadow-2xs hover:bg-success/10 transition-colors cursor-pointer disabled:opacity-50"
                         title="Visible para estudiantes. Haz clic para ocultar."
                     >
                         Visible
@@ -112,7 +112,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         type="button"
                         disabled={isToggling}
                         onClick={(e) => onToggleVisibility(file, e)}
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-micro font-bold bg-warning-bg text-warning border border-warning-border shadow-2xs hover:bg-warning/10 transition-colors cursor-pointer disabled:opacity-50"
                         title="Programado para liberarse automáticamente. Haz clic para publicar ahora."
                     >
                         Programado
@@ -123,7 +123,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         type="button"
                         disabled={isToggling}
                         onClick={(e) => onToggleVisibility(file, e)}
-                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 shadow-2xs hover:bg-slate-200 transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-micro font-bold bg-tertiary text-neutral border border-border shadow-2xs hover:bg-border/60 transition-colors cursor-pointer disabled:opacity-50"
                         title="Oculto para estudiantes. Haz clic para publicar."
                     >
                         Oculto
@@ -141,8 +141,8 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         disabled={isToggling}
                         className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
                             estado === 'Visible'
-                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                : 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                                ? 'bg-success hover:bg-success/90 text-white'
+                                : 'bg-tertiary hover:bg-border/80 text-body border border-border'
                         }`}
                         title={
                             estado === 'Visible'
@@ -158,7 +158,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         <a
                             href={`/docente/curso/${courseId}/evaluacion/${evalId}/plantilla?archivoId=${file.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-secondary text-primary hover:bg-primary hover:text-white border border-secondary flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
                             title="Editar plantilla y regenerar PDF"
                         >
                             <FileSlidersIcon size={16} />
@@ -170,7 +170,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         <button
                             onClick={(e) => onDownload(file, e)}
                             disabled={isDownloading}
-                            className="w-8 h-8 rounded-lg bg-primary hover:bg-primary/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                            className="w-8 h-8 rounded-lg bg-primary hover:bg-primary-hover text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
                             title="Descargar archivo directamente"
                         >
                             <DownloadIcon size={16} />

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
 import { $feedbacks, dismissFeedback, type FeedbackType } from '@core/stores/feedbackStore';
-import { CircleCheckIcon, XIcon } from '@components/icons/react/Icons';
+import { CircleCheckIcon, AlertCircleIcon, InfoIcon, XIcon } from '@components/icons/react/Icons';
 
 export const FeedbackContainer: React.FC = () => {
     const feedbacks = useStore($feedbacks);
@@ -12,21 +12,21 @@ export const FeedbackContainer: React.FC = () => {
         switch (type) {
             case 'success':
                 return (
-                    <div className="w-6 h-6 rounded-full bg-[#10B981]/15 text-[#10B981] flex items-center justify-center shrink-0">
+                    <div className="w-6 h-6 rounded-full bg-success/15 text-success flex items-center justify-center shrink-0">
                         <CircleCheckIcon size={16} />
                     </div>
                 );
             case 'error':
                 return (
-                    <div className="w-6 h-6 rounded-full bg-[#EF4444]/15 text-[#EF4444] flex items-center justify-center shrink-0">
-                        <XIcon size={14} />
+                    <div className="w-6 h-6 rounded-full bg-error/15 text-error flex items-center justify-center shrink-0">
+                        <AlertCircleIcon size={16} />
                     </div>
                 );
             case 'info':
             default:
                 return (
-                    <div className="w-6 h-6 rounded-full bg-[#3B82F6]/15 text-[#3B82F6] flex items-center justify-center shrink-0 font-bold text-xs">
-                        i
+                    <div className="w-6 h-6 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                        <InfoIcon size={16} />
                     </div>
                 );
         }
@@ -35,12 +35,12 @@ export const FeedbackContainer: React.FC = () => {
     const getCardStyles = (type: FeedbackType) => {
         switch (type) {
             case 'success':
-                return 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46] shadow-md shadow-[#10B981]/5';
+                return 'bg-success-bg border-success-border text-success shadow-md';
             case 'error':
-                return 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B] shadow-md shadow-[#EF4444]/5';
+                return 'bg-error-bg border-error-border text-error shadow-md';
             case 'info':
             default:
-                return 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1E40AF] shadow-md shadow-[#3B82F6]/5';
+                return 'bg-tertiary border-secondary text-primary shadow-md';
         }
     };
 
@@ -69,7 +69,7 @@ export const FeedbackContainer: React.FC = () => {
                                 {f.title}
                             </h4>
                             {f.message && (
-                                <p className="text-[11px] sm:text-xs mt-1 opacity-90 leading-snug">
+                                <p className="text-micro sm:text-xs mt-1 opacity-90 leading-snug">
                                     {f.message}
                                 </p>
                             )}
@@ -78,8 +78,9 @@ export const FeedbackContainer: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => dismissFeedback(f.id)}
-                            className="p-1 -mr-1 -mt-1 rounded-lg text-current opacity-60 hover:opacity-100 hover:bg-black/5 transition-all cursor-pointer shrink-0"
+                            className="w-7 h-7 flex items-center justify-center -mr-1 -mt-1 rounded-lg text-current opacity-70 hover:opacity-100 hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-current transition-all cursor-pointer shrink-0"
                             title="Cerrar notificación"
+                            aria-label="Cerrar notificación"
                         >
                             <XIcon size={14} />
                         </button>

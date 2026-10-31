@@ -28,7 +28,7 @@ export const TextoLibreBloque: React.FC<TextoLibreBloqueProps> = ({
     onTogglePageBreak,
 }) => {
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Texto Libre / Párrafo"
                 badge="Anexo / Consideraciones"
@@ -48,7 +48,7 @@ export const TextoLibreBloque: React.FC<TextoLibreBloqueProps> = ({
                     value={contenido.contenido}
                     onChange={(e) => onChange({ ...contenido, contenido: e.target.value })}
                     placeholder="Escriba aquí párrafos explicativos, consideraciones especiales o anexos..."
-                    className="w-full bg-white border border-border rounded-lg p-2.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs leading-relaxed"
+                    className="w-full bg-surface border border-border rounded-lg p-2.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs leading-relaxed"
                 />
             </div>
         </div>

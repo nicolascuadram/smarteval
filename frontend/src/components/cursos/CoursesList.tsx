@@ -103,8 +103,8 @@ export const CoursesList: React.FC = () => {
                     </button>
 
                     {showFilterMenu && (
-                        <div className="absolute right-0 mt-2 w-48 bg-white border border-border rounded-xl shadow-lg p-2 z-30 animate-in fade-in duration-100">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-placeholder px-3 py-1">
+                        <div className="absolute right-0 mt-2 w-48 bg-surface border border-border rounded-xl shadow-lg p-2 z-30 animate-in fade-in duration-100">
+                            <p className="text-micro font-bold uppercase tracking-wider text-placeholder px-3 py-1">
                                 Filtrar por Semestre
                             </p>
                             <button
@@ -139,7 +139,7 @@ export const CoursesList: React.FC = () => {
             {loading ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 animate-pulse">
                     {[1, 2, 3].map((i) => (
-                        <div key={i} className="bg-white rounded-2xl border border-border h-64 p-5 flex flex-col justify-between">
+                        <div key={i} className="bg-surface rounded-2xl border border-border h-64 p-5 flex flex-col justify-between">
                             <div className="bg-neutral/10 h-24 rounded-xl mb-4" />
                             <div className="h-4 bg-neutral/10 rounded w-3/4 mb-2" />
                             <div className="h-3 bg-neutral/10 rounded w-1/2" />
@@ -160,7 +160,7 @@ export const CoursesList: React.FC = () => {
                     ))}
                 </div>
             ) : (
-                <div className="bg-white rounded-2xl border border-dashed border-border p-12 text-center flex flex-col items-center justify-center">
+                <div className="bg-surface rounded-2xl border border-dashed border-border p-12 text-center flex flex-col items-center justify-center">
                     <div className="p-3 bg-tertiary rounded-full text-neutral mb-3">
                         <LayoutGridIcon size={32} />
                     </div>

@@ -101,7 +101,7 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                         <input
                             type="text"
                             id="edit-eval-titulo"
-                            className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                             value={titulo}
                             onChange={(e) => setTitulo(e.target.value)}
                             required
@@ -119,7 +119,7 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                                 id="edit-eval-tipo"
                                 value={tipo}
                                 onChange={(e) => setTipo(e.target.value as TipoEvaluacion)}
-                                className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                                 required
                                 disabled={loading}
                             >
@@ -143,7 +143,7 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                                     onClick={() => setEstado('OCULTO')}
                                     className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                                         estado === 'OCULTO'
-                                            ? 'bg-white text-slate-800 shadow-2xs border border-slate-200 font-bold'
+                                            ? 'bg-surface text-heading shadow-2xs border border-border font-bold'
                                             : 'text-neutral hover:text-heading border border-transparent'
                                     }`}
                                 >
@@ -156,7 +156,7 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                                     onClick={() => setEstado('VISIBLE')}
                                     className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                                         estado === 'VISIBLE'
-                                            ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200 font-bold'
+                                            ? 'bg-success-bg text-success shadow-2xs border border-success-border font-bold'
                                             : 'text-neutral hover:text-heading border border-transparent'
                                     }`}
                                 >
@@ -172,7 +172,7 @@ export const EditEvalModal: React.FC<EditEvalModalProps> = ({
                         <button
                             type="button"
                             onClick={() => setDeleteConfirm(true)}
-                            className="btn btn-sm flex justify-center items-center gap-1 text-red-600 hover:bg-red-50"
+                            className="btn btn-sm flex justify-center items-center gap-1 text-error hover:bg-error-bg"
                             disabled={loading}
                         >
                             <Trash2Icon size={16} />

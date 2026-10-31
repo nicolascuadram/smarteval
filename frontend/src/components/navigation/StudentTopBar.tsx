@@ -96,14 +96,14 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
     const effectiveBackUrl = (!isAuthenticated && (backUrl === '/estudiante' || backUrl === '/estudiante/')) ? '/' : backUrl;
 
     return (
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-border">
+        <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-border">
             <div className="w-full px-4 sm:px-6 lg:px-12 h-16 flex items-center justify-between">
                 {/* Lado Izquierdo: Marca o Navegación de Regreso */}
                 <div className="flex items-center gap-3">
                     {showBack ? (
                         <a
                             href={effectiveBackUrl}
-                            className="w-11 h-11 sm:w-9 sm:h-9 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 rounded-xl border border-border bg-white flex items-center justify-center text-body hover:text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-2xs"
+                            className="w-11 h-11 sm:w-9 sm:h-9 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 rounded-xl border border-border bg-surface flex items-center justify-center text-body hover:text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-2xs"
                             aria-label="Regresar a la página anterior"
                         >
                             <ArrowLeftIcon size={18} />
@@ -120,7 +120,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                                 <span className="font-bold text-base tracking-tight leading-none text-heading">
                                     SmartEval
                                 </span>
-                                <span className="text-[10px] text-neutral font-medium uppercase tracking-wider">
+                                <span className="text-badge text-neutral font-medium uppercase tracking-wider">
                                     Portal Alumno
                                 </span>
                             </div>
@@ -169,7 +169,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                                 >
                                     <span>Avisos</span>
                                     {unreadCount > 0 && (
-                                        <span className="bg-error text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                                        <span className="bg-error text-white text-badge font-bold px-1.5 py-0.5 rounded-full">
                                             {unreadCount}
                                         </span>
                                     )}
@@ -211,7 +211,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                 <div className="flex items-center gap-2">
                     {/* Badge PWA si está instalada */}
                     {isPwa && (
-                        <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary/50 text-primary text-[10px] font-bold">
+                        <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary/50 text-primary text-badge font-bold">
                             <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                             PWA
                         </span>
@@ -222,12 +222,12 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                             {/* Campana de Notificaciones (Visible en mobile topbar con target >= 44x44px) */}
                             <a
                                 href="/estudiante/notificaciones"
-                                className="md:hidden relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-border bg-white flex items-center justify-center text-body hover:text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-2xs"
+                                className="md:hidden relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border border-border bg-surface flex items-center justify-center text-body hover:text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shadow-2xs"
                                 aria-label={`Notificaciones ${unreadCount > 0 ? `(${unreadCount} pendientes)` : ''}`}
                             >
                                 <BellIcon size={20} />
                                 {unreadCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 bg-error text-white text-[9px] font-bold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center ring-2 ring-white">
+                                    <span className="absolute -top-1 -right-1 bg-error text-white text-badge font-bold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center ring-2 ring-surface">
                                         {unreadCount > 9 ? '9+' : unreadCount}
                                     </span>
                                 )}
@@ -251,7 +251,7 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
                         /* En la vista de autenticación, mostrar botón para Escanear QR en lugar de Iniciar Sesión */
                         <a
                             href="/escaner"
-                            className="btn btn-secondary min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 py-2 sm:py-1.5 px-3.5 sm:px-3 text-xs font-semibold rounded-xl border border-border bg-white text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all shadow-2xs no-underline"
+                            className="btn btn-secondary min-h-[44px] sm:min-h-[36px] flex items-center gap-1.5 py-2 sm:py-1.5 px-3.5 sm:px-3 text-xs font-semibold rounded-xl border border-border bg-surface text-heading hover:bg-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all shadow-2xs no-underline"
                             aria-label="Ir al escáner de códigos QR"
                         >
                             <ScanQrCodeIcon size={16} className="text-primary" />
@@ -271,4 +271,3 @@ export const StudentTopBar: React.FC<StudentTopBarProps> = ({
         </header>
     );
 };
-

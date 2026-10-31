@@ -45,8 +45,8 @@ export const PdfTablaCotejo: React.FC<PdfTablaCotejoProps> = ({ contenido, break
             {contenido.mostrar_firma_evaluador && (
                 <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 24 }}>
                     <View style={{ width: 180, alignItems: 'center' }}>
-                        <View style={{ width: 160, borderTopWidth: 1, borderTopColor: '#0F172A', marginBottom: 4 }} />
-                        <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: '#1E293B' }}>
+                        <View style={{ width: 160, borderTopWidth: 1, borderTopColor: '#111C2D', marginBottom: 4 }} />
+                        <Text style={{ fontSize: 8.5, fontFamily: 'Helvetica-Bold', color: '#434655' }}>
                             Firma del Evaluador
                         </Text>
                     </View>

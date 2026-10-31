@@ -13,7 +13,7 @@ export const Table: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ classNam
     });
 
     return (
-        <div className="bg-white rounded-2xl border border-border overflow-hidden shadow-sm" {...props}>
+        <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-sm" {...props}>
             <div className="overflow-x-auto">
                 <table className={`w-full text-left border-collapse ${className}`}>
                     {tableChildren}
@@ -25,7 +25,7 @@ export const Table: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ classNam
 };
 
 export const TableHeader: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> = ({ className = '', children, ...props }) => (
-    <thead className={`bg-[#F8FAFC] border-b border-border text-[11px] font-bold text-neutral uppercase tracking-wider ${className}`} {...props}>
+    <thead className={`bg-background border-b border-border text-micro font-bold text-neutral uppercase tracking-wider ${className}`} {...props}>
         {children}
     </thead>
 );
@@ -121,7 +121,7 @@ export const TableFooter: React.FC<TableFooterProps> = ({
     ...props
 }) => (
     <div
-        className={`px-6 py-3.5 bg-white border-t border-border flex items-center justify-between text-xs text-neutral ${className}`}
+        className={`px-6 py-3.5 bg-surface border-t border-border flex items-center justify-between text-xs text-neutral ${className}`}
         {...props}
     >
         {children ? (

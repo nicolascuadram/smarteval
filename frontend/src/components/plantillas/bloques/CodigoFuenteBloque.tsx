@@ -32,7 +32,7 @@ export const CodigoFuenteBloque: React.FC<CodigoFuenteBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Fragmento de Código"
                 badge="Monospace"
@@ -57,7 +57,7 @@ export const CodigoFuenteBloque: React.FC<CodigoFuenteBloqueProps> = ({
                             value={contenido.titulo_archivo}
                             onChange={(e) => handleChange('titulo_archivo', e.target.value)}
                             placeholder="class InformePresupuestario.cs"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-mono focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-mono focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -67,7 +67,7 @@ export const CodigoFuenteBloque: React.FC<CodigoFuenteBloqueProps> = ({
                         <select
                             value={contenido.lenguaje}
                             onChange={(e) => handleChange('lenguaje', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                         >
                             <option value="csharp">C# / Java</option>
                             <option value="python">Python</option>
@@ -87,7 +87,7 @@ export const CodigoFuenteBloque: React.FC<CodigoFuenteBloqueProps> = ({
                         value={contenido.codigo}
                         onChange={(e) => handleChange('codigo', e.target.value)}
                         placeholder={`class MiClase {\n    void metodo() {\n        // ...\n    }\n}`}
-                        className="w-full bg-slate-900 text-slate-100 font-mono rounded-lg p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary shadow-inner"
+                        className="w-full bg-heading text-surface font-mono rounded-lg p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary shadow-inner"
                     />
                 </div>
             </div>

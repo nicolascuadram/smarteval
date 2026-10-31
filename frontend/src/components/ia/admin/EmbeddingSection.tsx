@@ -82,18 +82,16 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
         }
     };
 
-    const isCurrentPreset = PRESET_EMBEDDINGS.some((p) => p.id === currentModel);
-
     return (
         <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col gap-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-border/60 pb-4">
                 <div>
-                    <h3 className="text-lg font-bold text-headline flex items-center gap-2">
+                    <h3 className="text-lg font-bold text-heading flex items-center gap-2">
                         Modelo de Embeddings (Ingestión Vectorial RAG)
                     </h3>
                     <p className="text-xs text-neutral/70 mt-1">
                         Define el modelo matemático que convierte los fragmentos de texto en vectores. La base de datos PostgreSQL (`pgvector`) está configurada actualmente para{' '}
-                        <strong className="text-headline">{currentDbDimension} dimensiones</strong>.
+                        <strong className="text-heading">{currentDbDimension} dimensiones</strong>.
                     </p>
                 </div>
             </div>
@@ -105,8 +103,16 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                     return (
                         <div
                             key={preset.id}
+                            role="button"
+                            tabIndex={0}
                             onClick={() => onModelChange(preset.id)}
-                            className={`p-4 rounded-xl border cursor-pointer transition flex flex-col justify-between gap-2 ${
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    onModelChange(preset.id);
+                                }
+                            }}
+                            className={`p-4 rounded-xl border cursor-pointer transition flex flex-col justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                                 isSelected
                                     ? 'border-primary bg-primary/5 ring-1 ring-primary'
                                     : 'border-border bg-background/50 hover:bg-background hover:border-border/80'
@@ -114,23 +120,23 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                         >
                             <div>
                                 <div className="flex items-center justify-between gap-1">
-                                    <span className="text-xs font-bold text-headline">{preset.name}</span>
+                                    <span className="text-xs font-bold text-heading">{preset.name}</span>
                                     {preset.isFree && (
-                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                        <span className="text-badge font-bold px-1.5 py-0.5 rounded bg-success-bg text-success border border-success-border">
                                             GRATIS
                                         </span>
                                     )}
                                 </div>
-                                <p className="text-[11px] text-neutral/60 mt-1">{preset.desc}</p>
+                                <p className="text-micro text-neutral/60 mt-1">{preset.desc}</p>
                             </div>
-                            <div className="flex items-center justify-between pt-2 border-t border-border/40 text-[11px]">
+                            <div className="flex items-center justify-between pt-2 border-t border-border/40 text-micro">
                                 <span className="font-mono text-neutral/70">{preset.dims} dims</span>
                                 {preset.dims === currentDbDimension ? (
-                                    <span className="text-emerald-600 font-semibold flex items-center gap-1">
+                                    <span className="text-success font-semibold flex items-center gap-1">
                                         <CheckIcon size={12} /> BD Compatible
                                     </span>
                                 ) : (
-                                    <span className="text-amber-600 font-semibold">Requiere ajuste</span>
+                                    <span className="text-warning font-semibold">Requiere ajuste</span>
                                 )}
                             </div>
                         </div>
@@ -140,7 +146,7 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
 
             {/* Input Personalizado y Botón de Sonda */}
             <div className="flex flex-col gap-2 pt-2">
-                <label className="text-xs font-semibold text-headline">ID del Modelo de Embeddings en OpenRouter:</label>
+                <label htmlFor="embedding-model" className="text-xs font-semibold text-heading">ID del Modelo de Embeddings en OpenRouter:</label>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <input
                         type="text"
@@ -155,7 +161,7 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                         type="button"
                         onClick={handleProbe}
                         disabled={probing || !currentModel}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-bold transition disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-tertiary hover:bg-secondary/40 text-heading border border-border text-xs font-bold transition disabled:opacity-50"
                     >
                         {probing ? (
                             <>
@@ -173,50 +179,50 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                 <div
                     className={`p-4 rounded-xl border flex flex-col gap-3 text-xs transition ${
                         probeResult.is_compatible
-                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                            : 'bg-amber-50/70 border-amber-200 text-amber-900'
+                            ? 'bg-success-bg border-success-border text-heading'
+                            : 'bg-warning-bg border-warning-border text-heading'
                     }`}
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-bold">
                             {probeResult.is_compatible ? (
                                 <>
-                                    <CheckIcon size={16} className="text-emerald-600" />
+                                    <CheckIcon size={16} className="text-success" />
                                     <span>Modelo 100% Compatible con la Base de Datos</span>
                                 </>
                             ) : (
                                 <>
-                                    <AlertCircleIcon size={16} className="text-amber-600" />
+                                    <AlertCircleIcon size={16} className="text-warning" />
                                     <span>Incompatibilidad Dimensional Detectada</span>
                                 </>
                             )}
                         </div>
-                        <span className="text-[11px] text-neutral/60">
+                        <span className="text-micro text-neutral">
                             Fuente: {probeResult.source === 'live_probe' ? 'Sonda en vivo' : 'Catálogo conocido'}
                         </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-current/10">
                         <div>
-                            <span className="text-neutral/70 block">Dimensión del Modelo:</span>
-                            <span className="font-bold text-sm">{probeResult.detected_dimension} dimensiones</span>
+                            <span className="text-neutral block">Dimensión del Modelo:</span>
+                            <span className="font-bold text-sm tabular-nums">{probeResult.detected_dimension} dimensiones</span>
                         </div>
                         <div>
-                            <span className="text-neutral/70 block">Dimensión en PostgreSQL (`tabla_vector`):</span>
-                            <span className="font-bold text-sm">{probeResult.current_db_dimension} dimensiones</span>
+                            <span className="text-neutral block">Dimensión en PostgreSQL (`tabla_vector`):</span>
+                            <span className="font-bold text-sm tabular-nums">{probeResult.current_db_dimension} dimensiones</span>
                         </div>
                     </div>
 
                     {!probeResult.is_compatible && (
-                        <div className="mt-2 pt-2 border-t border-amber-300/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                            <p className="text-[11px] text-amber-900 leading-relaxed">
+                        <div className="mt-2 pt-2 border-t border-warning-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                            <p className="text-micro text-warning leading-relaxed">
                                 Para usar <strong>{probeResult.model_id}</strong> (gratuito) sin errores en PostgreSQL, debes adaptar la columna vectorial a {probeResult.detected_dimension} dimensiones.
                             </p>
                             <button
                                 type="button"
                                 onClick={() => handleMigrateDimension(probeResult.detected_dimension)}
                                 disabled={migrating}
-                                className="shrink-0 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition disabled:opacity-50"
+                                className="shrink-0 px-3.5 py-2 rounded-lg bg-warning hover:opacity-90 text-white font-bold text-xs shadow-sm transition disabled:opacity-50"
                             >
                                 {migrating ? 'Adaptando base de datos...' : `Adaptar a ${probeResult.detected_dimension} dimensiones`}
                             </button>

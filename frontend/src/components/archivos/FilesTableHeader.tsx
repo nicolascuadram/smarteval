@@ -48,8 +48,8 @@ export const FilesTableHeader: React.FC<FilesTableHeaderProps> = ({
                                 disabled={togglingEvalVisibility}
                                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
                                     evaluation.estado === 'VISIBLE'
-                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
-                                        : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
+                                        ? 'bg-success-bg text-success border border-success-border hover:bg-success/10'
+                                        : 'bg-tertiary text-neutral border border-border hover:bg-border/60'
                                 }`}
                                 title={
                                     evaluation.estado === 'VISIBLE'
@@ -103,9 +103,9 @@ export const FilesTableHeader: React.FC<FilesTableHeaderProps> = ({
                     </button>
 
                     {showFilterMenu && (
-                        <div className="absolute right-0 mt-2 w-56 bg-white border border-border rounded-xl shadow-lg p-3 z-30 animate-in fade-in duration-100 flex flex-col gap-2">
+                        <div className="absolute right-0 mt-2 w-56 bg-surface border border-border rounded-xl shadow-lg p-3 z-30 animate-in fade-in duration-100 flex flex-col gap-2">
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-placeholder px-2 mb-1">
+                                <p className="text-micro font-bold uppercase tracking-wider text-placeholder px-2 mb-1">
                                     Tipo de Documento
                                 </p>
                                 <div className="flex flex-col gap-0.5">
@@ -123,7 +123,7 @@ export const FilesTableHeader: React.FC<FilesTableHeaderProps> = ({
                             </div>
                             <hr className="border-border/60" />
                             <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-placeholder px-2 mb-1">
+                                <p className="text-micro font-bold uppercase tracking-wider text-placeholder px-2 mb-1">
                                     Estado
                                 </p>
                                 <div className="flex flex-col gap-0.5">

@@ -130,20 +130,20 @@ export const StudentNotificationsView: React.FC = () => {
     if (loading) {
         return (
             <div className="flex flex-col gap-4">
-                <div className="h-8 w-48 bg-gray-200 rounded-lg animate-pulse" />
+                <div className="h-8 w-48 bg-secondary/60 rounded-lg animate-pulse" />
                 <div className="flex gap-2">
-                    <div className="h-9 w-24 bg-gray-200 rounded-xl animate-pulse" />
-                    <div className="h-9 w-28 bg-gray-200 rounded-xl animate-pulse" />
+                    <div className="h-9 w-24 bg-secondary/60 rounded-xl animate-pulse" />
+                    <div className="h-9 w-28 bg-secondary/60 rounded-xl animate-pulse" />
                 </div>
                 <div className="flex flex-col gap-3 mt-2">
                     {[1, 2, 3, 4].map((i) => (
                         <div
                             key={i}
-                            className="bg-white border border-border rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 animate-pulse"
+                            className="bg-surface border border-border rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 animate-pulse"
                         >
-                            <div className="h-5 w-3/4 bg-gray-200 rounded" />
-                            <div className="h-4 w-full bg-gray-100 rounded" />
-                            <div className="h-3 w-1/4 bg-gray-100 rounded" />
+                            <div className="h-5 w-3/4 bg-secondary/60 rounded" />
+                            <div className="h-4 w-full bg-tertiary rounded" />
+                            <div className="h-3 w-1/4 bg-tertiary rounded" />
                         </div>
                     ))}
                 </div>
@@ -196,7 +196,7 @@ export const StudentNotificationsView: React.FC = () => {
                     }`}
                 >
                     <span>Todas</span>
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filter === 'TODAS' ? 'bg-white/20' : 'bg-gray-100'}`}>
+                    <span className={`text-badge px-1.5 py-0.2 rounded-full ${filter === 'TODAS' ? 'bg-white/20' : 'bg-tertiary'}`}>
                         {notifications.length}
                     </span>
                 </button>
@@ -212,7 +212,7 @@ export const StudentNotificationsView: React.FC = () => {
                 >
                     <span>No leídas</span>
                     {unreadCount > 0 && (
-                        <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${filter === 'NO_LEIDAS' ? 'bg-white/20' : 'bg-error text-white font-bold'}`}>
+                        <span className={`text-badge px-1.5 py-0.2 rounded-full ${filter === 'NO_LEIDAS' ? 'bg-white/20' : 'bg-error text-white font-bold'}`}>
                             {unreadCount}
                         </span>
                     )}
@@ -221,7 +221,7 @@ export const StudentNotificationsView: React.FC = () => {
 
             {/* Lista de Alertas o Estado Vacío */}
             {displayedNotifications.length === 0 ? (
-                <div className="bg-white border border-dashed border-border rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-3 my-4 shadow-2xs">
+                <div className="bg-surface border border-dashed border-border rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-3 my-4 shadow-2xs">
                     <div className="w-14 h-14 rounded-2xl bg-secondary/50 text-primary flex items-center justify-center">
                         <BellIcon size={26} />
                     </div>
@@ -245,11 +245,19 @@ export const StudentNotificationsView: React.FC = () => {
                         return (
                             <article
                                 key={notif.id}
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => handleNotificationClick(notif)}
-                                className={`rounded-2xl p-4 shadow-2xs transition-all cursor-pointer flex flex-col gap-2 text-left group ${
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleNotificationClick(notif);
+                                    }
+                                }}
+                                className={`rounded-2xl p-4 shadow-2xs transition-all cursor-pointer flex flex-col gap-2 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                                     isUnread
-                                        ? 'bg-white border-2 border-primary/40 ring-1 ring-primary/20 hover:border-primary shadow-xs'
-                                        : 'bg-white/80 border border-border hover:border-primary/30 opacity-90'
+                                        ? 'bg-surface border-2 border-primary/40 ring-1 ring-primary/20 hover:border-primary shadow-xs'
+                                        : 'bg-surface/80 border border-border hover:border-primary/30 opacity-90'
                                 }`}
                             >
                                 <div className="flex items-start justify-between gap-2">
@@ -258,7 +266,7 @@ export const StudentNotificationsView: React.FC = () => {
                                             <span className="w-2 h-2 rounded-full bg-primary shrink-0 animate-pulse" />
                                         )}
                                         {curso?.codigo && (
-                                            <span className="bg-secondary/60 text-primary text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
+                                            <span className="bg-secondary/60 text-primary text-badge font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
                                                 {curso.codigo}
                                             </span>
                                         )}
@@ -269,7 +277,7 @@ export const StudentNotificationsView: React.FC = () => {
                                         </span>
                                     </div>
 
-                                    <span className="text-[11px] text-placeholder flex items-center gap-1 shrink-0">
+                                    <span className="text-micro text-placeholder flex items-center gap-1 shrink-0">
                                         <ClockIcon size={12} />
                                         <span>{formatRelativeTime(notif.created_at)}</span>
                                     </span>
@@ -284,7 +292,7 @@ export const StudentNotificationsView: React.FC = () => {
                                     </p>
                                 </div>
 
-                                <div className="flex items-center justify-between pt-2 border-t border-border/40 text-[11px]">
+                                <div className="flex items-center justify-between pt-2 border-t border-border/40 text-micro">
                                     <span className="text-primary font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                                         <span>
                                             {notif.tipo_evento === 'GESTOR_ASIGNADO'
@@ -295,7 +303,7 @@ export const StudentNotificationsView: React.FC = () => {
                                     </span>
 
                                     {!isUnread && (
-                                        <span className="text-placeholder flex items-center gap-1 text-[10px]">
+                                        <span className="text-placeholder flex items-center gap-1 text-badge">
                                             <CircleCheckIcon size={12} />
                                             <span>Leída</span>
                                         </span>

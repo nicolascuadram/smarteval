@@ -106,7 +106,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
             maxWidth="2xl"
             title={
                 <div className="flex items-center gap-2.5 text-heading font-bold text-lg">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-secondary/60 text-primary flex items-center justify-center shrink-0">
                         <TableIcon size={18} />
                     </div>
                     <span>Generar Instrumento de Evaluación</span>
@@ -116,7 +116,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
         >
             <div className="space-y-5 p-6">
                 {localError && (
-                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-error/10 border border-error/20 text-error text-xs">
+                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-error-bg border border-error-border text-error text-xs">
                         <AlertCircleIcon size={16} className="shrink-0" />
                         <span>{localError}</span>
                     </div>
@@ -133,20 +133,20 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                             onClick={() => setTipoInstrumento('RUBRICA')}
                             className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
                                 tipoInstrumento === 'RUBRICA'
-                                    ? 'border-indigo-500 ring-2 ring-indigo-500/20 bg-indigo-50/40'
+                                    ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
                                     : 'border-border/80 hover:border-border hover:bg-tertiary/20'
                             }`}
                         >
                             <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                                tipoInstrumento === 'RUBRICA' ? 'bg-indigo-100 text-indigo-700' : 'bg-tertiary text-neutral'
+                                tipoInstrumento === 'RUBRICA' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
                             }`}>
                                 <TableIcon size={18} />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <div className={`text-sm font-bold ${tipoInstrumento === 'RUBRICA' ? 'text-indigo-700' : 'text-heading'}`}>
+                                <div className={`text-sm font-bold ${tipoInstrumento === 'RUBRICA' ? 'text-primary' : 'text-heading'}`}>
                                     Rúbrica Analítica
                                 </div>
-                                <div className="text-[11px] text-neutral mt-0.5 leading-relaxed">
+                                <div className="text-micro text-neutral mt-0.5 leading-relaxed">
                                     Escala UTalca de 5 niveles (1.0 a 7.0) con criterios ponderados al 100%.
                                 </div>
                             </div>
@@ -157,20 +157,20 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                             onClick={() => setTipoInstrumento('PAUTA_COTEJO')}
                             className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
                                 tipoInstrumento === 'PAUTA_COTEJO'
-                                    ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/40'
+                                    ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
                                     : 'border-border/80 hover:border-border hover:bg-tertiary/20'
                             }`}
                         >
                             <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                                tipoInstrumento === 'PAUTA_COTEJO' ? 'bg-emerald-100 text-emerald-700' : 'bg-tertiary text-neutral'
+                                tipoInstrumento === 'PAUTA_COTEJO' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
                             }`}>
                                 <CheckSquareIcon size={18} />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <div className={`text-sm font-bold ${tipoInstrumento === 'PAUTA_COTEJO' ? 'text-emerald-700' : 'text-heading'}`}>
+                                <div className={`text-sm font-bold ${tipoInstrumento === 'PAUTA_COTEJO' ? 'text-primary' : 'text-heading'}`}>
                                     Pauta / Lista de Cotejo
                                 </div>
-                                <div className="text-[11px] text-neutral mt-0.5 leading-relaxed">
+                                <div className="text-micro text-neutral mt-0.5 leading-relaxed">
                                     Lista de verificación de cumplimiento con indicadores observables y puntajes.
                                 </div>
                             </div>
@@ -183,16 +183,16 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                     <label className="block text-xs font-bold uppercase tracking-wider text-heading mb-1.5">
                         2. Documento de Evaluación Base
                     </label>
-                    <p className="text-[11px] text-neutral mb-2">
+                    <p className="text-micro text-neutral mb-2">
                         Selecciona el documento previo sobre el cual la IA formulará y correlacionará los criterios de corrección.
                     </p>
 
                     {docFiles.length === 0 ? (
-                        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-3">
-                            <AlertCircleIcon size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                        <div className="p-4 rounded-xl bg-warning-bg border border-warning-border text-warning text-xs flex items-start gap-3">
+                            <AlertCircleIcon size={18} className="text-warning shrink-0 mt-0.5" />
                             <div>
                                 <p className="font-bold">No hay documentos de evaluación disponibles</p>
-                                <p className="text-[11px] mt-0.5 text-amber-700">
+                                <p className="text-micro mt-0.5 text-warning/90">
                                     Para generar una rúbrica o pauta correlacionada, primero debes tener una prueba o guía de evaluación en esta sección.
                                 </p>
                             </div>
@@ -202,7 +202,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                             <select
                                 value={selectedFileId}
                                 onChange={(e) => setSelectedFileId(e.target.value)}
-                                className="w-full appearance-none rounded-xl border-2 border-border/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 bg-white p-3 pr-10 text-xs font-semibold text-heading outline-none cursor-pointer"
+                                className="w-full appearance-none rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 bg-surface p-3 pr-10 text-xs font-semibold text-heading outline-none cursor-pointer"
                             >
                                 {docFiles.map((f) => (
                                     <option key={f.id} value={f.id}>
@@ -229,7 +229,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                         onChange={(e) => setPrompt(e.target.value)}
                         placeholder="Ej: Dar mayor ponderación al análisis crítico y modularidad de código; incluir descriptores detallados para niveles intermedios..."
                         rows={3}
-                        className="w-full rounded-xl border-2 border-border/80 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 p-3 text-xs text-heading placeholder:text-neutral/50 transition-all outline-none resize-y"
+                        className="w-full bg-surface rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
                     />
                 </div>
 
@@ -246,7 +246,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                         type="button"
                         disabled={docFiles.length === 0}
                         onClick={handleStartGeneration}
-                        className="btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold shadow-xs cursor-pointer bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-102"
+                        className="btn btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-102"
                     >
                         <SparklesIcon size={15} />
                         <span>Generar {tipoInstrumento === 'RUBRICA' ? 'Rúbrica' : 'Pauta de Cotejo'}</span>

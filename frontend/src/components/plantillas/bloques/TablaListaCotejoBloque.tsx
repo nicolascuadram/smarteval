@@ -58,7 +58,7 @@ export const TablaListaCotejoBloque: React.FC<TablaListaCotejoBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Pauta / Lista de Cotejo"
                 badge="Verificación Binaria"
@@ -132,7 +132,7 @@ export const TablaListaCotejoBloque: React.FC<TablaListaCotejoBloqueProps> = ({
                                     value={it.indicador}
                                     onChange={(e) => handleUpdateItem(it.id, 'indicador', e.target.value)}
                                     placeholder="Indicador observable o criterio formal..."
-                                    className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                                    className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                                 />
                                 {contenido.mostrar_observaciones && (
                                     <input
@@ -142,7 +142,7 @@ export const TablaListaCotejoBloque: React.FC<TablaListaCotejoBloqueProps> = ({
                                             handleUpdateItem(it.id, 'observaciones_default', e.target.value)
                                         }
                                         placeholder="Comentario u observación por defecto (opcional)..."
-                                        className="w-full bg-white/70 border border-border/70 rounded-lg px-2.5 py-1 text-[11px] text-neutral"
+                                        className="w-full bg-surface/70 border border-border/70 rounded-lg px-2.5 py-1 text-micro text-neutral"
                                     />
                                 )}
                             </div>
@@ -157,9 +157,9 @@ export const TablaListaCotejoBloque: React.FC<TablaListaCotejoBloqueProps> = ({
                                         onChange={(e) =>
                                             handleUpdateItem(it.id, 'puntaje_maximo', parseInt(e.target.value) || 1)
                                         }
-                                        className="w-12 text-center font-semibold bg-white border border-border rounded py-1 text-xs text-heading"
+                                        className="w-12 text-center font-semibold bg-surface border border-border rounded py-1 text-xs text-heading"
                                     />
-                                    <span className="text-[11px] text-neutral">pts</span>
+                                    <span className="text-micro text-neutral">pts</span>
                                 </div>
                             )}
 

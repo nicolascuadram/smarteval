@@ -47,10 +47,10 @@ const TIPOS_EVALUACION: Array<{
         subtitulo: 'Certamen formal con preguntas de desarrollo, casos o alternativas.',
         icono: FileTextIcon,
         colorClasses: {
-            borderActive: 'border-blue-500 ring-2 ring-blue-500/20',
-            bgActive: 'bg-blue-50/40',
-            textActive: 'text-blue-700',
-            iconBg: 'bg-blue-100 text-blue-600',
+            borderActive: 'border-primary ring-2 ring-primary/20',
+            bgActive: 'bg-tertiary/60',
+            textActive: 'text-primary',
+            iconBg: 'bg-secondary text-primary',
         },
         placeholder: 'Ej: Diseña una prueba sobre algoritmos y estructuras de datos. Incluye 3 preguntas de desarrollo conceptual y 4 preguntas de alternativas justificadas...',
         sugerencias: [
@@ -65,10 +65,10 @@ const TIPOS_EVALUACION: Array<{
         subtitulo: 'Desafío integrador en fases con hitos de entrega y especificaciones.',
         icono: FileCodeIcon,
         colorClasses: {
-            borderActive: 'border-purple-500 ring-2 ring-purple-500/20',
-            bgActive: 'bg-purple-50/40',
-            textActive: 'text-purple-700',
-            iconBg: 'bg-purple-100 text-purple-600',
+            borderActive: 'border-primary ring-2 ring-primary/20',
+            bgActive: 'bg-tertiary/60',
+            textActive: 'text-primary',
+            iconBg: 'bg-secondary text-primary',
         },
         placeholder: 'Ej: Diseña un proyecto semestral en 3 fases para el desarrollo de una API REST segura. Detalla los entregables de cada etapa y criterios de aceptación...',
         sugerencias: [
@@ -83,10 +83,10 @@ const TIPOS_EVALUACION: Array<{
         subtitulo: 'Práctica experimental con procedimiento guiado y preguntas de informe.',
         icono: TableIcon,
         colorClasses: {
-            borderActive: 'border-emerald-500 ring-2 ring-emerald-500/20',
-            bgActive: 'bg-emerald-50/40',
-            textActive: 'text-emerald-700',
-            iconBg: 'bg-emerald-100 text-emerald-600',
+            borderActive: 'border-primary ring-2 ring-primary/20',
+            bgActive: 'bg-tertiary/60',
+            textActive: 'text-heading',
+            iconBg: 'bg-tertiary text-heading border border-border',
         },
         placeholder: 'Ej: Guía de laboratorio para medir tiempos de ejecución empíricos en algoritmos. Incluye preparación de entorno, procedimiento paso a paso y 3 preguntas de informe...',
         sugerencias: [
@@ -101,10 +101,10 @@ const TIPOS_EVALUACION: Array<{
         subtitulo: 'Consignas y ejercicios aplicados de resolución autónoma.',
         icono: CheckSquareIcon,
         colorClasses: {
-            borderActive: 'border-amber-500 ring-2 ring-amber-500/20',
-            bgActive: 'bg-amber-50/40',
-            textActive: 'text-amber-700',
-            iconBg: 'bg-amber-100 text-amber-600',
+            borderActive: 'border-primary ring-2 ring-primary/20',
+            bgActive: 'bg-tertiary/60',
+            textActive: 'text-heading',
+            iconBg: 'bg-tertiary text-heading border border-border',
         },
         placeholder: 'Ej: Tarea práctica individual de 4 ejercicios sobre recursividad y programación dinámica. Detalla el formato de entrega y restricciones...',
         sugerencias: [
@@ -203,7 +203,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
         >
             <div className="space-y-5 p-6">
                 {localError && (
-                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-error/10 border border-error/20 text-error text-xs">
+                    <div className="flex items-center gap-2.5 p-3 rounded-xl bg-error-bg border border-error-border text-error text-xs">
                         <AlertCircleIcon size={16} className="shrink-0" />
                         <span>{localError}</span>
                     </div>
@@ -238,7 +238,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                                         <div className={`text-sm font-bold ${isSelected ? item.colorClasses.textActive : 'text-heading'}`}>
                                             {item.titulo}
                                         </div>
-                                        <div className="text-[11px] text-neutral mt-0.5 leading-relaxed">
+                                        <div className="text-micro text-neutral mt-0.5 leading-relaxed">
                                             {item.subtitulo}
                                         </div>
                                     </div>
@@ -255,7 +255,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                             <label className="text-xs font-bold uppercase tracking-wider text-heading">
                                 2. Documentos de Contexto
                             </label>
-                            <p className="text-[11px] text-neutral mt-0.5">
+                            <p className="text-micro text-neutral mt-0.5">
                                 Selecciona los documentos que la IA utilizará como referencia conceptual.
                             </p>
                         </div>
@@ -264,7 +264,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                                 <button
                                     type="button"
                                     onClick={handleSelectAll}
-                                    className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                                    className="text-micro font-semibold text-primary hover:underline cursor-pointer"
                                 >
                                     Seleccionar todos
                                 </button>
@@ -272,7 +272,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                                 <button
                                     type="button"
                                     onClick={handleDeselectAll}
-                                    className="text-[11px] font-semibold text-neutral hover:text-heading hover:underline cursor-pointer"
+                                    className="text-micro font-semibold text-neutral hover:text-heading hover:underline cursor-pointer"
                                 >
                                     Deseleccionar todos
                                 </button>
@@ -316,12 +316,12 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                     )}
 
                     {evaluableFiles.length > 0 && (
-                        <div className="mt-1.5 flex items-center justify-between text-[11px] text-neutral px-1">
+                        <div className="mt-1.5 flex items-center justify-between text-micro text-neutral px-1">
                             <span>
                                 {selectedFileIds.length} documento{selectedFileIds.length === 1 ? '' : 's'} seleccionado{selectedFileIds.length === 1 ? '' : 's'} como contexto
                             </span>
                             {selectedFileIds.length === 0 && (
-                                <span className="text-amber-600 font-medium">
+                                <span className="text-warning font-medium">
                                     (Se generará sin documentos de contexto)
                                 </span>
                             )}
@@ -335,7 +335,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                         <label className="text-xs font-bold uppercase tracking-wider text-heading">
                             3. Instrucciones Pedagógicas Específicas (Prompt)
                         </label>
-                        <span className="text-[11px] text-neutral/80">
+                        <span className="text-micro text-neutral/80">
                             Temas, cantidad de preguntas o enfoques
                         </span>
                     </div>
@@ -345,12 +345,12 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                         onChange={(e) => setPrompt(e.target.value)}
                         placeholder={configActual.placeholder}
                         rows={4}
-                        className="w-full rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-neutral/50 transition-all outline-none resize-y"
+                        className="w-full bg-surface rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
                     />
 
                     {/* Chips con sugerencias rápidas */}
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] text-neutral/70 font-semibold mr-1">
+                        <span className="text-micro text-neutral/70 font-semibold mr-1">
                             Sugerencias:
                         </span>
                         {configActual.sugerencias.map((sug) => (
@@ -360,7 +360,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                                 onClick={() => {
                                     setPrompt((prev) => (prev ? `${prev}. ${sug}` : sug));
                                 }}
-                                className="text-[11px] bg-tertiary/70 hover:bg-tertiary text-neutral hover:text-heading px-2.5 py-1 rounded-lg border border-border/60 transition-colors text-left cursor-pointer"
+                                className="text-micro bg-tertiary/70 hover:bg-tertiary text-neutral hover:text-heading px-2.5 py-1 rounded-lg border border-border/60 transition-colors text-left cursor-pointer"
                             >
                                 + {sug}
                             </button>

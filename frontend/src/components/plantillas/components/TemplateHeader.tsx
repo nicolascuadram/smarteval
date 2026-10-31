@@ -50,7 +50,7 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-2xl shadow-xs px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0 z-20">
+        <div className="bg-surface border border-border rounded-2xl shadow-xs px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0 z-20">
             <div className="flex items-center gap-3">
                 <button
                     type="button"
@@ -94,10 +94,10 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                     }
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer disabled:opacity-50 ${
                         estadoVisibilidad === 'VISIBLE'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            ? 'bg-success-bg text-success border-success-border hover:bg-success/10'
                             : estadoVisibilidad === 'PROGRAMADO'
-                            ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-                            : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                            ? 'bg-warning-bg text-warning border-warning-border hover:bg-warning/10'
+                            : 'bg-tertiary text-neutral border-border hover:bg-border/60'
                     }`}
                 >
                     {estadoVisibilidad === 'VISIBLE' ? (
@@ -124,7 +124,7 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                         type="button"
                         onClick={() => onViewModeChange('EDITOR')}
                         className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'EDITOR'
-                                ? 'bg-white text-heading font-bold shadow-xs'
+                                ? 'bg-surface text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
                             }`}
                     >
@@ -134,7 +134,7 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                         type="button"
                         onClick={() => onViewModeChange('SPLIT')}
                         className={`hidden sm:flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'SPLIT'
-                                ? 'bg-white text-heading font-bold shadow-xs'
+                                ? 'bg-surface text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
                             }`}
                     >
@@ -145,7 +145,7 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                         type="button"
                         onClick={() => onViewModeChange('PREVIEW')}
                         className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${viewMode === 'PREVIEW'
-                                ? 'bg-white text-heading font-bold shadow-xs'
+                                ? 'bg-surface text-heading font-bold shadow-xs'
                                 : 'text-neutral hover:text-heading'
                             }`}
                     >
@@ -161,13 +161,13 @@ export const TemplateHeader: React.FC<TemplateHeaderProps> = ({
                         Guardando inicial...
                     </span>
                 ) : isDirty ? (
-                    <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                    <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-warning bg-warning-bg border border-warning-border px-2.5 py-1 rounded-lg">
+                        <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" />
                         Cambios sin guardar
                     </span>
                 ) : (
                     <span className="hidden sm:inline-flex items-center gap-1 text-xs text-neutral/70 px-2 py-1">
-                        <CheckIcon size={14} className="text-emerald-500" />
+                        <CheckIcon size={14} className="text-success" />
                         Guardado
                     </span>
                 )}

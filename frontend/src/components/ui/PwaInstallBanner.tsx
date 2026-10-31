@@ -101,7 +101,7 @@ export const PwaInstallBanner: React.FC = () => {
                 aria-label="Instalar SmartEval como aplicación"
                 className="sm:hidden fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] inset-x-4 z-50 animate-in slide-in-from-bottom-5 fade-in duration-300 pointer-events-auto"
             >
-                <div className="bg-white border border-border/80 rounded-2xl p-4 shadow-xl flex items-center justify-between gap-3 backdrop-blur-xs">
+                <div className="bg-surface border border-border/80 rounded-2xl p-4 shadow-xl flex items-center justify-between gap-3 backdrop-blur-xs">
                     {/* Icono de la App */}
                     <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                         <GraduationCapIcon size={24} className="text-primary" />
@@ -147,7 +147,7 @@ export const PwaInstallBanner: React.FC = () => {
                     aria-labelledby="pwa-install-help-title"
                     className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
                 >
-                    <div className="bg-white rounded-2xl border border-border p-6 shadow-2xl w-full max-w-sm flex flex-col gap-4 animate-in slide-in-from-bottom duration-200">
+                    <div className="bg-surface rounded-2xl border border-border p-6 shadow-2xl w-full max-w-sm flex flex-col gap-4 animate-in slide-in-from-bottom duration-200">
                         <div className="flex items-center justify-between">
                             <h3 id="pwa-install-help-title" className="text-base font-bold text-heading">
                                 Instalar SmartEval

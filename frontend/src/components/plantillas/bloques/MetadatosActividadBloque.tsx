@@ -32,7 +32,7 @@ export const MetadatosActividadBloque: React.FC<MetadatosActividadBloqueProps> =
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Metadatos de la Actividad"
                 badge="Guía / Laboratorio"
@@ -56,7 +56,7 @@ export const MetadatosActividadBloque: React.FC<MetadatosActividadBloqueProps> =
                         value={contenido.objetivo}
                         onChange={(e) => handleChange('objetivo', e.target.value)}
                         placeholder="Ej. Aplicar los conceptos fundamentales de diseño modular para resolver un problema de arquitectura de software."
-                        className="w-full bg-white border border-border rounded-lg p-2.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
+                        className="w-full bg-surface border border-border rounded-lg p-2.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
                     />
                 </div>
 
@@ -70,7 +70,7 @@ export const MetadatosActividadBloque: React.FC<MetadatosActividadBloqueProps> =
                             value={contenido.metodologia}
                             onChange={(e) => handleChange('metodologia', e.target.value)}
                             placeholder="Trabajo individual / Trabajo grupal"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -82,7 +82,7 @@ export const MetadatosActividadBloque: React.FC<MetadatosActividadBloqueProps> =
                             value={contenido.herramientas}
                             onChange={(e) => handleChange('herramientas', e.target.value)}
                             placeholder="Visual Studio Code, StarUML, GitHub"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>
@@ -97,7 +97,7 @@ export const MetadatosActividadBloque: React.FC<MetadatosActividadBloqueProps> =
                             value={contenido.escala_evaluacion}
                             onChange={(e) => handleChange('escala_evaluacion', e.target.value)}
                             placeholder="Escala de 1 a 7"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -109,7 +109,7 @@ export const MetadatosActividadBloque: React.FC<MetadatosActividadBloqueProps> =
                             value={contenido.canal_entrega}
                             onChange={(e) => handleChange('canal_entrega', e.target.value)}
                             placeholder="SmartEval / Educandus"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                 </div>

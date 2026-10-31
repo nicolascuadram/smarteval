@@ -2,31 +2,63 @@
 
 @theme {
 
-  /* ---- Colores ---- */
+  /* ---- Colores Institucionales y Semánticos (DESIGN.md) ---- */
   --color-primary: #004AC6;
+  --color-primary-hover: #003A9E;
   --color-secondary: #D0E1FB;
   --color-tertiary: #F0F3FF;
   --color-background: #F9F9FF;
+  --color-surface: #FFFFFF;
   --color-border: #E5E7EB;
   --color-warning: #BC4800;
+  --color-warning-bg: #FFFBEB;
+  --color-warning-border: #FDE68A;
   --color-error: #BA1A1A;
+  --color-error-bg: #FEF2F2;
+  --color-error-border: #FECACA;
+  --color-success: #107C41;
+  --color-success-bg: #ECFDF5;
+  --color-success-border: #A7F3D0;
   --color-neutral: #505F76;
   --color-heading: #111C2D;
   --color-body: #434655;
-  --color-placeholder: #737686;
+  --color-placeholder: #646878;
+
+  /* ---- Escala Tipográfica Complementaria ---- */
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --text-badge: 0.625rem;
+  --text-badge--line-height: 0.875rem;
 
   /* ---- Sombras ---- */
   --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
   --shadow-card-hover: 0 4px 12px 0 rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
 
   /* ---- Fuentes ---- */
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Superficies nativas del navegador (Craft Floor) */
+::selection {
+  background-color: var(--color-secondary);
+  color: var(--color-primary);
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  caret-color: var(--color-primary);
+}
+
+table,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 @font-face {
@@ -122,7 +154,7 @@
 /* Botones */
 
 .btn {
-  @apply inline-flex items-center justify-center gap-2 font-semibold text-nowrap no-underline rounded-lg cursor-pointer transition-all duration-150 text-base px-4 py-2 border-[1.5px] border-border;
+  @apply inline-flex items-center justify-center gap-2 font-semibold text-nowrap no-underline rounded-lg cursor-pointer transition-all duration-150 text-base px-4 py-2 border-[1.5px] border-border disabled:opacity-55 disabled:cursor-not-allowed;
 }
 
 .btn:focus-visible {
@@ -133,27 +165,36 @@
   @apply bg-primary text-white border-primary;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background-color: color-mix(in srgb, var(--color-primary) 85%, black);
   border-color: color-mix(in srgb, var(--color-primary) 85%, black);
 }
 
 .btn-secondary {
-  @apply bg-white text-heading border-border hover:bg-tertiary;
+  @apply bg-surface text-heading border-border hover:bg-tertiary;
+}
+
+.btn-danger {
+  @apply bg-error text-white border-error;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-error) 85%, black);
+  border-color: color-mix(in srgb, var(--color-error) 85%, black);
 }
 
 .btn-sm {
-  @apply text-sm;
+  @apply text-sm px-3.5 py-1.5;
 }
 
 .btn-filter {
-  @apply flex items-center justify-center gap-2 px-4 py-2 rounded-lg shadow-xs cursor-pointer no-underline font-semibold text-nowrap text-sm bg-white border-[1.5px] border-border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary hover:bg-tertiary;
+  @apply flex items-center justify-center gap-2 px-4 py-2 rounded-lg shadow-xs cursor-pointer no-underline font-semibold text-nowrap text-sm bg-surface border-[1.5px] border-border transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary hover:bg-tertiary;
 }
 
 /* Scrollbar estilizada para paneles de edición y visores */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+  scrollbar-color: color-mix(in srgb, var(--color-neutral) 35%, transparent) transparent;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -166,12 +207,12 @@
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+  background: color-mix(in srgb, var(--color-neutral) 35%, transparent);
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.7);
+  background: color-mix(in srgb, var(--color-neutral) 65%, transparent);
 }
 
 /* Ocultamiento instantáneo de caracteres en campos de contraseña (elimina el eco temporal del SO) */

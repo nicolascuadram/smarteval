@@ -50,11 +50,11 @@ export const AiGenerationWidget: React.FC = () => {
                 return (
                     <div
                         key={job.id}
-                        className={`pointer-events-auto rounded-2xl border p-4 shadow-xl backdrop-blur-md bg-white/95 transition-all duration-300 animate-in slide-in-from-bottom-5 fade-in ${
+                        className={`pointer-events-auto rounded-2xl border p-4 shadow-xl backdrop-blur-md bg-surface/95 transition-all duration-300 animate-in slide-in-from-bottom-5 fade-in ${
                             job.estado === 'COMPLETADO'
-                                ? 'border-emerald-500/40 shadow-emerald-500/15'
+                                ? 'border-success-border shadow-success/10'
                                 : job.estado === 'ERROR'
-                                ? 'border-red-500/40 shadow-red-500/10'
+                                ? 'border-error-border shadow-error/10'
                                 : 'border-primary/30 shadow-primary/10'
                         }`}
                     >
@@ -67,12 +67,12 @@ export const AiGenerationWidget: React.FC = () => {
                                     </div>
                                 )}
                                 {job.estado === 'COMPLETADO' && (
-                                    <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                                    <div className="w-6 h-6 rounded-full bg-success-bg text-success flex items-center justify-center shrink-0">
                                         <CircleCheckIcon size={15} />
                                     </div>
                                 )}
                                 {job.estado === 'ERROR' && (
-                                    <div className="w-6 h-6 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                                    <div className="w-6 h-6 rounded-full bg-error-bg text-error flex items-center justify-center shrink-0">
                                         <AlertCircleIcon size={15} />
                                     </div>
                                 )}
@@ -86,7 +86,7 @@ export const AiGenerationWidget: React.FC = () => {
 
                             <div className="flex items-center gap-2 shrink-0">
                                 {job.estado === 'GENERANDO' && (
-                                    <span className="font-mono text-[11px] font-semibold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
+                                    <span className="font-mono text-micro font-semibold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
                                         {formatSeconds(job.segundos)}
                                     </span>
                                 )}
@@ -94,7 +94,7 @@ export const AiGenerationWidget: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => dismissAiGeneration(job.id)}
-                                    className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg text-neutral hover:text-heading hover:bg-black/5 transition-colors cursor-pointer shrink-0"
+                                    className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg text-neutral hover:text-heading hover:bg-tertiary transition-colors cursor-pointer shrink-0"
                                     title="Cerrar notificación"
                                     aria-label="Cerrar notificación"
                                 >
@@ -107,7 +107,7 @@ export const AiGenerationWidget: React.FC = () => {
                         <div className="pt-3 pb-1">
                             <div className="flex items-center gap-1.5 min-w-0">
                                 {job.tipoEspecifico && (
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-tertiary text-neutral shrink-0 border border-border/60 uppercase tracking-wider">
+                                    <span className="text-badge font-semibold px-2 py-0.5 rounded-md bg-tertiary text-neutral shrink-0 border border-border/60 uppercase tracking-wider">
                                         {formatTipoEvaluacion(job.tipoEspecifico)}
                                     </span>
                                 )}
@@ -116,22 +116,22 @@ export const AiGenerationWidget: React.FC = () => {
                                 </h4>
                             </div>
 
-                            <p className="text-[11px] text-neutral mt-1.5 leading-snug transition-all duration-300 min-h-[2.25rem] flex items-center">
+                            <p className="text-micro text-neutral mt-1.5 leading-snug transition-all duration-300 min-h-[2.25rem] flex items-center">
                                 {job.estado === 'ERROR' ? job.errorMensaje : job.descripcionPaso}
                             </p>
 
                             {/* Barra de Progreso Dinámica */}
                             {job.estado === 'GENERANDO' && (
                                 <div className="mt-3 space-y-1.5">
-                                    <div className="flex items-center justify-between text-[11px] text-neutral">
+                                    <div className="flex items-center justify-between text-micro text-neutral">
                                         <span className="font-medium text-primary">
                                             Paso {job.pasoActual} de {job.totalPasos}
                                         </span>
                                         <span className="font-semibold text-heading font-mono">{progressPercentage}%</span>
                                     </div>
-                                    <div className="w-full h-2 bg-neutral-100 rounded-full overflow-hidden relative">
+                                    <div className="w-full h-2 bg-tertiary rounded-full overflow-hidden relative">
                                         <div
-                                            className="h-full bg-linear-to-r from-primary via-indigo-600 to-primary transition-all duration-700 ease-out rounded-full relative overflow-hidden"
+                                            className="h-full bg-primary transition-all duration-700 ease-out rounded-full relative overflow-hidden"
                                             style={{ width: `${progressPercentage}%` }}
                                         >
                                             <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/35 to-transparent animate-pulse" />
@@ -147,7 +147,7 @@ export const AiGenerationWidget: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => handleNavigate(job)}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary/90 text-white shadow-xs hover:shadow-sm cursor-pointer transition-all hover:scale-102 active:scale-98"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-xs hover:shadow-sm cursor-pointer transition-all hover:scale-102 active:scale-98"
                                 >
                                     <span>Ver y Editar</span>
                                     <ArrowRightIcon size={13} />

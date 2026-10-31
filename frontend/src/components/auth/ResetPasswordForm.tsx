@@ -155,7 +155,7 @@ export const ResetPasswordForm: React.FC = () => {
     // 1. Estado: Verificando token de recuperación
     if (status === 'verifying') {
         return (
-            <div className="bg-white rounded-2xl border border-border p-8 shadow-sm max-w-md w-full flex flex-col items-center text-center gap-4">
+            <div className="bg-surface rounded-2xl border border-border p-8 shadow-sm max-w-md w-full flex flex-col items-center text-center gap-4">
                 <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
                     <RotateCwIcon size={26} className="animate-spin" />
                 </div>
@@ -174,8 +174,8 @@ export const ResetPasswordForm: React.FC = () => {
     // 2. Estado: Enlace inválido o expirado
     if (status === 'invalid') {
         return (
-            <div className="bg-white rounded-2xl border border-border p-8 shadow-sm max-w-md w-full flex flex-col items-center text-center gap-5">
-                <div className="w-16 h-16 rounded-full bg-red-100 text-error flex items-center justify-center shrink-0">
+            <div className="bg-surface rounded-2xl border border-border p-8 shadow-sm max-w-md w-full flex flex-col items-center text-center gap-5">
+                <div className="w-16 h-16 rounded-full bg-error-bg text-error flex items-center justify-center shrink-0">
                     <AlertCircleIcon size={32} />
                 </div>
                 <div className="flex flex-col gap-2">
@@ -205,8 +205,8 @@ export const ResetPasswordForm: React.FC = () => {
     // 3. Estado: Éxito tras actualizar contraseña
     if (status === 'success') {
         return (
-            <div className="bg-white rounded-2xl border border-border p-8 shadow-sm max-w-md w-full flex flex-col items-center text-center gap-5">
-                <div className="w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0">
+            <div className="bg-surface rounded-2xl border border-border p-8 shadow-sm max-w-md w-full flex flex-col items-center text-center gap-5">
+                <div className="w-16 h-16 rounded-full bg-success-bg text-success flex items-center justify-center shrink-0">
                     <CircleCheckIcon size={36} />
                 </div>
                 <div className="flex flex-col gap-2">
@@ -232,7 +232,7 @@ export const ResetPasswordForm: React.FC = () => {
 
     // 4. Estado: Sesión de recuperación válida - Formulario de cambio de contraseña
     return (
-        <div className="bg-white rounded-2xl border border-border p-8 shadow-sm max-w-md w-full flex flex-col gap-6">
+        <div className="bg-surface rounded-2xl border border-border p-8 shadow-sm max-w-md w-full flex flex-col gap-6">
             <div className="flex flex-col items-center text-center gap-2">
                 <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
                     <LockIcon size={24} />
@@ -246,7 +246,7 @@ export const ResetPasswordForm: React.FC = () => {
             </div>
 
             {errorMessage && (
-                <div className="bg-red-50 border border-error/30 text-error text-xs rounded-lg p-3 flex items-start gap-2">
+                <div className="bg-error-bg border border-error-border text-error text-xs rounded-lg p-3 flex items-start gap-2">
                     <AlertCircleIcon size={16} className="shrink-0 mt-0.5" />
                     <span>{errorMessage}</span>
                 </div>
@@ -265,7 +265,7 @@ export const ResetPasswordForm: React.FC = () => {
                             id="new-password"
                             name="new-password"
                             autoComplete="new-password"
-                            className={`w-full bg-white border border-border rounded-lg pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
+                            className={`w-full bg-surface border border-border rounded-lg pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
                             style={!showPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
                             placeholder="Mínimo 6 caracteres"
                             value={password}
@@ -298,7 +298,7 @@ export const ResetPasswordForm: React.FC = () => {
                             id="confirm-password"
                             name="confirm-password"
                             autoComplete="new-password"
-                            className={`w-full bg-white border border-border rounded-lg pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showConfirmPassword ? 'secure-password-mask' : ''}`}
+                            className={`w-full bg-surface border border-border rounded-lg pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showConfirmPassword ? 'secure-password-mask' : ''}`}
                             style={!showConfirmPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
                             placeholder="Repite la nueva contraseña"
                             value={confirmPassword}
@@ -321,12 +321,12 @@ export const ResetPasswordForm: React.FC = () => {
 
                 {/* Validaciones en tiempo real */}
                 <div className="bg-tertiary/40 rounded-lg p-3 text-xs space-y-1.5 border border-border/50">
-                    <div className={`flex items-center gap-1.5 ${isMinLength ? 'text-green-600 font-medium' : 'text-neutral'}`}>
-                        <CircleCheckIcon size={14} className={isMinLength ? 'text-green-600' : 'text-neutral/60'} />
+                    <div className={`flex items-center gap-1.5 ${isMinLength ? 'text-success font-medium' : 'text-neutral'}`}>
+                        <CircleCheckIcon size={14} className={isMinLength ? 'text-success' : 'text-neutral/60'} />
                         <span>Mínimo 6 caracteres</span>
                     </div>
-                    <div className={`flex items-center gap-1.5 ${hasConfirm ? (isMatch ? 'text-green-600 font-medium' : 'text-error font-medium') : 'text-neutral'}`}>
-                        <CircleCheckIcon size={14} className={hasConfirm ? (isMatch ? 'text-green-600' : 'text-error') : 'text-neutral/60'} />
+                    <div className={`flex items-center gap-1.5 ${hasConfirm ? (isMatch ? 'text-success font-medium' : 'text-error font-medium') : 'text-neutral'}`}>
+                        <CircleCheckIcon size={14} className={hasConfirm ? (isMatch ? 'text-success' : 'text-error') : 'text-neutral/60'} />
                         <span>Las contraseñas coinciden</span>
                     </div>
                 </div>

@@ -116,7 +116,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
     const isAyudante = initialUser?.rol === 'ESTUDIANTE';
     const roleBadgeText = isAyudante ? 'AYUDANTE' : 'DOCENTE';
     const roleBadgeColor = isAyudante
-        ? 'text-indigo-700 bg-indigo-50 border border-indigo-200'
+        ? 'text-primary bg-tertiary border border-secondary'
         : 'text-primary bg-primary/10';
     const brandHref = isAyudante ? '/estudiante' : '/docente/cursos';
 

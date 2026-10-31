@@ -152,7 +152,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
     // 1. Estado de carga / comprobación
     if (!isPublic && (authLoading || checkingAccess)) {
         return (
-            <div className="bg-white rounded-3xl border border-border p-8 sm:p-12 text-center shadow-xs flex flex-col items-center justify-center gap-4">
+            <div className="bg-surface rounded-3xl border border-border p-8 sm:p-12 text-center shadow-xs flex flex-col items-center justify-center gap-4">
                 <div className="w-10 h-10 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
                 <div className="flex flex-col gap-1">
                     <h2 className="text-base font-bold text-heading">Comprobando permisos de acceso</h2>
@@ -171,13 +171,13 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
         );
 
         return (
-            <div className="bg-white rounded-3xl border border-border p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
+            <div className="bg-surface rounded-3xl border border-border p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
                 <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                     <LockIcon size={30} />
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <span className="px-3 py-1 text-[11px] font-bold uppercase rounded-full bg-primary/10 text-primary border border-primary/20 self-center">
+                    <span className="px-3 py-1 text-micro font-bold uppercase rounded-full bg-primary/10 text-primary border border-primary/20 self-center">
                         Acceso Restringido
                     </span>
                     <h1 className="text-xl sm:text-2xl font-bold text-heading">
@@ -209,13 +209,13 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
     // 3. Estado: Curso restringido y usuario AUTENTICADO pero NO AUTORIZADO
     if (!isPublic && user && !hasAccess) {
         return (
-            <div className="bg-white rounded-3xl border border-red-200 p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-red-50 text-red-700 flex items-center justify-center">
+            <div className="bg-surface rounded-3xl border border-error-border p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-error-bg text-error flex items-center justify-center">
                     <ShieldAlertIcon size={30} />
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <span className="px-3 py-1 text-[11px] font-bold uppercase rounded-full bg-red-50 text-red-800 border border-red-200 self-center">
+                    <span className="px-3 py-1 text-micro font-bold uppercase rounded-full bg-error-bg text-error border border-error-border self-center">
                         Acceso No Autorizado
                     </span>
                     <h1 className="text-xl sm:text-2xl font-bold text-heading">
@@ -227,12 +227,12 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                     </p>
                 </div>
 
-                <div className="p-4 bg-amber-50/80 border border-amber-200/80 rounded-2xl text-left text-xs text-amber-950 flex flex-col gap-1 w-full leading-relaxed">
-                    <div className="flex items-center gap-2 font-bold text-amber-900">
-                        <InfoIcon size={16} className="text-amber-700 shrink-0" />
+                <div className="p-4 bg-warning-bg border border-warning-border rounded-2xl text-left text-xs text-warning flex flex-col gap-1 w-full leading-relaxed">
+                    <div className="flex items-center gap-2 font-bold text-warning">
+                        <InfoIcon size={16} className="text-warning shrink-0" />
                         <span>¿Cómo obtener acceso?</span>
                     </div>
-                    <p className="text-amber-900/90 pl-6">
+                    <p className="text-warning/90 pl-6">
                         Solicita al docente a cargo de la asignatura que agregue tu correo institucional a la lista de estudiantes del curso en SmartEval.
                     </p>
                 </div>
@@ -258,13 +258,13 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
     // 4. Estado: Evaluación en estado OCULTO (En preparación por el docente)
     if (evaluacion.estado === 'OCULTO') {
         return (
-            <div className="bg-white rounded-3xl border border-border p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
+            <div className="bg-surface rounded-3xl border border-border p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-tertiary text-neutral flex items-center justify-center">
                     <EyeOffIcon size={30} />
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <span className="px-3 py-1 text-[11px] font-bold uppercase rounded-full bg-slate-100 text-slate-700 border border-slate-200 self-center">
+                    <span className="px-3 py-1 text-micro font-bold uppercase rounded-full bg-tertiary text-neutral border border-border self-center">
                         EVALUACIÓN EN PREPARACIÓN
                     </span>
                     <h1 className="text-xl sm:text-2xl font-bold text-heading">
@@ -299,14 +299,14 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
         <div className="flex flex-col gap-6 sm:gap-8 w-full">
             {/* Aviso de acceso restringido pero autorizado */}
             {!isPublic && user && hasAccess && (
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-3 shadow-xs">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-success-bg border border-success-border text-xs text-success flex items-center justify-between gap-3 shadow-xs">
                     <div className="flex items-center gap-2.5">
-                        <CircleCheckIcon size={18} className="text-emerald-600 shrink-0" />
+                        <CircleCheckIcon size={18} className="text-success shrink-0" />
                         <span>
                             Acceso verificado para <strong>{user.correo}</strong> en lista de estudiantes autorizados.
                         </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold text-[10px] uppercase shrink-0">
+                    <span className="px-2 py-0.5 rounded-md bg-success/15 text-success font-bold text-badge uppercase shrink-0">
                         Autorizado
                     </span>
                 </div>
@@ -317,7 +317,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
 
             {/* Cabecera del Repositorio de la Evaluación */}
             <div
-                className="bg-white rounded-3xl border border-border p-5 sm:p-7 shadow-xs flex flex-col gap-5 sm:gap-6"
+                className="bg-surface rounded-3xl border border-border p-5 sm:p-7 shadow-xs flex flex-col gap-5 sm:gap-6"
                 data-eval-id={evaluacion.id}
             >
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -325,7 +325,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                         <span className="px-2.5 py-1 text-xs font-bold uppercase rounded-full bg-primary/10 text-primary border border-primary/20">
                             {evaluacion.tipo}
                         </span>
-                        <span className="px-2.5 py-1 text-xs font-bold uppercase rounded-full bg-emerald-100 text-emerald-800">
+                        <span className="px-2.5 py-1 text-xs font-bold uppercase rounded-full bg-success-bg text-success border border-success-border">
                             Disponible
                         </span>
                     </div>
@@ -390,7 +390,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                             return (
                                 <div
                                     key={file.id}
-                                    className="bg-white rounded-2xl border border-border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs hover:border-primary/40 transition-colors"
+                                    className="bg-surface rounded-2xl border border-border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs hover:border-primary/40 transition-colors"
                                 >
                                     <div className="flex items-start sm:items-center gap-3.5 min-w-0">
                                         <div className="p-2.5 bg-secondary/50 text-primary rounded-xl shrink-0 mt-0.5 sm:mt-0">
@@ -402,7 +402,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                                                     {file.nombre}
                                                 </h3>
                                                 {file.qr_inyectado && (
-                                                    <span className="px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-primary/10 text-primary rounded shrink-0">
+                                                    <span className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-primary/10 text-primary rounded shrink-0">
                                                         QR
                                                     </span>
                                                 )}
@@ -445,7 +445,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                         })}
                     </div>
                 ) : (
-                    <div className="bg-white rounded-2xl border border-border p-8 text-center text-neutral flex flex-col items-center gap-2">
+                    <div className="bg-surface rounded-2xl border border-border p-8 text-center text-neutral flex flex-col items-center gap-2">
                         <FileTextIcon size={32} className="text-placeholder" />
                         <p className="font-bold text-heading text-sm">No hay material liberado aún</p>
                         <p className="text-xs text-placeholder max-w-sm">
@@ -456,8 +456,8 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
 
                 {/* Archivos Programados (si los hay) */}
                 {scheduledFiles.length > 0 && (
-                    <div className="mt-2 p-3.5 sm:p-4 rounded-2xl bg-amber-50/70 border border-amber-200/60 flex items-center gap-3 text-xs text-amber-900">
-                        <ClockIcon size={18} className="text-amber-600 shrink-0" />
+                    <div className="mt-2 p-3.5 sm:p-4 rounded-2xl bg-warning-bg border border-warning-border flex items-center gap-3 text-xs text-warning">
+                        <ClockIcon size={18} className="text-warning shrink-0" />
                         <span>
                             Hay <strong>{scheduledFiles.length} documento(s)</strong> programado(s) que se liberarán automáticamente al finalizar el periodo de evaluación.
                         </span>

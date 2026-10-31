@@ -168,7 +168,7 @@ export const AuthCallbackView: React.FC = () => {
     }, []);
 
     return (
-        <div className="w-full max-w-md bg-white border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
+        <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
             {status === 'verifying' && (
                 <>
                     <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center">
@@ -187,7 +187,7 @@ export const AuthCallbackView: React.FC = () => {
 
             {status === 'success' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-success-bg text-success flex items-center justify-center">
                         <CircleCheckIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">
@@ -198,7 +198,7 @@ export const AuthCallbackView: React.FC = () => {
                             Sesión iniciada correctamente. Redirigiendo a tu portal institucional...
                         </p>
                     </div>
-                    <div className="w-full bg-emerald-50 text-emerald-800 text-xs rounded-lg p-3 border border-emerald-200">
+                    <div className="w-full bg-success-bg text-success text-xs rounded-lg p-3 border border-success-border">
                         Redirigiendo a tu portal en unos instantes...
                     </div>
                 </>
@@ -206,7 +206,7 @@ export const AuthCallbackView: React.FC = () => {
 
             {status === 'unauthorized_domain' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-red-50 text-error flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-error-bg text-error flex items-center justify-center">
                         <ShieldAlertIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">
@@ -218,7 +218,7 @@ export const AuthCallbackView: React.FC = () => {
                                 'Acceso denegado: Únicamente se permite el acceso a cuentas institucionales de la Universidad de Talca (@utalca.cl o @alumnos.utalca.cl).'}
                         </p>
                     </div>
-                    <div className="w-full bg-amber-50 text-amber-800 text-xs rounded-lg p-3 border border-amber-200 text-start">
+                    <div className="w-full bg-warning-bg text-warning text-xs rounded-lg p-3 border border-warning-border text-start">
                         Por motivos de seguridad, solo los correos corporativos o de estudiante oficiales de la UTalca pueden acceder a la plataforma.
                     </div>
                     <div className="w-full pt-2">
@@ -235,7 +235,7 @@ export const AuthCallbackView: React.FC = () => {
 
             {status === 'error' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-warning-bg text-warning flex items-center justify-center">
                         <AlertCircleIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">

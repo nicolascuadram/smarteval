@@ -179,8 +179,8 @@ export const StudentProfileView: React.FC = () => {
     if (!isMounted || authLoading || !user) {
         return (
             <div className="flex flex-col gap-4 animate-pulse">
-                <div className="h-32 w-full bg-gray-200 rounded-3xl" />
-                <div className="h-44 w-full bg-gray-200 rounded-3xl" />
+                <div className="h-32 w-full bg-secondary/50 rounded-3xl" />
+                <div className="h-44 w-full bg-secondary/50 rounded-3xl" />
             </div>
         );
     }
@@ -198,7 +198,7 @@ export const StudentProfileView: React.FC = () => {
     return (
         <div className="flex flex-col gap-6">
             {/* Tarjeta Principal de Cuenta */}
-            <section className="bg-white border border-border rounded-2xl p-6 sm:p-7 shadow-2xs flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
+            <section className="bg-surface border border-border rounded-2xl p-6 sm:p-7 shadow-2xs flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
                 {/* Avatar */}
                 <div className="w-20 h-20 rounded-full bg-primary text-white flex items-center justify-center text-2xl font-black tracking-tight shadow-md ring-4 ring-secondary/50 shrink-0">
                     {initials}
@@ -210,7 +210,7 @@ export const StudentProfileView: React.FC = () => {
                             Estudiante
                         </span>
                         {isAyudante && (
-                            <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full bg-tertiary text-primary border border-primary/20">
                                 <ShieldCheckIcon size={13} />
                                 Ayudante ({ayudantiasCount})
                             </span>
@@ -233,7 +233,7 @@ export const StudentProfileView: React.FC = () => {
             </section>
 
             {/* Tarjeta de Aplicación Móvil (PWA) */}
-            <section className="bg-white border border-border rounded-2xl p-6 shadow-2xs flex flex-col gap-4">
+            <section className="bg-surface border border-border rounded-2xl p-6 shadow-2xs flex flex-col gap-4">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-2xl bg-secondary/50 text-primary flex items-center justify-center shrink-0">
                         <SmartphoneIcon size={22} />
@@ -250,8 +250,8 @@ export const StudentProfileView: React.FC = () => {
 
                 <div className="p-4 rounded-2xl bg-tertiary/60 border border-border/60 flex flex-col gap-2.5">
                     {isPwa ? (
-                        <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
-                            <CircleCheckIcon size={16} className="text-emerald-600 shrink-0" />
+                        <div className="flex items-center gap-2 text-xs font-bold text-success">
+                            <CircleCheckIcon size={16} className="text-success shrink-0" />
                             <span>Aplicación instalada y funcionando en modo nativo.</span>
                         </div>
                     ) : pwaInstallPrompt ? (
@@ -285,9 +285,9 @@ export const StudentProfileView: React.FC = () => {
             </section>
 
             {/* Tarjeta de Notificaciones Push Web */}
-            <section className="bg-white border border-border rounded-2xl p-6 shadow-2xs flex flex-col gap-4">
+            <section className="bg-surface border border-border rounded-2xl p-6 shadow-2xs flex flex-col gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-secondary/60 text-primary flex items-center justify-center shrink-0">
                         {isPushSubscribed ? <BellIcon size={22} /> : <BellOffIcon size={22} />}
                     </div>
                     <div className="flex flex-col">
@@ -296,8 +296,8 @@ export const StudentProfileView: React.FC = () => {
                                 Notificaciones Push Web
                             </h2>
                             {isPushSubscribed && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                <span className="inline-flex items-center gap-1 text-badge font-bold px-2 py-0.5 rounded-full bg-success-bg text-success border border-success-border">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
                                     Activas
                                 </span>
                             )}
@@ -312,14 +312,14 @@ export const StudentProfileView: React.FC = () => {
                     <div
                         className={`p-3 rounded-xl text-xs flex items-center gap-2 border ${
                             pushFeedback.type === 'success'
-                                ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                                : 'bg-red-50 text-red-900 border-red-200'
+                                ? 'bg-success-bg text-success border-success-border'
+                                : 'bg-error-bg text-error border-error-border'
                         }`}
                     >
                         {pushFeedback.type === 'success' ? (
-                            <CircleCheckIcon size={16} className="text-emerald-600 shrink-0" />
+                            <CircleCheckIcon size={16} className="text-success shrink-0" />
                         ) : (
-                            <AlertCircleIcon size={16} className="text-red-600 shrink-0" />
+                            <AlertCircleIcon size={16} className="text-error shrink-0" />
                         )}
                         <span>{pushFeedback.message}</span>
                     </div>
@@ -328,14 +328,14 @@ export const StudentProfileView: React.FC = () => {
                 <div className="p-4 rounded-2xl bg-tertiary/60 border border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     {!pushSupported ? (
                         <div className="flex items-start sm:items-center gap-2.5 text-xs text-neutral">
-                            <AlertCircleIcon size={16} className="text-amber-500 shrink-0 mt-0.5 sm:mt-0" />
+                            <AlertCircleIcon size={16} className="text-warning shrink-0 mt-0.5 sm:mt-0" />
                             <span>
                                 Tu navegador actual no soporta Web Push Notifications de forma nativa. Si estás en iOS, añade la web a la pantalla de inicio para habilitar soporte.
                             </span>
                         </div>
                     ) : pushPermission === 'denied' ? (
-                        <div className="flex items-start sm:items-center gap-2.5 text-xs text-amber-900">
-                            <AlertCircleIcon size={16} className="text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                        <div className="flex items-start sm:items-center gap-2.5 text-xs text-warning">
+                            <AlertCircleIcon size={16} className="text-warning shrink-0 mt-0.5 sm:mt-0" />
                             <span>
                                 Las notificaciones están <strong>bloqueadas</strong> por el navegador. Modifica los permisos del sitio desde la barra de direcciones para recibirlas.
                             </span>
@@ -344,7 +344,7 @@ export const StudentProfileView: React.FC = () => {
                         <>
                             <div className="flex flex-col gap-0.5 text-xs">
                                 <span className="font-semibold text-heading flex items-center gap-1.5">
-                                    <CircleCheckIcon size={14} className="text-emerald-600" />
+                                    <CircleCheckIcon size={14} className="text-success" />
                                     Suscripción activa en este navegador
                                 </span>
                                 <span className="text-neutral">
@@ -386,9 +386,9 @@ export const StudentProfileView: React.FC = () => {
 
             {/* Panel Dedicado de Ayudantía (Solo si el estudiante tiene rol de ayudante activo) */}
             {isAyudante && (
-                <section className="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <section className="bg-tertiary border border-primary/20 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-secondary/60 text-primary flex items-center justify-center shrink-0">
                             <ShieldCheckIcon size={20} />
                         </div>
                         <div className="flex flex-col">
@@ -402,7 +402,7 @@ export const StudentProfileView: React.FC = () => {
                     </div>
                     <a
                         href="/docente"
-                        className="btn btn-primary bg-indigo-600 hover:bg-indigo-700 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 self-stretch sm:self-auto text-white no-underline shadow-xs"
+                        className="btn btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 self-stretch sm:self-auto text-white no-underline shadow-xs"
                     >
                         <span>Ir al Panel Docente</span>
                         <ArrowRightIcon size={14} />
@@ -411,9 +411,9 @@ export const StudentProfileView: React.FC = () => {
             )}
 
             {/* Panel Dedicado: Sesión de Usuario */}
-            <section className="bg-white border border-border rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <section className="bg-surface border border-border rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-red-50 text-error flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-error-bg text-error flex items-center justify-center shrink-0">
                         <LogOutIcon size={20} />
                     </div>
                     <div className="flex flex-col">
@@ -430,14 +430,14 @@ export const StudentProfileView: React.FC = () => {
                     type="button"
                     onClick={handleSignOut}
                     disabled={isSigningOut}
-                    className="btn btn-secondary border-error/30 text-error hover:bg-red-50 hover:text-red-700 hover:border-error/50 min-h-[44px] sm:min-h-[40px] px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 self-stretch sm:self-auto transition-all shadow-2xs cursor-pointer active:scale-98"
+                    className="btn btn-secondary border-error-border text-error hover:bg-error-bg hover:border-error/50 min-h-[44px] sm:min-h-[40px] px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0 self-stretch sm:self-auto transition-all shadow-2xs cursor-pointer active:scale-98"
                 >
                     <LogOutIcon size={16} />
                     <span>{isSigningOut ? 'Cerrando sesión...' : 'Cerrar Sesión'}</span>
                 </button>
             </section>
 
-            <p className="text-[11px] text-center text-placeholder pt-1">
+            <p className="text-micro text-center text-placeholder pt-1">
                 SmartEval v1.0 • Universidad de Talca
             </p>
         </div>

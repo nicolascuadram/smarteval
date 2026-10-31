@@ -76,7 +76,7 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                 {/* Formulario */}
                 <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
                     {!userId && (
-                        <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
+                        <div className="bg-warning-bg border border-warning-border text-warning text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-between">
                             <span>Inicia sesión con tu cuenta para gestionar evaluaciones.</span>
                             <a href="/auth" className="font-bold underline ml-2 shrink-0">Ir a Iniciar Sesión</a>
                         </div>
@@ -91,7 +91,7 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                             type="text"
                             id="eval-titulo"
                             placeholder="Ej: Prueba 1: Estructura Celular"
-                            className="bg-white border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                             value={titulo}
                             onChange={(e) => setTitulo(e.target.value)}
                             required
@@ -109,7 +109,7 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                                 id="eval-tipo"
                                 value={tipo}
                                 onChange={(e) => setTipo(e.target.value as TipoEvaluacion)}
-                                className="bg-white border border-border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                                 disabled={loading}
                             >
                                 <option value="PRUEBA">Prueba</option>
@@ -133,7 +133,7 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                                     onClick={() => setEstado('OCULTO')}
                                     className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                                         estado === 'OCULTO'
-                                            ? 'bg-white text-slate-800 shadow-2xs border border-slate-200 font-bold'
+                                            ? 'bg-surface text-heading shadow-2xs border border-border font-bold'
                                             : 'text-neutral hover:text-heading border border-transparent'
                                     }`}
                                 >
@@ -146,7 +146,7 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                                     onClick={() => setEstado('VISIBLE')}
                                     className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
                                         estado === 'VISIBLE'
-                                            ? 'bg-emerald-50 text-emerald-700 shadow-2xs border border-emerald-200 font-bold'
+                                            ? 'bg-success-bg text-success shadow-2xs border border-success-border font-bold'
                                             : 'text-neutral hover:text-heading border border-transparent'
                                     }`}
                                 >
@@ -158,11 +158,11 @@ export const CreateEvalModal: React.FC<CreateEvalModalProps> = ({
                     </div>
 
                     {estado === 'OCULTO' ? (
-                        <span className="text-[11px] text-placeholder leading-relaxed -mt-1">
+                        <span className="text-micro text-placeholder leading-relaxed -mt-1">
                             La evaluación permanecerá oculta para los estudiantes mientras preparas sus archivos.
                         </span>
                     ) : (
-                        <span className="text-[11px] text-emerald-700 leading-relaxed font-medium -mt-1">
+                        <span className="text-micro text-success leading-relaxed font-medium -mt-1">
                             La evaluación será visible de inmediato en el curso y mediante su código QR.
                         </span>
                     )}

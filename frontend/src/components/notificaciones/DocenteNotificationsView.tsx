@@ -129,26 +129,26 @@ export const DocenteNotificationsView: React.FC = () => {
         switch (tipoEvento) {
             case 'IA_GENERACION_COMPLETA':
                 return (
-                    <div className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-10 h-10 rounded-2xl bg-secondary text-primary flex items-center justify-center shrink-0 shadow-xs">
                         <SparklesIcon size={20} />
                     </div>
                 );
             case 'IA_GENERACION_ERROR':
                 return (
-                    <div className="w-10 h-10 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-10 h-10 rounded-2xl bg-error-bg text-error flex items-center justify-center shrink-0 shadow-xs">
                         <AlertCircleIcon size={20} />
                     </div>
                 );
             case 'GESTOR_ASIGNADO':
                 return (
-                    <div className="w-10 h-10 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-10 h-10 rounded-2xl bg-secondary/60 text-primary flex items-center justify-center shrink-0 shadow-xs">
                         <ShieldCheckIcon size={20} />
                     </div>
                 );
             case 'PAUTA_PUBLICADA':
             case 'MATERIAL_PUBLICADO':
                 return (
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 shadow-xs">
+                    <div className="w-10 h-10 rounded-2xl bg-success-bg text-success flex items-center justify-center shrink-0 shadow-xs">
                         <FileTextIcon size={20} />
                     </div>
                 );
@@ -165,31 +165,31 @@ export const DocenteNotificationsView: React.FC = () => {
         switch (tipoEvento) {
             case 'IA_GENERACION_COMPLETA':
                 return (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase">
+                    <span className="text-badge font-bold px-2 py-0.5 rounded-md bg-secondary/70 text-primary border border-secondary uppercase">
                         Generación IA
                     </span>
                 );
             case 'IA_GENERACION_ERROR':
                 return (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200 uppercase">
+                    <span className="text-badge font-bold px-2 py-0.5 rounded-md bg-error-bg text-error border border-error-border uppercase">
                         Fallo IA
                     </span>
                 );
             case 'GESTOR_ASIGNADO':
                 return (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 uppercase">
+                    <span className="text-badge font-bold px-2 py-0.5 rounded-md bg-tertiary text-heading border border-border uppercase">
                         Asignación
                     </span>
                 );
             case 'PAUTA_PUBLICADA':
                 return (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 uppercase">
+                    <span className="text-badge font-bold px-2 py-0.5 rounded-md bg-success-bg text-success border border-success-border uppercase">
                         Pauta
                     </span>
                 );
             case 'MATERIAL_PUBLICADO':
                 return (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 uppercase">
+                    <span className="text-badge font-bold px-2 py-0.5 rounded-md bg-warning-bg text-warning border border-warning-border uppercase">
                         Material
                     </span>
                 );
@@ -201,20 +201,20 @@ export const DocenteNotificationsView: React.FC = () => {
     if (loading) {
         return (
             <div className="flex flex-col gap-4 max-w-4xl">
-                <div className="h-8 w-56 bg-gray-200 rounded-xl animate-pulse" />
+                <div className="h-8 w-56 bg-border/60 rounded-xl animate-pulse" />
                 <div className="flex gap-2">
-                    <div className="h-9 w-24 bg-gray-200 rounded-xl animate-pulse" />
-                    <div className="h-9 w-28 bg-gray-200 rounded-xl animate-pulse" />
+                    <div className="h-9 w-24 bg-border/60 rounded-xl animate-pulse" />
+                    <div className="h-9 w-28 bg-border/60 rounded-xl animate-pulse" />
                 </div>
                 <div className="flex flex-col gap-3 mt-2">
                     {[1, 2, 3, 4].map((i) => (
                         <div
                             key={i}
-                            className="bg-white border border-border rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 animate-pulse"
+                            className="bg-surface border border-border rounded-2xl p-4 shadow-2xs flex flex-col gap-2.5 animate-pulse"
                         >
-                            <div className="h-5 w-3/4 bg-gray-200 rounded" />
-                            <div className="h-4 w-full bg-gray-100 rounded" />
-                            <div className="h-3 w-1/4 bg-gray-100 rounded" />
+                            <div className="h-5 w-3/4 bg-border/60 rounded" />
+                            <div className="h-4 w-full bg-tertiary rounded" />
+                            <div className="h-3 w-1/4 bg-tertiary rounded" />
                         </div>
                     ))}
                 </div>
@@ -262,7 +262,7 @@ export const DocenteNotificationsView: React.FC = () => {
                     onClick={() => setFilter('TODAS')}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         filter === 'TODAS'
-                            ? 'bg-white text-heading shadow-xs'
+                            ? 'bg-surface text-heading shadow-xs'
                             : 'text-neutral hover:text-heading'
                     }`}
                 >
@@ -273,7 +273,7 @@ export const DocenteNotificationsView: React.FC = () => {
                     onClick={() => setFilter('NO_LEIDAS')}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                         filter === 'NO_LEIDAS'
-                            ? 'bg-white text-heading shadow-xs'
+                            ? 'bg-surface text-heading shadow-xs'
                             : 'text-neutral hover:text-heading'
                     }`}
                 >
@@ -286,7 +286,7 @@ export const DocenteNotificationsView: React.FC = () => {
 
             {/* Listado de Notificaciones */}
             {displayedNotifications.length === 0 ? (
-                <div className="bg-white border border-border rounded-3xl p-10 sm:p-12 text-center flex flex-col items-center justify-center gap-3 shadow-2xs">
+                <div className="bg-surface border border-border rounded-3xl p-10 sm:p-12 text-center flex flex-col items-center justify-center gap-3 shadow-2xs">
                     <div className="w-14 h-14 rounded-full bg-tertiary flex items-center justify-center text-placeholder">
                         <CircleCheckIcon size={28} />
                     </div>
@@ -311,11 +311,19 @@ export const DocenteNotificationsView: React.FC = () => {
                         return (
                             <div
                                 key={notif.id}
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => handleNotificationClick(notif)}
-                                className={`group p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-2xs hover:shadow-xs ${
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleNotificationClick(notif);
+                                    }
+                                }}
+                                className={`group p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-2xs hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                                     isUnread
-                                        ? 'bg-white border-primary/30 ring-1 ring-primary/10 hover:border-primary/50'
-                                        : 'bg-white/90 border-border hover:border-border/80 hover:bg-tertiary/20'
+                                        ? 'bg-surface border-primary/30 ring-1 ring-primary/10 hover:border-primary/50'
+                                        : 'bg-surface/90 border-border hover:border-border/80 hover:bg-tertiary/20'
                                 }`}
                             >
                                 {renderEventIcon(notif.tipo_evento)}
@@ -329,7 +337,7 @@ export const DocenteNotificationsView: React.FC = () => {
                                             {renderEventBadge(notif.tipo_evento)}
                                         </div>
 
-                                        <div className="flex items-center gap-1 text-[11px] text-placeholder shrink-0">
+                                        <div className="flex items-center gap-1 text-micro text-placeholder shrink-0">
                                             <ClockIcon size={12} />
                                             <span>{formatRelativeTime(notif.created_at)}</span>
                                             {isUnread && (

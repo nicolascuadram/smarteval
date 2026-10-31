@@ -44,7 +44,7 @@ export const ImagenFiguraBloque: React.FC<ImagenFiguraBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Imagen / Diagrama"
                 badge="Figura"
@@ -72,7 +72,7 @@ export const ImagenFiguraBloque: React.FC<ImagenFiguraBloqueProps> = ({
                                 type="button"
                                 onClick={() => onChange({ ...contenido, url: '' })}
                                 title="Cambiar o eliminar imagen"
-                                className="absolute top-2 right-2 p-1.5 bg-white text-error border border-border rounded-lg shadow-sm hover:bg-error hover:text-white transition-colors"
+                                className="absolute top-2 right-2 p-1.5 bg-surface text-error border border-border rounded-lg shadow-sm hover:bg-error hover:text-white transition-colors"
                             >
                                 <Trash2Icon size={14} />
                             </button>
@@ -88,7 +88,7 @@ export const ImagenFiguraBloque: React.FC<ImagenFiguraBloqueProps> = ({
                                     value={contenido.epigrafe}
                                     onChange={(e) => onChange({ ...contenido, epigrafe: e.target.value })}
                                     placeholder="Figura 1. Diagrama preliminar de clases"
-                                    className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                                    className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                                 />
                             </div>
                             <div>
@@ -116,7 +116,7 @@ export const ImagenFiguraBloque: React.FC<ImagenFiguraBloqueProps> = ({
                     >
                         <ImageIcon size={32} className="mx-auto text-placeholder mb-2" />
                         <p className="text-xs font-bold text-heading">Haga clic para subir una imagen o diagrama</p>
-                        <p className="text-[11px] text-neutral mt-0.5">Soporta PNG, JPG y WebP (diagramas UML, capturas, esquemas)</p>
+                        <p className="text-micro text-neutral mt-0.5">Soporta PNG, JPG y WebP (diagramas UML, capturas, esquemas)</p>
                         <input
                             ref={fileInputRef}
                             type="file"

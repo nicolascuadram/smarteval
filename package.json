@@ -26,7 +26,10 @@
     "logs:proxy": "docker compose logs -f proxy",
     "logs:tunnel": "docker compose logs -f tunnel",
     "diagnostico:notificaciones": "node scripts/diagnostico-notificaciones.mjs",
-    "openspec": "openspec"
+    "openspec": "openspec",
+    "impeccable": "node scripts/impeccable.mjs",
+    "design:detect": "node scripts/impeccable.mjs detect --no-advisory frontend/src",
+    "design:audit": "node scripts/impeccable.mjs detect frontend/src"
   },
   "devDependencies": {
     "@fission-ai/openspec": "^1.15.0"

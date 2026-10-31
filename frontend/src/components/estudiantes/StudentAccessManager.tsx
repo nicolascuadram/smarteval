@@ -158,8 +158,8 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
 
             {/* Aviso para colaboradores (modo lectura) */}
             {!canManage && !loading && (
-                <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/60 flex items-center gap-3 text-xs text-amber-900 leading-relaxed">
-                    <InfoIcon size={18} className="text-amber-600 shrink-0" />
+                <div className="p-4 rounded-2xl bg-warning-bg border border-warning-border flex items-center gap-3 text-xs text-warning leading-relaxed">
+                    <InfoIcon size={18} className="text-warning shrink-0" />
                     <span>
                         <strong>Modo lectura:</strong> Puedes consultar los estudiantes con acceso a este curso. Solo el
                         Docente Titular o co-docentes pueden modificar la lista blanca de estudiantes autorizados.
@@ -172,7 +172,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                 className={`p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
                     isRestricted
                         ? 'bg-primary/5 border-primary/20 text-heading'
-                        : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                        : 'bg-success-bg border-success-border text-heading'
                 }`}
             >
                 <div className="flex items-start gap-4">
@@ -180,7 +180,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                         className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                             isRestricted
                                 ? 'bg-primary/10 text-primary'
-                                : 'bg-emerald-100 text-emerald-700'
+                                : 'bg-success/15 text-success'
                         }`}
                     >
                         {isRestricted ? <LockIcon size={22} /> : <GlobeIcon size={22} />}
@@ -191,10 +191,10 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                 {isRestricted ? 'Curso con Acceso Restringido' : 'Curso de Acceso Público'}
                             </h2>
                             <span
-                                className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                                className={`px-2.5 py-0.5 rounded-full text-micro font-bold ${
                                     isRestricted
                                         ? 'bg-primary/15 text-primary border border-primary/20'
-                                        : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                        : 'bg-success/15 text-success border border-success-border'
                                 }`}
                             >
                                 {isRestricted ? `${students.length} estudiantes autorizados` : 'Sin lista de control'}
@@ -211,7 +211,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                 {canManage && isRestricted && (
                     <button
                         onClick={() => setIsClearAllOpen(true)}
-                        className="btn btn-secondary btn-sm self-start md:self-center text-xs flex items-center gap-1.5 shrink-0 hover:border-red-300 hover:text-red-700"
+                        className="btn btn-secondary btn-sm self-start md:self-center text-xs flex items-center gap-1.5 shrink-0 hover:border-error-border hover:text-error"
                         title="Eliminar restricciones y permitir acceso abierto"
                     >
                         <GlobeIcon size={14} />
@@ -229,7 +229,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
             ) : isRestricted ? (
                 <div className="flex flex-col gap-4">
                     {/* Barra de Filtro y Contadores */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-border/80 shadow-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface p-3.5 rounded-2xl border border-border/80 shadow-xs">
                         <div className="relative flex-1 max-w-md">
                             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-placeholder">
                                 <SearchIcon size={16} />
@@ -241,7 +241,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Buscar por nombre o correo..."
-                                className="input w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+                                className="input w-full bg-surface pl-9 pr-8 py-2 text-xs rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
                             />
                             {searchQuery && (
                                 <button
@@ -254,12 +254,12 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                         </div>
 
                         <div className="flex items-center gap-2 text-xs text-neutral shrink-0">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-success-bg text-success border border-success-border font-semibold">
                                 <CheckIcon size={12} />
                                 {registeredCount} con cuenta activa
                             </span>
                             {pendingCount > 0 && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-warning-bg text-warning border border-warning-border font-semibold">
                                     <ClockIcon size={12} />
                                     {pendingCount} pre-autorizado{pendingCount === 1 ? '' : 's'}
                                 </span>
@@ -269,11 +269,11 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
 
                     {/* Tabla de Estudiantes */}
                     {filteredStudents.length > 0 ? (
-                        <div className="bg-white rounded-2xl border border-border/80 shadow-xs overflow-hidden">
+                        <div className="bg-surface rounded-2xl border border-border/80 shadow-xs overflow-hidden">
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr className="border-b border-border/60 bg-tertiary/40 text-[11px] font-bold text-neutral uppercase tracking-wider">
+                                        <tr className="border-b border-border/60 bg-tertiary/40 text-micro font-bold text-neutral uppercase tracking-wider">
                                             <th className="py-3 px-4">Estudiante</th>
                                             <th className="py-3 px-4">Correo Autorizado</th>
                                             <th className="py-3 px-4">Estado de Cuenta</th>
@@ -300,7 +300,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                                                 className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
                                                                     isRegistered
                                                                         ? 'bg-primary/10 text-primary border border-primary/20'
-                                                                        : 'bg-amber-100 text-amber-800 border border-amber-200'
+                                                                        : 'bg-warning-bg text-warning border border-warning-border'
                                                                 }`}
                                                             >
                                                                 {initial}
@@ -309,7 +309,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                                                 <span className="font-bold text-heading truncate">
                                                                     {u?.nombre_completo || 'Estudiante'}
                                                                 </span>
-                                                                <span className="text-[11px] text-neutral truncate">
+                                                                <span className="text-micro text-neutral truncate">
                                                                     {(u as any)?.matricula ? `Matrícula: ${(u as any).matricula}` : 'Sin matrícula'}
                                                                 </span>
                                                             </div>
@@ -327,13 +327,13 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                                     {/* Estado */}
                                                     <td className="py-3.5 px-4">
                                                         {isRegistered ? (
-                                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-micro font-semibold bg-success-bg text-success border border-success-border">
                                                                 <CheckIcon size={11} />
                                                                 Registrado
                                                             </span>
                                                         ) : (
                                                             <span
-                                                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 cursor-help"
+                                                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-micro font-semibold bg-warning-bg text-warning border border-warning-border cursor-help"
                                                                 title="El estudiante aún no inicia sesión por primera vez en la plataforma. Se vinculará automáticamente al registrarse."
                                                             >
                                                                 <ClockIcon size={11} />
@@ -356,7 +356,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                                         <td className="py-3.5 px-4 text-right">
                                                             <button
                                                                 onClick={() => setStudentToRemove(item)}
-                                                                className="p-1.5 rounded-lg text-neutral/70 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                                                                className="p-1.5 rounded-lg text-neutral/70 hover:text-error hover:bg-error-bg transition-colors cursor-pointer"
                                                                 title="Revocar acceso al estudiante"
                                                             >
                                                                 <TrashIcon size={15} />
@@ -371,7 +371,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                             </div>
                         </div>
                     ) : (
-                        <div className="bg-white border border-dashed border-border rounded-2xl p-10 text-center flex flex-col items-center justify-center gap-2">
+                        <div className="bg-surface border border-dashed border-border rounded-2xl p-10 text-center flex flex-col items-center justify-center gap-2">
                             <SearchIcon size={24} className="text-placeholder" />
                             <p className="text-sm font-semibold text-heading">
                                 No se encontraron estudiantes
@@ -384,8 +384,8 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                 </div>
             ) : (
                 /* Estado cuando el curso es público */
-                <div className="bg-white border border-dashed border-border rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
+                <div className="bg-surface border border-dashed border-border rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-success-bg text-success flex items-center justify-center border border-success-border">
                         <GlobeIcon size={28} />
                     </div>
                     <div className="max-w-md flex flex-col gap-1.5">

@@ -118,7 +118,7 @@ export const DocentesList: React.FC = () => {
                                         <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
                                             doc.registrado
                                                 ? 'bg-primary/10 text-primary'
-                                                : 'bg-amber-100 text-amber-700'
+                                                : 'bg-warning-bg text-warning border border-warning-border'
                                         }`}>
                                             {(doc.nombre_completo || doc.correo).charAt(0).toUpperCase()}
                                         </div>
@@ -136,11 +136,11 @@ export const DocentesList: React.FC = () => {
                                 {/* Estado */}
                                 <TableCell>
                                     {doc.registrado ? (
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success-bg text-success border border-success-border">
                                             Registrado
                                         </span>
                                     ) : (
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-bg text-warning border border-warning-border">
                                             Pendiente de registro
                                         </span>
                                     )}

@@ -94,7 +94,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title={`Pregunta ${contenido.numero || ''}`}
                 badge={
@@ -126,7 +126,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                             value={contenido.numero}
                             onChange={(e) => handleChange('numero', e.target.value)}
                             placeholder="1"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-bold focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-bold focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -138,7 +138,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                             value={contenido.puntaje}
                             onChange={(e) => handleChange('puntaje', e.target.value)}
                             placeholder="1.5 puntos"
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
                         />
                     </div>
                     <div>
@@ -148,7 +148,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                         <select
                             value={contenido.modalidad}
                             onChange={(e) => handleChange('modalidad', e.target.value)}
-                            className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-medium focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                            className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading font-medium focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
                         >
                             <option value="SUB_INCISOS">Sub-Incisos (Incisos a, b con puntajes)</option>
                             <option value="DESARROLLO">Desarrollo Abierto Simple</option>
@@ -167,7 +167,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                         value={contenido.enunciado}
                         onChange={(e) => handleChange('enunciado', e.target.value)}
                         placeholder="Escriba el enunciado del problema o caso de estudio..."
-                        className="w-full bg-white border border-border rounded-lg p-2.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
+                        className="w-full bg-surface border border-border rounded-lg p-2.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
                     />
                 </div>
 
@@ -181,7 +181,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                             <select
                                 value={contenido.tipo_respuesta}
                                 onChange={(e) => handleChange('tipo_respuesta', e.target.value)}
-                                className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                             >
                                 <option value="LINEAS_PUNTEADAS">Líneas Punteadas</option>
                                 <option value="CUADRO_TEXTO">Recuadro en Blanco</option>
@@ -209,7 +209,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                         <p className="text-xs font-bold text-heading">Opciones de Alternativas:</p>
                         {contenido.opciones_alternativas.map((alt) => (
                             <div key={alt.id} className="flex items-center gap-2">
-                                <span className="w-6 h-6 rounded-md bg-white border border-border font-bold text-xs flex items-center justify-center text-heading select-none">
+                                <span className="w-6 h-6 rounded-md bg-surface border border-border font-bold text-xs flex items-center justify-center text-heading select-none">
                                     {alt.letra}
                                 </span>
                                 <input
@@ -217,7 +217,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                                     value={alt.texto}
                                     onChange={(e) => handleUpdateAlternativa(alt.id, e.target.value)}
                                     placeholder={`Texto de la alternativa ${alt.letra}...`}
-                                    className="flex-1 bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                                    className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                                 />
                                 <button
                                     type="button"
@@ -261,19 +261,19 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                                         type="text"
                                         value={sub.letra}
                                         onChange={(e) => handleUpdateSubInciso(sub.id, 'letra', e.target.value)}
-                                        className="w-10 text-center font-bold bg-white border border-border rounded-lg py-1 text-xs text-heading"
+                                        className="w-10 text-center font-bold bg-surface border border-border rounded-lg py-1 text-xs text-heading"
                                     />
                                     <input
                                         type="text"
                                         value={sub.puntaje}
                                         onChange={(e) => handleUpdateSubInciso(sub.id, 'puntaje', e.target.value)}
                                         placeholder="0.4 puntos"
-                                        className="w-28 bg-white border border-border rounded-lg px-2.5 py-1 text-xs text-heading font-medium"
+                                        className="w-28 bg-surface border border-border rounded-lg px-2.5 py-1 text-xs text-heading font-medium"
                                     />
                                     <select
                                         value={sub.tipo_respuesta}
                                         onChange={(e) => handleUpdateSubInciso(sub.id, 'tipo_respuesta', e.target.value)}
-                                        className="bg-white border border-border rounded-lg px-2 py-1 text-xs text-heading"
+                                        className="bg-surface border border-border rounded-lg px-2 py-1 text-xs text-heading"
                                     >
                                         <option value="LINEAS_PUNTEADAS">Líneas punteadas</option>
                                         <option value="CUADRO_TEXTO">Recuadro</option>
@@ -285,9 +285,9 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                                         value={sub.cantidad_lineas || 3}
                                         onChange={(e) => handleUpdateSubInciso(sub.id, 'cantidad_lineas', parseInt(e.target.value) || 1)}
                                         title="Cantidad de líneas"
-                                        className="w-14 text-center bg-white border border-border rounded-lg py-1 text-xs text-heading"
+                                        className="w-14 text-center bg-surface border border-border rounded-lg py-1 text-xs text-heading"
                                     />
-                                    <span className="text-[11px] text-neutral hidden sm:inline">líneas</span>
+                                    <span className="text-micro text-neutral hidden sm:inline">líneas</span>
                                     <button
                                         type="button"
                                         onClick={() => handleRemoveSubInciso(sub.id)}
@@ -301,7 +301,7 @@ export const ItemPreguntaBloque: React.FC<ItemPreguntaBloqueProps> = ({
                                     value={sub.enunciado}
                                     onChange={(e) => handleUpdateSubInciso(sub.id, 'enunciado', e.target.value)}
                                     placeholder="Enunciado del sub-inciso (ej. El código tiene una cohesión ... porque ...)"
-                                    className="w-full bg-white border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
+                                    className="w-full bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                                 />
                             </div>
                         ))}

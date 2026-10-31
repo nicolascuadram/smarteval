@@ -90,7 +90,7 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
     };
 
     return (
-        <div className="bg-white border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
                 title="Matriz de Rúbrica Analítica"
                 badge="Instrumento Graduado"
@@ -110,10 +110,10 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
                     <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-heading">Ponderación Total (PESO %):</span>
                         <span
-                            className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
+                            className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
                                 pesoOk
-                                    ? 'bg-success/10 text-success'
-                                    : 'bg-amber-500/10 text-amber-600'
+                                    ? 'bg-success-bg text-success border-success-border'
+                                    : 'bg-warning-bg text-warning border-warning-border'
                             }`}
                         >
                             {totalPeso}% {pesoOk ? '✓ (Correcto)' : '(Debe sumar 100%)'}
@@ -156,13 +156,13 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
                                             type="text"
                                             value={n.titulo}
                                             onChange={(e) => handleUpdateNivel(n.id, 'titulo', e.target.value)}
-                                            className="w-full text-center font-bold bg-white/80 border border-border/70 rounded px-1 py-0.5 text-xs text-heading mb-1"
+                                            className="w-full text-center font-bold bg-surface/80 border border-border/70 rounded px-1 py-0.5 text-xs text-heading mb-1"
                                         />
                                         <input
                                             type="text"
                                             value={n.rango_nota}
                                             onChange={(e) => handleUpdateNivel(n.id, 'rango_nota', e.target.value)}
-                                            className="w-full text-center font-normal bg-transparent text-[11px] text-neutral"
+                                            className="w-full text-center font-normal bg-transparent text-micro text-neutral"
                                         />
                                     </th>
                                 ))}
@@ -181,7 +181,7 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
                                             value={crit.nombre}
                                             onChange={(e) => handleUpdateCriterio(crit.id, 'nombre', e.target.value)}
                                             placeholder="Nombre del criterio..."
-                                            className="w-full bg-white border border-border rounded p-1.5 text-xs text-heading font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
+                                            className="w-full bg-surface border border-border rounded p-1.5 text-xs text-heading font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
                                         />
                                     </td>
 
@@ -194,7 +194,7 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
                                                     handleUpdateDescriptor(crit.id, n.id, e.target.value)
                                                 }
                                                 placeholder="Descriptor del nivel..."
-                                                className="w-full bg-white border border-border rounded p-1.5 text-[11px] text-heading focus:outline-none focus:ring-1 focus:ring-primary leading-tight"
+                                                className="w-full bg-surface border border-border rounded p-1.5 text-micro text-heading focus:outline-none focus:ring-1 focus:ring-primary leading-tight"
                                             />
                                         </td>
                                     ))}
@@ -214,7 +214,7 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
                                                             parseInt(e.target.value) || 0
                                                         )
                                                     }
-                                                    className="w-14 text-center font-bold bg-white border border-border rounded py-1 text-xs text-heading"
+                                                    className="w-14 text-center font-bold bg-surface border border-border rounded py-1 text-xs text-heading"
                                                 />
                                                 <span className="font-bold text-neutral">%</span>
                                             </div>
