@@ -5,7 +5,6 @@ import { feedback } from '@core/utils/feedback';
 import {
     UserPlusIcon,
     MailIcon,
-    InfoIcon,
     UploadCloudIcon,
     FileTextIcon,
     CheckIcon,
@@ -194,15 +193,6 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
                     <p className="text-sm text-neutral leading-relaxed">
                         Autoriza a los estudiantes que podrán acceder a los materiales y evaluaciones de este curso.
                     </p>
-                    <div className="p-3.5 bg-tertiary border border-border rounded-xl flex items-start gap-3 text-xs text-heading leading-relaxed">
-                        <InfoIcon size={18} className="text-primary shrink-0 mt-0.5" />
-                        <div className="flex-1 min-w-0">
-                            <strong>Pre-autorización asíncrona:</strong>
-                            <p className="mt-0.5 text-body">
-                                Los alumnos no requieren haberse registrado previamente. Al autenticarse con su cuenta institucional, el sistema les concederá acceso inmediato.
-                            </p>
-                        </div>
-                    </div>
                 </div>
 
                 {/* Selector de pestañas: Archivo CSV vs Ingreso Manual */}
@@ -347,13 +337,6 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
                                 ) : null}
                             </div>
                         )}
-
-                        <div className="bg-tertiary/40 border border-border/60 rounded-xl p-3 text-xs text-neutral space-y-1">
-                            <p className="font-semibold text-heading">Extracción agnóstica de columnas:</p>
-                            <p>
-                                • El extractor analiza el archivo completo y localiza cualquier correo <strong className="text-heading font-medium">@alumnos.utalca.cl</strong>, sin importar si el archivo tiene separadores por comas o punto y coma, o si contiene columnas extras de nombres, RUT o matrículas.
-                            </p>
-                        </div>
                     </div>
                 )}
 

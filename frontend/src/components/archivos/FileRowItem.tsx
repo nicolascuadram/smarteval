@@ -47,6 +47,8 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
 }) => {
     const creatorName = file.gestor?.nombre_completo || 'Jhon Doe';
     const isExternalVideo = file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
+    const tipoLabel = file.tipo_documento ? formatTipoDoc(file.tipo_documento) : null;
+    const origenLabel = file.origen ? formatOrigen(file.origen) : null;
 
     return (
         <TableRow
@@ -54,39 +56,60 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
             onClick={() => onOpenFile(file)}
             className="cursor-pointer"
         >
-            {/* Nombre con icono y badge QR */}
+            {/* Nombre con icono y badges (Tipo, Origen, QR) */}
             <TableCell>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                     {renderFileIcon(file.tipo_mime)}
-                    <div className="flex items-center gap-2">
-                        <span className="font-bold text-heading group-hover:text-primary transition-colors truncate max-w-xs sm:max-w-sm">
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap sm:flex-nowrap">
+                        <span
+                            className="font-bold text-heading group-hover:text-primary transition-colors truncate max-w-xs sm:max-w-sm md:max-w-md"
+                            title={file.nombre}
+                        >
                             {file.nombre}
                         </span>
-                        {file.qr_inyectado && (
-                            <span
-                                className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-primary/10 text-primary border border-primary/20 rounded-md shrink-0"
-                                title="Este documento contiene un código QR inyectado"
-                            >
-                                QR
-                            </span>
-                        )}
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            {/* Badge Tipo de Documento */}
+                            {tipoLabel && (
+                                <span
+                                    className="px-1.5 py-0.5 text-badge font-bold uppercase tracking-wider bg-tertiary text-heading border border-border rounded-md shrink-0"
+                                    title={`Tipo: ${tipoLabel}`}
+                                >
+                                    {tipoLabel}
+                                </span>
+                            )}
+
+                            {/* Badge Origen */}
+                            {origenLabel && (
+                                <span
+                                    className={`px-1.5 py-0.5 text-badge font-bold uppercase tracking-wider rounded-md shrink-0 border ${
+                                        file.origen === 'IA'
+                                            ? 'bg-primary/10 text-primary border-primary/20'
+                                            : 'bg-surface text-neutral border-border'
+                                    }`}
+                                    title={`Origen: ${origenLabel}`}
+                                >
+                                    {origenLabel}
+                                </span>
+                            )}
+
+                            {/* Badge QR */}
+                            {file.qr_inyectado && (
+                                <span
+                                    className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-primary/10 text-primary border border-primary/20 rounded-md shrink-0"
+                                    title="Este documento contiene un código QR inyectado"
+                                >
+                                    QR
+                                </span>
+                            )}
+                        </div>
                     </div>
                 </div>
-            </TableCell>
-
-            {/* Tipo */}
-            <TableCell className="text-neutral font-medium">
-                {formatTipoDoc(file.tipo_documento)}
             </TableCell>
 
             {/* Creador */}
             <TableCell className="text-neutral font-medium">
                 {creatorName}
-            </TableCell>
-
-            {/* Origen */}
-            <TableCell className="text-neutral font-medium">
-                {formatOrigen(file.origen)}
             </TableCell>
 
             {/* Disponibilidad */}

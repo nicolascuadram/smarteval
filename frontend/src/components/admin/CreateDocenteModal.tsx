@@ -50,13 +50,6 @@ export const CreateDocenteModal: React.FC<CreateDocenteModalProps> = ({
             disableBackdropClick={loading}
         >
             <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
-                <div className="bg-primary/5 border border-primary/20 rounded-xl p-3.5 text-xs text-neutral leading-relaxed">
-                    <p className="font-semibold text-heading mb-0.5">Autorregistro institucional</p>
-                    <p>
-                        No es necesario definir una contraseña temporal. Una vez autorizado, el docente podrá ingresar a la pantalla de inicio de sesión, seleccionar <strong>Crear Cuenta</strong> y elegir su clave personal, o acceder con <strong>Microsoft Entra ID</strong>.
-                    </p>
-                </div>
-
                 <div className="flex flex-col gap-1.5">
                     <label htmlFor="docente-correo" className="text-sm font-semibold text-heading">
                         Correo Institucional Docente (@utalca.cl)

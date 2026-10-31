@@ -52,7 +52,7 @@ export const InstitutionalLoginButton: React.FC<InstitutionalLoginButtonProps> =
             onClick={handleLogin}
             disabled={loading}
             aria-busy={loading}
-            className={`w-full flex items-center justify-center gap-3 px-4 py-3 bg-surface text-heading font-semibold text-sm rounded-lg border border-border hover:border-primary/40 hover:bg-tertiary/30 shadow-xs hover:shadow-sm transition-all duration-200 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed select-none ${className}`}
+            className={`w-full h-11 flex items-center justify-center gap-3 px-4 bg-surface text-heading font-semibold text-sm rounded-lg border-[1.5px] border-border hover:border-primary/40 hover:bg-tertiary/30 shadow-xs hover:shadow-sm transition-all duration-200 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed select-none ${className}`}
         >
             {loading ? (
                 <>

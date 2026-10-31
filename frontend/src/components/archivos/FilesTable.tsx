@@ -101,9 +101,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 <TableHeader>
                     <TableRow>
                         <TableHead>Nombre</TableHead>
-                        <TableHead>Tipo</TableHead>
                         <TableHead>Creador</TableHead>
-                        <TableHead>Origen</TableHead>
                         <TableHead>Disponibilidad</TableHead>
                         <TableHead>Estado</TableHead>
                         <TableHead align="right">Acciones</TableHead>
@@ -111,7 +109,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 </TableHeader>
                 <TableBody>
                     {loading ? (
-                        <TableLoadingRow colSpan={7} text="Cargando material académico..." />
+                        <TableLoadingRow colSpan={5} text="Cargando material académico..." />
                     ) : filteredFiles.length > 0 ? (
                         filteredFiles.map((file) => (
                             <FileRowItem
@@ -135,7 +133,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                         ))
                     ) : (
                         <TableEmptyState
-                            colSpan={9}
+                            colSpan={5}
                             icon={<FileTextIcon size={32} className="text-placeholder mb-2" />}
                             title="No hay archivos en esta evaluación"
                             description={

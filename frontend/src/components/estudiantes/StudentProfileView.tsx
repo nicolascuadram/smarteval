@@ -7,7 +7,6 @@ import {
     SmartphoneIcon,
     LogOutIcon,
     CircleCheckIcon,
-    ArrowRightIcon,
     BellIcon,
     BellOffIcon,
     AlertCircleIcon,
@@ -383,32 +382,6 @@ export const StudentProfileView: React.FC = () => {
                     )}
                 </div>
             </section>
-
-            {/* Panel Dedicado de Ayudantía (Solo si el estudiante tiene rol de ayudante activo) */}
-            {isAyudante && (
-                <section className="bg-tertiary border border-primary/20 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-secondary/60 text-primary flex items-center justify-center shrink-0">
-                            <ShieldCheckIcon size={20} />
-                        </div>
-                        <div className="flex flex-col">
-                            <h3 className="text-sm font-bold text-heading">
-                                Espacio de Ayudantía Docente
-                            </h3>
-                            <p className="text-xs text-neutral">
-                                Accede al espacio de trabajo para administrar material en cursos asignados.
-                            </p>
-                        </div>
-                    </div>
-                    <a
-                        href="/docente"
-                        className="btn btn-primary min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 self-stretch sm:self-auto text-white no-underline shadow-xs"
-                    >
-                        <span>Ir al Panel Docente</span>
-                        <ArrowRightIcon size={14} />
-                    </a>
-                </section>
-            )}
 
             {/* Panel Dedicado: Sesión de Usuario */}
             <section className="bg-surface border border-border rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
