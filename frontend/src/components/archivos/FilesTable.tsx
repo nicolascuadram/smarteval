@@ -3,6 +3,7 @@ import { useAuth } from '@core/hooks/useAuth';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
 import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
+import { FileViewerModal } from './viewer';
 import { FileTextIcon, ChevronLeftIcon, ChevronRightIcon } from '@components/icons/react/Icons';
 import {
     Table,
@@ -53,6 +54,9 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         setPendingPublishFile,
         publishingBoth,
         togglingEvalVisibility,
+        viewerFile,
+        isViewerOpen,
+        handleCloseViewer,
         handleToggleEvaluationVisibility,
         handleToggleVisibility,
         handleConfirmPublishBoth,
@@ -211,6 +215,15 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 isLoading={deleteLoading}
                 onConfirm={handleDelete}
                 onCancel={() => setDeletingFile(null)}
+            />
+
+            {/* Modal de Previsualización In-App para Docente */}
+            <FileViewerModal
+                file={viewerFile}
+                isOpen={isViewerOpen}
+                onClose={handleCloseViewer}
+                apiEndpoint="/api/docente/archivos"
+                evaluationTitle={evaluation?.titulo}
             />
         </div>
     );
