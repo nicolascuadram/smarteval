@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { RotateCwIcon, CheckIcon, SparklesIcon, XIcon } from '@components/icons/react/Icons';
 import { AdminIaService } from '@services/AdminIaService';
-import type { ConfiguracionIA, ModeloLlmInfo } from '@core/types/database.types';
+import type { ConfiguracionIA, ModeloLlmInfo, OpenRouterCatalogModel } from '@core/types/database.types';
 import { ApiKeySection } from './ApiKeySection';
 import { LlmCatalogSection } from './LlmCatalogSection';
 import { EmbeddingSection } from './EmbeddingSection';
@@ -24,9 +24,26 @@ export const ConfiguracionIaView: React.FC = () => {
     const [saveSuccess, setSaveSuccess] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+    // Catálogo unificado de OpenRouter
+    const [catalog, setCatalog] = useState<OpenRouterCatalogModel[]>([]);
+    const [loadingCatalog, setLoadingCatalog] = useState(false);
+
     useEffect(() => {
         loadConfig();
+        loadCatalog(false);
     }, []);
+
+    const loadCatalog = async (forceRefresh = false) => {
+        setLoadingCatalog(true);
+        try {
+            const res = await AdminIaService.getCatalog(forceRefresh);
+            setCatalog(res.models || []);
+        } catch (err: any) {
+            console.error('Error al cargar catálogo de OpenRouter:', err);
+        } finally {
+            setLoadingCatalog(false);
+        }
+    };
 
     const loadConfig = async () => {
         setLoading(true);
@@ -68,6 +85,9 @@ export const ConfiguracionIaView: React.FC = () => {
 
             const updated = await AdminIaService.updateConfig(payload);
             setConfig(updated);
+            if (apiKeyInput.trim()) {
+                loadCatalog(true);
+            }
             setApiKeyInput(''); // Limpiar el input tras guardado exitoso
             setSaveSuccess(true);
             setTimeout(() => setSaveSuccess(false), 4000);
@@ -227,6 +247,9 @@ export const ConfiguracionIaView: React.FC = () => {
 
                 {/* 2. Catálogo de Modelos LLM para Docentes */}
                 <LlmCatalogSection
+                    catalog={catalog}
+                    loadingCatalog={loadingCatalog}
+                    onRefreshCatalog={() => loadCatalog(true)}
                     availableModels={availableLlms}
                     defaultModel={defaultLlmModel}
                     onAvailableModelsChange={setAvailableLlms}
@@ -235,6 +258,8 @@ export const ConfiguracionIaView: React.FC = () => {
 
                 {/* 3. Ingestión Vectorial / Embeddings con Sonda Dimensional */}
                 <EmbeddingSection
+                    catalog={catalog}
+                    loadingCatalog={loadingCatalog}
                     currentModel={embeddingModel}
                     currentDbDimension={embeddingDimension}
                     onModelChange={setEmbeddingModel}
@@ -243,6 +268,8 @@ export const ConfiguracionIaView: React.FC = () => {
 
                 {/* 4. Modelo VLM para Diagramas */}
                 <VlmSection
+                    catalog={catalog}
+                    loadingCatalog={loadingCatalog}
                     currentVlmModel={vlmModel}
                     onVlmModelChange={setVlmModel}
                 />

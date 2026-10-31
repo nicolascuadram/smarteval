@@ -286,7 +286,7 @@ export const AuthForm = () => {
                                 name="email"
                                 autoComplete="username"
                                 className="bg-surface border border-border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-                                placeholder="usuario@utalca.cl o @alumnos.utalca.cl"
+                                placeholder="Tu correo institucional"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 disabled={loading}
@@ -331,7 +331,7 @@ export const AuthForm = () => {
                             </div>
                         </div>
                     </div>
-                    <div className="flex justify-between gap-2 mt-6 lg:mt-auto">
+                    <div className="flex justify-between gap-2 mt-6 lg:mt-4">
                         <button
                             type="button"
                             onClick={handleSignUp}
@@ -351,107 +351,107 @@ export const AuthForm = () => {
                 </form>
             )}
 
-        {/* Modal interactivo de recuperación de contraseña */}
-        <Modal
-            isOpen={isForgotModalOpen}
-            onClose={handleCloseForgotPassword}
-            title={forgotSuccess ? '¡Correo Enviado!' : 'Recuperar Contraseña'}
-            subtitle={forgotSuccess ? undefined : 'Te enviaremos un enlace seguro a tu correo institucional para restablecerla.'}
-            maxWidth="md"
-            disableBackdropClick={forgotLoading}
-        >
-            {forgotSuccess ? (
-                <div className="p-6 flex flex-col items-center text-center gap-4">
-                    <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-                        <MailIcon size={30} />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                        <h3 className="text-lg font-bold text-heading">
-                            Revisa tu bandeja de entrada
-                        </h3>
-                        <p className="text-sm text-neutral max-w-sm leading-relaxed">
-                            Hemos enviado las instrucciones de recuperación a{' '}
-                            <strong className="text-heading font-semibold break-all">{forgotEmail}</strong>.
-                        </p>
-                    </div>
-                    <div className="bg-tertiary/60 border border-border/80 rounded-xl p-3.5 text-left w-full text-xs text-neutral space-y-1">
-                        <span className="font-semibold text-heading block mb-1">
-                            ¿No recibiste el correo?
-                        </span>
-                        <p>• Revisa tu carpeta de spam o correo no deseado.</p>
-                        <p>• Verifica que tu cuenta institucional esté escrita correctamente.</p>
-                        <p>• El enlace tiene una vigencia limitada por motivos de seguridad.</p>
-                    </div>
-                    <div className="w-full flex justify-end gap-2 pt-2">
-                        <button
-                            type="button"
-                            onClick={handleCloseForgotPassword}
-                            className="btn btn-primary w-full sm:w-auto text-sm"
-                        >
-                            Volver al Inicio de Sesión
-                        </button>
-                    </div>
-                </div>
-            ) : (
-                <form onSubmit={handleSendRecoveryLink} className="p-6 flex flex-col gap-4">
-                    {forgotError && (
-                        <div className="bg-error-bg border border-error-border text-error text-xs rounded-lg p-3 flex items-start gap-2">
-                            <AlertCircleIcon size={16} className="shrink-0 mt-0.5" />
-                            <span>{forgotError}</span>
+            {/* Modal interactivo de recuperación de contraseña */}
+            <Modal
+                isOpen={isForgotModalOpen}
+                onClose={handleCloseForgotPassword}
+                title={forgotSuccess ? '¡Correo Enviado!' : 'Recuperar Contraseña'}
+                subtitle={forgotSuccess ? undefined : 'Te enviaremos un enlace seguro a tu correo institucional para restablecerla.'}
+                maxWidth="md"
+                disableBackdropClick={forgotLoading}
+            >
+                {forgotSuccess ? (
+                    <div className="p-6 flex flex-col items-center text-center gap-4">
+                        <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                            <MailIcon size={30} />
                         </div>
-                    )}
-
-                    <div className="flex flex-col gap-1.5">
-                        <label htmlFor="recovery-email" className="text-sm font-semibold text-heading">
-                            Correo Institucional:
-                            <span className="text-error"> *</span>
-                        </label>
-                        <div className="relative">
-                            <input
-                                type="email"
-                                id="recovery-email"
-                                name="recovery-email"
-                                autoComplete="email"
-                                className="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading"
-                                placeholder="ejemplo@utalca.cl o @alumnos.utalca.cl"
-                                value={forgotEmail}
-                                onChange={(e) => {
-                                    setForgotEmail(e.target.value);
-                                    if (forgotError) setForgotError(null);
-                                }}
-                                disabled={forgotLoading}
-                                required
-                            />
-                            <div className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral pointer-events-none">
-                                <MailIcon size={18} />
+                        <div className="flex flex-col gap-1.5">
+                            <h3 className="text-lg font-bold text-heading">
+                                Revisa tu bandeja de entrada
+                            </h3>
+                            <p className="text-sm text-neutral max-w-sm leading-relaxed">
+                                Hemos enviado las instrucciones de recuperación a{' '}
+                                <strong className="text-heading font-semibold break-all">{forgotEmail}</strong>.
+                            </p>
+                        </div>
+                        <div className="bg-tertiary/60 border border-border/80 rounded-xl p-3.5 text-left w-full text-xs text-neutral space-y-1">
+                            <span className="font-semibold text-heading block mb-1">
+                                ¿No recibiste el correo?
+                            </span>
+                            <p>• Revisa tu carpeta de spam o correo no deseado.</p>
+                            <p>• Verifica que tu cuenta institucional esté escrita correctamente.</p>
+                            <p>• El enlace tiene una vigencia limitada por motivos de seguridad.</p>
+                        </div>
+                        <div className="w-full flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={handleCloseForgotPassword}
+                                className="btn btn-primary w-full sm:w-auto text-sm"
+                            >
+                                Volver al Inicio de Sesión
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <form onSubmit={handleSendRecoveryLink} className="p-6 flex flex-col gap-4">
+                        {forgotError && (
+                            <div className="bg-error-bg border border-error-border text-error text-xs rounded-lg p-3 flex items-start gap-2">
+                                <AlertCircleIcon size={16} className="shrink-0 mt-0.5" />
+                                <span>{forgotError}</span>
                             </div>
-                        </div>
-                        <p className="text-xs text-neutral">
-                            Válido únicamente para cuentas @utalca.cl o @alumnos.utalca.cl
-                        </p>
-                    </div>
+                        )}
 
-                    <div className="flex justify-end items-center gap-3 pt-2">
-                        <button
-                            type="button"
-                            onClick={handleCloseForgotPassword}
-                            className="btn btn-secondary btn-sm"
-                            disabled={forgotLoading}
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={forgotLoading}
-                            className="btn btn-primary btn-sm inline-flex items-center gap-2"
-                        >
-                            {forgotLoading && <RotateCwIcon size={16} className="animate-spin" />}
-                            {forgotLoading ? 'Enviando enlace...' : 'Enviar enlace de recuperación'}
-                        </button>
-                    </div>
-                </form>
-            )}
-        </Modal>
+                        <div className="flex flex-col gap-1.5">
+                            <label htmlFor="recovery-email" className="text-sm font-semibold text-heading">
+                                Correo Institucional:
+                                <span className="text-error"> *</span>
+                            </label>
+                            <div className="relative">
+                                <input
+                                    type="email"
+                                    id="recovery-email"
+                                    name="recovery-email"
+                                    autoComplete="email"
+                                    className="w-full bg-surface border border-border rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading"
+                                    placeholder="ejemplo@utalca.cl o @alumnos.utalca.cl"
+                                    value={forgotEmail}
+                                    onChange={(e) => {
+                                        setForgotEmail(e.target.value);
+                                        if (forgotError) setForgotError(null);
+                                    }}
+                                    disabled={forgotLoading}
+                                    required
+                                />
+                                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral pointer-events-none">
+                                    <MailIcon size={18} />
+                                </div>
+                            </div>
+                            <p className="text-xs text-neutral">
+                                Válido únicamente para cuentas @utalca.cl o @alumnos.utalca.cl
+                            </p>
+                        </div>
+
+                        <div className="flex justify-end items-center gap-3 pt-2">
+                            <button
+                                type="button"
+                                onClick={handleCloseForgotPassword}
+                                className="btn btn-secondary btn-sm"
+                                disabled={forgotLoading}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={forgotLoading}
+                                className="btn btn-primary btn-sm inline-flex items-center gap-2"
+                            >
+                                {forgotLoading && <RotateCwIcon size={16} className="animate-spin" />}
+                                {forgotLoading ? 'Enviando enlace...' : 'Enviar enlace de recuperación'}
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </Modal>
         </>
     );
 };

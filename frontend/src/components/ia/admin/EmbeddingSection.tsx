@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { RotateCwIcon, CheckIcon, AlertCircleIcon } from '@components/icons/react/Icons';
+import React, { useState, useEffect } from 'react';
+import { RotateCwIcon, CheckIcon, AlertCircleIcon, SearchIcon, SparklesIcon } from '@components/icons/react/Icons';
 import { AdminIaService } from '@services/AdminIaService';
-import type { ProbeEmbeddingResponse } from '@core/types/database.types';
+import type { OpenRouterCatalogModel, ProbeEmbeddingResponse } from '@core/types/database.types';
 
 interface EmbeddingSectionProps {
+    catalog?: OpenRouterCatalogModel[];
+    loadingCatalog?: boolean;
     currentModel: string;
     currentDbDimension: number;
     onModelChange: (model: string) => void;
@@ -11,50 +13,65 @@ interface EmbeddingSectionProps {
 }
 
 export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
+    catalog: propCatalog,
+    loadingCatalog: propLoadingCatalog,
     currentModel,
     currentDbDimension,
     onModelChange,
     onDimensionMigrated,
 }) => {
+    const [localCatalog, setLocalCatalog] = useState<OpenRouterCatalogModel[]>([]);
+    const [localLoading, setLocalLoading] = useState(false);
     const [probing, setProbing] = useState(false);
     const [probeResult, setProbeResult] = useState<ProbeEmbeddingResponse | null>(null);
     const [migrating, setMigrating] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filterCategory, setFilterCategory] = useState<'all' | 'free'>('all');
 
-    const PRESET_EMBEDDINGS = [
-        {
-            id: 'openai/text-embedding-3-small',
-            name: 'OpenAI Text Embedding 3 Small (1.536 dims)',
-            dims: 1536,
-            isFree: false,
-            desc: 'Estándar oficial de producción en SmartEval.',
-        },
-        {
-            id: 'liquid/lfm-2.5-embedding-350m:free',
-            name: 'Liquid AI LFM 2.5 Embedding 350M (1.024 dims)',
-            dims: 1024,
-            isFree: true,
-            desc: 'Modelo gratuito ideal para pruebas de desarrollo.',
-        },
-        {
-            id: 'nvidia/nemotron-3-embed-1b:free',
-            name: 'NVIDIA Nemotron 3 Embed 1B (2.048 dims)',
-            dims: 2048,
-            isFree: true,
-            desc: 'Modelo de alta escala (requiere adaptación a 2048 dims).',
-        },
-    ];
+    const isControlled = propCatalog !== undefined;
+    const catalog = isControlled ? propCatalog : localCatalog;
+    const loadingCatalog = isControlled ? Boolean(propLoadingCatalog) : localLoading;
 
-    const handleProbe = async () => {
-        setProbing(true);
-        setProbeResult(null);
+    useEffect(() => {
+        if (!isControlled) {
+            loadLocalCatalog();
+        }
+    }, [isControlled]);
+
+    const loadLocalCatalog = async () => {
+        setLocalLoading(true);
         try {
-            const res = await AdminIaService.probeEmbedding(currentModel);
+            const res = await AdminIaService.getCatalog();
+            setLocalCatalog(res.models || []);
+        } catch (err) {
+            console.error('Error al cargar catálogo en EmbeddingSection:', err);
+        } finally {
+            setLocalLoading(false);
+        }
+    };
+
+    // Sondear automáticamente el modelo activo actual al cargar
+    useEffect(() => {
+        if (currentModel) {
+            handleProbe(currentModel);
+        }
+    }, [currentModel, currentDbDimension]);
+
+    const handleProbe = async (modelId: string) => {
+        setProbing(true);
+        try {
+            const res = await AdminIaService.probeEmbedding(modelId);
             setProbeResult(res);
         } catch (err: any) {
-            alert(err.message || 'Error al sondear el modelo de embeddings.');
+            console.warn('Error al sondear modelo de embeddings:', err);
         } finally {
             setProbing(false);
         }
+    };
+
+    const handleSelectModel = (modelId: string) => {
+        onModelChange(modelId);
+        handleProbe(modelId);
     };
 
     const handleMigrateDimension = async (targetDim: number) => {
@@ -82,100 +99,171 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
         }
     };
 
+    // Filtrar únicamente los modelos que son de embeddings
+    const allEmbeddingModels = catalog.filter((m) => m.is_embedding);
+    const freeEmbeddingModels = allEmbeddingModels.filter((m) => m.is_free);
+
+    const filteredModels = allEmbeddingModels
+        .filter((m) => (filterCategory === 'free' ? m.is_free : true))
+        .filter((m) => {
+            const q = searchTerm.trim().toLowerCase();
+            if (!q) return true;
+            return (
+                m.name.toLowerCase().includes(q) ||
+                m.id.toLowerCase().includes(q) ||
+                m.description.toLowerCase().includes(q)
+            );
+        });
+
     return (
         <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm flex flex-col gap-5">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-border/60 pb-4">
                 <div>
                     <h3 className="text-lg font-bold text-heading flex items-center gap-2">
+                        <SparklesIcon size={18} className="text-primary" />
                         Modelo de Embeddings (Ingestión Vectorial RAG)
                     </h3>
                     <p className="text-xs text-neutral/70 mt-1">
                         Define el modelo matemático que convierte los fragmentos de texto en vectores. La base de datos PostgreSQL (`pgvector`) está configurada actualmente para{' '}
-                        <strong className="text-heading">{currentDbDimension} dimensiones</strong>.
+                        <strong className="text-heading font-mono">{currentDbDimension} dimensiones</strong>.
                     </p>
                 </div>
             </div>
 
-            {/* Selector de Presets Rápidos */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                {PRESET_EMBEDDINGS.map((preset) => {
-                    const isSelected = currentModel === preset.id;
-                    return (
-                        <div
-                            key={preset.id}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => onModelChange(preset.id)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    onModelChange(preset.id);
-                                }
-                            }}
-                            className={`p-4 rounded-xl border cursor-pointer transition flex flex-col justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                                isSelected
-                                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                                    : 'border-border bg-background/50 hover:bg-background hover:border-border/80'
-                            }`}
-                        >
-                            <div>
-                                <div className="flex items-center justify-between gap-1">
-                                    <span className="text-xs font-bold text-heading">{preset.name}</span>
-                                    {preset.isFree && (
-                                        <span className="text-badge font-bold px-1.5 py-0.5 rounded bg-success-bg text-success border border-success-border">
-                                            GRATIS
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-micro text-neutral/60 mt-1">{preset.desc}</p>
-                            </div>
-                            <div className="flex items-center justify-between pt-2 border-t border-border/40 text-micro">
-                                <span className="font-mono text-neutral/70">{preset.dims} dims</span>
-                                {preset.dims === currentDbDimension ? (
-                                    <span className="text-success font-semibold flex items-center gap-1">
-                                        <CheckIcon size={12} /> BD Compatible
-                                    </span>
-                                ) : (
-                                    <span className="text-warning font-semibold">Requiere ajuste</span>
-                                )}
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-
-            {/* Input Personalizado y Botón de Sonda */}
-            <div className="flex flex-col gap-2 pt-2">
-                <label htmlFor="embedding-model" className="text-xs font-semibold text-heading">ID del Modelo de Embeddings en OpenRouter:</label>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            {/* Barra de Filtros y Búsqueda */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                    <SearchIcon size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral/40" />
                     <input
                         type="text"
-                        id="embedding-model"
-                        name="embeddingModel"
-                        value={currentModel}
-                        onChange={(e) => onModelChange(e.target.value)}
-                        placeholder="ej: openai/text-embedding-3-small"
-                        className="flex-1 px-3 py-2 text-xs bg-background rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none font-mono"
+                        id="search-embedding-models"
+                        name="searchEmbedding"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        aria-label="Buscar modelos de embeddings"
+                        placeholder="Buscar por nombre o ID de modelo (ej: text-embedding, lfm, bge)..."
+                        className="w-full pl-9 pr-3 py-2 text-xs bg-background rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none transition"
                     />
+                </div>
+
+                <div className="flex items-center gap-1 bg-background p-1 rounded-xl border border-border text-xs font-semibold">
                     <button
                         type="button"
-                        onClick={handleProbe}
-                        disabled={probing || !currentModel}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-tertiary hover:bg-secondary/40 text-heading border border-border text-xs font-bold transition disabled:opacity-50"
+                        onClick={() => setFilterCategory('all')}
+                        className={`px-3 py-1 rounded-lg transition ${
+                            filterCategory === 'all'
+                                ? 'bg-primary text-white shadow-sm'
+                                : 'text-neutral/70 hover:text-neutral'
+                        }`}
                     >
-                        {probing ? (
-                            <>
-                                <RotateCwIcon size={14} className="animate-spin" /> Sondeando...
-                            </>
-                        ) : (
-                            'Comprobar Dimensión en Vivo'
-                        )}
+                        Todos ({allEmbeddingModels.length})
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setFilterCategory('free')}
+                        className={`px-3 py-1 rounded-lg transition ${
+                            filterCategory === 'free'
+                                ? 'bg-primary text-white shadow-sm'
+                                : 'text-neutral/70 hover:text-neutral'
+                        }`}
+                    >
+                        Solo Gratuitos ({freeEmbeddingModels.length})
                     </button>
                 </div>
             </div>
 
-            {/* Resultado de la Sonda Dimensional */}
-            {probeResult && (
+            {/* Selector de Modelos de Embeddings Dinámico */}
+            <div className="border border-border rounded-xl overflow-hidden divide-y divide-border/60 max-h-[380px] overflow-y-auto">
+                {loadingCatalog ? (
+                    <div className="p-8 text-center flex flex-col items-center gap-2">
+                        <RotateCwIcon size={24} className="animate-spin text-primary" />
+                        <span className="text-xs text-neutral/60">Cargando modelos de embeddings desde OpenRouter...</span>
+                    </div>
+                ) : filteredModels.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-neutral/60">
+                        No se encontraron modelos de embeddings con los criterios seleccionados.
+                    </div>
+                ) : (
+                    filteredModels.map((m) => {
+                        const isSelected = currentModel === m.id;
+                        return (
+                            <div
+                                key={m.id}
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handleSelectModel(m.id)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        handleSelectModel(m.id);
+                                    }
+                                }}
+                                className={`p-4 flex items-center justify-between gap-3 cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                                    isSelected
+                                        ? 'bg-primary/5 border-primary ring-1 ring-primary/40'
+                                        : 'bg-surface hover:bg-tertiary/60'
+                                }`}
+                            >
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <h4 className="text-xs font-bold text-heading truncate">{m.name}</h4>
+                                        <code className="text-badge font-mono px-1.5 py-0.5 rounded bg-tertiary text-body">
+                                            {m.id}
+                                        </code>
+                                        {m.is_free ? (
+                                            <span className="text-badge font-bold px-1.5 py-0.5 rounded bg-success-bg text-success border border-success-border">
+                                                GRATIS
+                                            </span>
+                                        ) : (
+                                            <span className="text-badge font-semibold px-1.5 py-0.5 rounded bg-tertiary text-body">
+                                                De Pago
+                                            </span>
+                                        )}
+                                        {isSelected && (
+                                            <span className="text-badge font-bold px-2 py-0.5 rounded-full bg-primary text-white flex items-center gap-1 shadow-xs">
+                                                <CheckIcon size={11} /> Seleccionado
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="text-micro text-neutral/70 mt-1 line-clamp-2">{m.description}</p>
+                                    <div className="flex items-center gap-3 mt-1 text-badge text-neutral/50 font-mono">
+                                        {m.context_length > 0 && (
+                                            <span>Contexto: {(m.context_length / 1000).toFixed(0)}k tokens</span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="shrink-0 flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleSelectModel(m.id);
+                                        }}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                                            isSelected
+                                                ? 'bg-primary text-white shadow-sm'
+                                                : 'bg-tertiary text-neutral hover:bg-secondary/40'
+                                        }`}
+                                    >
+                                        {isSelected ? 'Activo' : 'Seleccionar'}
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    })
+                )}
+            </div>
+
+            {/* Resultado de la Sonda Dimensional y Control de Migración */}
+            {probing && (
+                <div className="p-4 rounded-xl bg-background border border-border flex items-center gap-2 text-xs text-neutral/70">
+                    <RotateCwIcon size={14} className="animate-spin text-primary" />
+                    <span>Comprobando compatibilidad dimensional del modelo seleccionado...</span>
+                </div>
+            )}
+
+            {probeResult && !probing && (
                 <div
                     className={`p-4 rounded-xl border flex flex-col gap-3 text-xs transition ${
                         probeResult.is_compatible
@@ -204,19 +292,19 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
 
                     <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-current/10">
                         <div>
-                            <span className="text-neutral block">Dimensión del Modelo:</span>
-                            <span className="font-bold text-sm tabular-nums">{probeResult.detected_dimension} dimensiones</span>
+                            <span className="text-neutral block">Dimensión del Modelo Seleccionado:</span>
+                            <span className="font-bold text-sm tabular-nums font-mono">{probeResult.detected_dimension} dimensiones</span>
                         </div>
                         <div>
-                            <span className="text-neutral block">Dimensión en PostgreSQL (`tabla_vector`):</span>
-                            <span className="font-bold text-sm tabular-nums">{probeResult.current_db_dimension} dimensiones</span>
+                            <span className="text-neutral block">Dimensión actual en PostgreSQL (`tabla_vector`):</span>
+                            <span className="font-bold text-sm tabular-nums font-mono">{probeResult.current_db_dimension} dimensiones</span>
                         </div>
                     </div>
 
                     {!probeResult.is_compatible && (
                         <div className="mt-2 pt-2 border-t border-warning-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                             <p className="text-micro text-warning leading-relaxed">
-                                Para usar <strong>{probeResult.model_id}</strong> (gratuito) sin errores en PostgreSQL, debes adaptar la columna vectorial a {probeResult.detected_dimension} dimensiones.
+                                Para usar <strong>{probeResult.model_id}</strong> sin errores de inserción vectorial en PostgreSQL, debes adaptar la columna a {probeResult.detected_dimension} dimensiones.
                             </p>
                             <button
                                 type="button"

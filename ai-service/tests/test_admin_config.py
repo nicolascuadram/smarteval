@@ -115,3 +115,77 @@ def test_migrate_dimension():
         assert data["status"] == "success"
         assert data["new_dimension"] == 1024
 
+
+def test_openrouter_catalog_fallback_on_network_error():
+    # Cuando httpx falla, debe entregar el catálogo de contingencia
+    with patch("httpx.AsyncClient.get", side_effect=Exception("Connection refused")):
+        response = client.get("/api/v1/admin/openrouter-catalog?force_refresh=true")
+        assert response.status_code == 200
+        data = response.json()
+        assert "models" in data
+        assert data["cached"] is True
+        assert "error" in data
+        models = data["models"]
+        # Debe contener al menos un LLM, un VLM y un modelo de embedding
+        assert any(m.get("is_vision") for m in models)
+        assert any(m.get("is_embedding") for m in models)
+
+
+def test_openrouter_catalog_authenticated_parallel():
+    import httpx
+
+    def mock_get(url, *args, **kwargs):
+        headers = kwargs.get("headers", {})
+        assert headers.get("Authorization") == "Bearer dummy-test-key"
+
+        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp.status_code = 200
+
+        if "embeddings/models" in url:
+            mock_resp.json.return_value = {
+                "data": [
+                    {
+                        "id": "openai/text-embedding-3-small",
+                        "name": "Text Embedding 3 Small",
+                        "description": "OpenAI Embeddings",
+                        "pricing": {"prompt": 0.00002, "completion": 0},
+                        "architecture": {"output_modalities": ["embeddings"]},
+                    }
+                ]
+            }
+        else:
+            mock_resp.json.return_value = {
+                "data": [
+                    {
+                        "id": "anthropic/claude-3-opus",
+                        "name": "Claude 3 Opus",
+                        "description": "Multimodal LLM",
+                        "pricing": {"prompt": 0.000015, "completion": 0.000075},
+                        "architecture": {
+                            "input_modalities": ["text", "image"],
+                            "output_modalities": ["text"],
+                        },
+                    }
+                ]
+            }
+        return mock_resp
+
+    with patch("services.config_service.config_service.get_active_api_key", return_value="dummy-test-key"):
+        with patch("httpx.AsyncClient.get", side_effect=mock_get):
+            response = client.get("/api/v1/admin/openrouter-catalog?force_refresh=true")
+            assert response.status_code == 200
+            data = response.json()
+            assert data["cached"] is False
+            models = data["models"]
+            ids = [m["id"] for m in models]
+            assert "anthropic/claude-3-opus" in ids
+            assert "openai/text-embedding-3-small" in ids
+
+            claude = next(m for m in models if m["id"] == "anthropic/claude-3-opus")
+            assert claude["is_vision"] is True
+            assert claude["is_embedding"] is False
+
+            emb = next(m for m in models if m["id"] == "openai/text-embedding-3-small")
+            assert emb["is_embedding"] is True
+
+
