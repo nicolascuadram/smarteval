@@ -39,7 +39,6 @@ const TIPOS_EVALUACION: Array<{
         iconBg: string;
     };
     placeholder: string;
-    sugerencias: string[];
 }> = [
     {
         tipo: 'PRUEBA',
@@ -52,12 +51,7 @@ const TIPOS_EVALUACION: Array<{
             textActive: 'text-primary',
             iconBg: 'bg-secondary text-primary',
         },
-        placeholder: 'Ej: Diseña una prueba sobre algoritmos y estructuras de datos. Incluye 3 preguntas de desarrollo conceptual y 4 preguntas de alternativas justificadas...',
-        sugerencias: [
-            '3 preguntas de desarrollo y 4 alternativas con justificación',
-            'Enfocar en casos prácticos y diseño algorítmico',
-            'Equilibrio progresivo: 1 conceptual y 2 de análisis profundo',
-        ],
+        placeholder: 'Ej: Enfocar en análisis de algoritmos, complejidad asintótica y comparación de estructuras de datos no lineales (árboles binarios y grafos), basándose en los contenidos de la Unidad 2...',
     },
     {
         tipo: 'PROYECTO',
@@ -70,12 +64,7 @@ const TIPOS_EVALUACION: Array<{
             textActive: 'text-primary',
             iconBg: 'bg-secondary text-primary',
         },
-        placeholder: 'Ej: Diseña un proyecto semestral en 3 fases para el desarrollo de una API REST segura. Detalla los entregables de cada etapa y criterios de aceptación...',
-        sugerencias: [
-            'Proyecto en 2 fases: Fase 1 (Modelado) y Fase 2 (Implementación)',
-            'Incluir requisitos de arquitectura y pruebas unitarias',
-            'Orientado a trabajo en equipo con entregables por hito ponderados',
-        ],
+        placeholder: 'Ej: Caso de estudio centrado en el diseño e implementación de una API RESTful con arquitectura limpia, enfatizando modularidad, patrones de diseño y persistencia relacional...',
     },
     {
         tipo: 'LABORATORIO',
@@ -88,12 +77,7 @@ const TIPOS_EVALUACION: Array<{
             textActive: 'text-heading',
             iconBg: 'bg-tertiary text-heading border border-border',
         },
-        placeholder: 'Ej: Guía de laboratorio para medir tiempos de ejecución empíricos en algoritmos. Incluye preparación de entorno, procedimiento paso a paso y 3 preguntas de informe...',
-        sugerencias: [
-            'Procedimiento paso a paso con toma de datos y gráficas',
-            '3 preguntas reflexivas de análisis empírico de resultados',
-            'Requisitos previos de software y normas de entrega',
-        ],
+        placeholder: 'Ej: Experimento guiado para medir y contrastar empíricamente los tiempos de ejecución y consumo de memoria de diversos algoritmos de ordenamiento bajo distintos volúmenes de datos...',
     },
     {
         tipo: 'TAREA',
@@ -106,12 +90,7 @@ const TIPOS_EVALUACION: Array<{
             textActive: 'text-heading',
             iconBg: 'bg-tertiary text-heading border border-border',
         },
-        placeholder: 'Ej: Tarea práctica individual de 4 ejercicios sobre recursividad y programación dinámica. Detalla el formato de entrega y restricciones...',
-        sugerencias: [
-            '4 ejercicios prácticos con complejidad incremental',
-            'Especificar restricciones técnicas y formato de entrega',
-            'Incluir casos de prueba de ejemplo para validación',
-        ],
+        placeholder: 'Ej: Ejercicios aplicados sobre optimización combinatoria y formulación de soluciones mediante programación dinámica y algoritmos voraces, con análisis de casos límite...',
     },
 ];
 
@@ -329,16 +308,19 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                     )}
                 </div>
 
-                {/* Paso 3: Prompt e Instrucciones */}
+                {/* Paso 3: Enfoque Temático e Instrucciones Conceptuales */}
                 <div>
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1.5">
                         <label className="text-xs font-bold uppercase tracking-wider text-heading">
-                            3. Instrucciones Pedagógicas Específicas (Prompt)
+                            3. Enfoque Temático e Instrucciones Conceptuales
                         </label>
                         <span className="text-micro text-neutral/80">
-                            Temas, cantidad de preguntas o enfoques
+                            Temas, conceptos clave y contexto pedagógico
                         </span>
                     </div>
+                    <p className="text-micro text-neutral/70 mb-2">
+                        Indica los conceptos específicos, unidades temáticas o el caso de estudio que deseas evaluar. El motor de IA estructurará las preguntas y secciones a partir de tu material de cátedra.
+                    </p>
 
                     <textarea
                         value={prompt}
@@ -347,25 +329,6 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                         rows={4}
                         className="w-full bg-surface rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
                     />
-
-                    {/* Chips con sugerencias rápidas */}
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span className="text-micro text-neutral/70 font-semibold mr-1">
-                            Sugerencias:
-                        </span>
-                        {configActual.sugerencias.map((sug) => (
-                            <button
-                                key={sug}
-                                type="button"
-                                onClick={() => {
-                                    setPrompt((prev) => (prev ? `${prev}. ${sug}` : sug));
-                                }}
-                                className="text-micro bg-tertiary/70 hover:bg-tertiary text-neutral hover:text-heading px-2.5 py-1 rounded-lg border border-border/60 transition-colors text-left cursor-pointer"
-                            >
-                                + {sug}
-                            </button>
-                        ))}
-                    </div>
                 </div>
 
                 {/* Footer de Acciones */}
