@@ -186,7 +186,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                         <div className="flex items-center justify-between">
                             <h2 className="text-sm font-bold uppercase tracking-wider text-neutral flex items-center gap-2">
                                 <span>Co-Docentes</span>
-                                <span className="px-2 py-0.5 rounded-full text-xs bg-secondary text-primary font-bold">
+                                <span className="px-2 py-0.5 rounded-full text-xs bg-secondary text-primary font-bold tabular-nums">
                                     {team.coDocentes.length}
                                 </span>
                             </h2>
@@ -222,9 +222,11 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
 
                                             {canManage && (
                                                 <button
+                                                    type="button"
                                                     onClick={() => setGestorToRemove(gestor)}
-                                                    className="p-2 rounded-xl text-neutral/70 hover:text-error hover:bg-error-bg transition-colors shrink-0 cursor-pointer"
+                                                    className="p-2 rounded-xl text-neutral/70 hover:text-error hover:bg-error-bg focus-visible:outline-2 focus-visible:outline-error transition-colors shrink-0 cursor-pointer"
                                                     title="Revocar acceso al co-docente"
+                                                    aria-label={`Revocar acceso a ${u?.nombre_completo || 'co-docente'}`}
                                                 >
                                                     <TrashIcon size={16} />
                                                 </button>
@@ -246,7 +248,7 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                         <div className="flex items-center justify-between">
                             <h2 className="text-sm font-bold uppercase tracking-wider text-neutral flex items-center gap-2">
                                 <span>Ayudantes (Estudiantes)</span>
-                                <span className="px-2 py-0.5 rounded-full text-xs bg-tertiary text-body border border-border font-bold">
+                                <span className="px-2 py-0.5 rounded-full text-xs bg-tertiary text-body border border-border font-bold tabular-nums">
                                     {team.ayudantes.length}
                                 </span>
                             </h2>
@@ -282,9 +284,11 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
 
                                             {canManage && (
                                                 <button
+                                                    type="button"
                                                     onClick={() => setGestorToRemove(gestor)}
-                                                    className="p-2 rounded-xl text-neutral/70 hover:text-error hover:bg-error-bg transition-colors shrink-0 cursor-pointer"
+                                                    className="p-2 rounded-xl text-neutral/70 hover:text-error hover:bg-error-bg focus-visible:outline-2 focus-visible:outline-error transition-colors shrink-0 cursor-pointer"
                                                     title="Revocar permisos de ayudante"
+                                                    aria-label={`Revocar permisos a ${u?.nombre_completo || 'ayudante'}`}
                                                 >
                                                     <TrashIcon size={16} />
                                                 </button>

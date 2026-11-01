@@ -150,7 +150,8 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 </TableBody>
                 <TableFooter>
                     <span>
-                        Mostrando {filteredFiles.length} de {files.length} archivos
+                        Mostrando <strong className="tabular-nums font-semibold text-heading">{filteredFiles.length}</strong> de{' '}
+                        <strong className="tabular-nums font-semibold text-heading">{files.length}</strong> archivos
                     </span>
                     <div className="flex items-center gap-2">
                         <button

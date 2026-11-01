@@ -6,6 +6,7 @@ import { formatTipoEvaluacion } from '@core/utils/formatters';
 import type { Evaluacion, EstadoEvaluacion } from '@core/types/database.types';
 import { CreateEvalModal } from './CreateEvalModal';
 import { EditEvalModal } from './EditEvalModal';
+import { EvaluationQrModal } from './EvaluationQrModal';
 import {
     ListFilterIcon,
     PlusIcon,
@@ -15,6 +16,7 @@ import {
     SettingsIcon,
     EyeIcon,
     EyeOffIcon,
+    ScanQrCodeIcon,
 } from '@components/icons/react/Icons';
 import {
     Table,
@@ -48,6 +50,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
     // Modales
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [editingEval, setEditingEval] = useState<Evaluacion | null>(null);
+    const [qrEval, setQrEval] = useState<Evaluacion | null>(null);
 
     const loadData = async () => {
         try {
@@ -274,18 +277,34 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                         {creatorName}
                                     </TableCell>
 
-                                    {/* Botón Copiar Link */}
+                                    {/* Botones Enlace y QR */}
                                     <TableCell onClick={(e) => e.stopPropagation()}>
-                                        <button
-                                            onClick={(e) => handleCopyLink(e, ev.slug_url, ev.id)}
-                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isCopied
-                                                ? 'bg-success-bg text-success font-bold'
-                                                : 'text-primary hover:bg-primary/10'
-                                                }`}
-                                        >
-                                            <Link2Icon size={14} />
-                                            <span>{isCopied ? '¡Copiado!' : 'Copiar Link'}</span>
-                                        </button>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={(e) => handleCopyLink(e, ev.slug_url, ev.id)}
+                                                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isCopied
+                                                    ? 'bg-success-bg text-success font-bold'
+                                                    : 'text-primary hover:bg-primary/10'
+                                                    }`}
+                                                title="Copiar enlace directo"
+                                            >
+                                                <Link2Icon size={14} />
+                                                <span>{isCopied ? '¡Copiado!' : 'Enlace'}</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setQrEval(ev);
+                                                }}
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 transition-colors cursor-pointer border border-primary/20"
+                                                title="Ver, descargar o proyectar código QR"
+                                            >
+                                                <ScanQrCodeIcon size={14} />
+                                                <span>QR</span>
+                                            </button>
+                                        </div>
                                     </TableCell>
 
                                     {/* Estado */}
@@ -301,7 +320,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                                 type="button"
                                                 onClick={(e) => handleToggleEstado(ev, e)}
                                                 disabled={togglingId === ev.id}
-                                                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+                                                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary ${
                                                     isVisible
                                                         ? 'bg-success hover:bg-success/90 text-white'
                                                         : 'bg-tertiary hover:bg-border/80 text-body border border-border'
@@ -311,17 +330,24 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                                         ? 'Ocultar evaluación a estudiantes'
                                                         : 'Hacer evaluación visible para estudiantes'
                                                 }
+                                                aria-label={
+                                                    isVisible
+                                                        ? `Ocultar evaluación ${ev.titulo} a estudiantes`
+                                                        : `Hacer evaluación ${ev.titulo} visible para estudiantes`
+                                                }
                                             >
                                                 {isVisible ? <EyeIcon size={16} /> : <EyeOffIcon size={16} />}
                                             </button>
 
                                             <button
+                                                type="button"
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     setEditingEval(ev);
                                                 }}
-                                                className="w-8 h-8 rounded-lg bg-neutral hover:bg-neutral/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                                                className="w-8 h-8 rounded-lg bg-neutral hover:bg-neutral/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
                                                 title="Configurar evaluación"
+                                                aria-label={`Configurar evaluación ${ev.titulo}`}
                                             >
                                                 <SettingsIcon size={16} />
                                             </button>
@@ -345,7 +371,8 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                 </TableBody>
                 <TableFooter>
                     <span>
-                        Mostrando {filteredEvaluations.length} de {evaluations.length} evaluaciones
+                        Mostrando <strong className="tabular-nums font-semibold text-heading">{filteredEvaluations.length}</strong> de{' '}
+                        <strong className="tabular-nums font-semibold text-heading">{evaluations.length}</strong> evaluaciones
                     </span>
                 </TableFooter>
             </Table>
@@ -365,6 +392,12 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                 onClose={() => setEditingEval(null)}
                 onUpdated={handleUpdated}
                 onDeleted={handleDeleted}
+            />
+
+            <EvaluationQrModal
+                evaluation={qrEval}
+                isOpen={!!qrEval}
+                onClose={() => setQrEval(null)}
             />
         </div>
     );

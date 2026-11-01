@@ -84,8 +84,9 @@ export const DocenteMetricsView: React.FC = () => {
                         type="button"
                         onClick={() => loadMetrics(selectedCourseId)}
                         disabled={loading}
-                        className="btn btn-secondary btn-sm p-2 rounded-xl text-neutral hover:text-heading"
+                        className="btn btn-secondary btn-sm p-2 rounded-xl text-neutral hover:text-heading cursor-pointer focus-visible:outline-2 focus-visible:outline-primary min-w-[36px] min-h-[36px]"
                         title="Actualizar métricas"
+                        aria-label="Actualizar métricas"
                     >
                         <RotateCwIcon size={16} className={loading ? 'animate-spin' : ''} />
                     </button>

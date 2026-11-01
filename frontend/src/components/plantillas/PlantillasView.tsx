@@ -80,8 +80,17 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
                     return (
                         <div
                             key={item.id}
+                            role="button"
+                            tabIndex={0}
                             onClick={() => handleSelectPlantilla(item.tipo)}
-                            className="group relative flex flex-col justify-between bg-surface rounded-2xl border-2 border-border/80 hover:border-primary/60 hover:shadow-lg transition-all duration-200 p-6 cursor-pointer"
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    handleSelectPlantilla(item.tipo);
+                                }
+                            }}
+                            className="group relative flex flex-col justify-between bg-surface rounded-2xl border-2 border-border/80 hover:border-primary/60 hover:shadow-lg transition-all duration-200 p-6 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                            aria-label={`Seleccionar ${item.titulo}`}
                         >
                             <div className="space-y-4">
                                 {/* Icono */}

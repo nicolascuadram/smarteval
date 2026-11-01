@@ -49,10 +49,10 @@ try {
     evalId={id_evaluacion}
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
-        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
         { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
         { label: evalTitle, href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}` },
-        { label: "Generar con IA" },
+        { label: "Generar con IA", href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}/generar-ia` },
     ]}
 >
     <GenerarIaView

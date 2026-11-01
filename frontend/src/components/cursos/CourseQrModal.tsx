@@ -91,15 +91,15 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                             <h2 className="text-2xl sm:text-3xl font-extrabold text-heading">
                                 {course.nombre}
                             </h2>
-                            <p className="text-sm sm:text-base text-muted font-medium">
-                                Período {course.periodo} • Acceso Rápido Estudiantil
+                            <p className="text-sm sm:text-base text-neutral font-medium">
+                                <span className="tabular-nums">Período {course.periodo}</span> • Acceso Rápido Estudiantil
                             </p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={() => setIsProjecting(false)}
-                        className="px-5 py-2.5 rounded-xl border border-border bg-surface text-foreground font-semibold hover:bg-secondary transition-colors"
+                        className="px-5 py-2.5 min-h-[44px] rounded-xl border border-border bg-surface text-heading font-semibold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary transition-colors cursor-pointer"
                     >
                         Salir de Proyección
                     </button>
@@ -114,7 +114,7 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                                 className="w-72 h-72 sm:w-96 sm:h-96 object-contain"
                             />
                         ) : (
-                            <div className="w-72 h-72 sm:w-96 sm:h-96 flex items-center justify-center bg-secondary/50 rounded-2xl animate-pulse">
+                            <div className="w-72 h-72 sm:w-96 sm:h-96 flex items-center justify-center bg-secondary/50 rounded-2xl animate-pulse text-neutral">
                                 Generando código QR...
                             </div>
                         )}
@@ -123,13 +123,13 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                         <p className="text-lg font-bold text-heading">
                             Escanea con tu teléfono para acceder a la asignatura
                         </p>
-                        <p className="text-sm text-muted mt-1">
+                        <p className="text-sm text-neutral mt-1">
                             Apunta con la cámara de tu smartphone o usa el escáner de SmartEval
                         </p>
                     </div>
                 </div>
 
-                <div className="text-xs text-muted">
+                <div className="text-xs text-neutral">
                     SmartEval • Universidad de Talca
                 </div>
             </div>
@@ -157,7 +157,7 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                         <span className="text-xs font-bold text-primary tracking-wide uppercase px-2.5 py-0.5 rounded-md bg-primary/10">
                             {course.codigo}
                         </span>
-                        <span className="text-xs font-semibold text-muted flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-neutral flex items-center gap-1.5 tabular-nums">
                             <CalendarIcon size={14} />
                             {course.periodo}
                         </span>
@@ -165,7 +165,7 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                     <h3 className="text-base font-bold text-heading line-clamp-1">
                         {course.nombre}
                     </h3>
-                    <p className="text-xs text-muted line-clamp-2">
+                    <p className="text-xs text-neutral line-clamp-2">
                         {course.descripcion || 'Sin descripción ingresada.'}
                     </p>
                 </div>
@@ -180,12 +180,12 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                                 className="w-56 h-56 object-contain"
                             />
                         ) : (
-                            <div className="w-56 h-56 flex items-center justify-center bg-secondary/50 rounded-xl animate-pulse text-xs text-muted">
+                            <div className="w-56 h-56 flex items-center justify-center bg-secondary/50 rounded-xl animate-pulse text-xs text-neutral">
                                 Generando QR...
                             </div>
                         )}
                     </div>
-                    <span className="text-xs text-muted text-center max-w-xs">
+                    <span className="text-xs text-neutral text-center max-w-xs">
                         Los estudiantes que escaneen este código accederán directamente al portal del curso.
                     </span>
                 </div>
@@ -200,12 +200,12 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                             type="text"
                             readOnly
                             value={getCourseUrl()}
-                            className="w-full bg-secondary/30 border border-border rounded-xl px-3 py-2 text-xs font-mono text-foreground focus:outline-none select-all"
+                            className="w-full bg-secondary/30 border border-border rounded-xl px-3 py-2 text-xs font-mono text-heading focus:outline-none select-all"
                         />
                         <button
                             type="button"
                             onClick={handleCopyLink}
-                            className="px-3.5 py-2 rounded-xl border border-border bg-surface text-foreground hover:bg-secondary text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
+                            className="px-3.5 py-2 min-h-[40px] rounded-xl border border-border bg-surface text-heading hover:bg-secondary text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
                         >
                             {copied ? (
                                 <>
@@ -228,7 +228,7 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                         type="button"
                         onClick={handleDownloadQr}
                         disabled={!qrDataUrl}
-                        className="w-full py-2.5 px-4 rounded-xl border border-border bg-surface text-foreground hover:bg-secondary font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                        className="w-full py-2.5 px-4 min-h-[44px] rounded-xl border border-border bg-surface text-heading hover:bg-secondary font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
                     >
                         <DownloadIcon size={16} />
                         Descargar PNG
@@ -237,7 +237,7 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                         type="button"
                         onClick={() => setIsProjecting(true)}
                         disabled={!qrDataUrl}
-                        className="w-full py-2.5 px-4 rounded-xl bg-primary text-white hover:bg-primary/90 font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-xs"
+                        className="w-full py-2.5 px-4 min-h-[44px] rounded-xl bg-primary text-white hover:bg-primary-hover font-semibold text-xs flex items-center justify-center gap-2 transition-colors disabled:opacity-50 shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
                     >
                         <ScanQrCodeIcon size={16} />
                         Proyectar en Aula

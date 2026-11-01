@@ -127,7 +127,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                             </label>
                             <select
                                 id="periodo"
-                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm text-heading focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={periodo}
                                 onChange={(e) => setPeriodo(e.target.value)}
                                 required
@@ -162,14 +162,14 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="btn btn-secondary btn-sm"
+                            className="btn btn-secondary px-4 py-2 text-sm min-h-[40px]"
                             disabled={loading}
                         >
                             Cancelar
                         </button>
                         <button
                             type="submit"
-                            className="btn btn-primary btn-sm"
+                            className="btn btn-primary px-4 py-2 text-sm min-h-[40px]"
                             disabled={loading}
                         >
                             {loading ? 'Creando...' : 'Crear Curso'}
