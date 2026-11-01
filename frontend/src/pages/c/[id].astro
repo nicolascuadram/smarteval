@@ -2,7 +2,6 @@
 import EstudianteLayout from "../../layouts/EstudianteLayout.astro";
 import { CourseService } from "../../services/CourseService";
 import { StudentAccessService } from "../../services/StudentAccessService";
-import { StudentService } from "../../services/StudentService";
 import { getAuthenticatedUser } from "../../utils/serverAuth";
 import GraduationCapIcon from "@assets/icons/GraduationCapIcon.astro";
 import ArrowRightIcon from "@assets/icons/ArrowRightIcon.astro";
@@ -11,7 +10,6 @@ import type { Curso } from "../../types/database.types";
 const { id } = Astro.params;
 const srcParam = Astro.url.searchParams.get("src");
 const isQr = srcParam === "qr";
-const accessType = isQr ? "QR_SCAN" : "DIRECT_LINK";
 
 let course: Curso | null = null;
 let isPublic = false;
@@ -31,14 +29,7 @@ if (!id) {
             const user = await getAuthenticatedUser(Astro.request, Astro.url);
 
             if (isPublic) {
-                // Curso público: auditar ingreso si el estudiante está autenticado y redirigir
-                if (user) {
-                    await StudentService.recordCourseAccess({
-                        courseId: course.id,
-                        userId: user.id,
-                        accessType,
-                    });
-                }
+                // Curso público: redirigir directamente al curso
                 return Astro.redirect(`/estudiante/curso/${course.id}`);
             } else {
                 // Curso restringido: verificar membresía en lista blanca
@@ -51,11 +42,6 @@ if (!id) {
                 const hasAccess = await StudentAccessService.checkAccess(course.id, userEmail);
 
                 if (hasAccess) {
-                    await StudentService.recordCourseAccess({
-                        courseId: course.id,
-                        userId: user.id,
-                        accessType,
-                    });
                     return Astro.redirect(`/estudiante/curso/${course.id}`);
                 } else {
                     accessDenied = true;

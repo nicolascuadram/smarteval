@@ -229,15 +229,9 @@ export class CourseService {
             }
         }
 
-        // 3. Accesos a nivel de curso (si existen)
-        const { data: courseLevelAccesses } = await supabase
-            .from('tabla_acceso')
-            .select('id, tipo_acceso')
-            .eq('ref_curso', courseId);
-
-        const allAccesses = [...evalAccesses, ...(courseLevelAccesses || [])];
-        const totalAccessCount = allAccesses.length;
-        const qrAccessCount = allAccesses.filter((a) => a.tipo_acceso === 'QR_SCAN').length;
+        // Totalizar métricas agregadas a partir de los accesos a las evaluaciones
+        const totalAccessCount = evalAccesses.length;
+        const qrAccessCount = evalAccesses.filter((a) => a.tipo_acceso === 'QR_SCAN').length;
         const directAccessCount = totalAccessCount - qrAccessCount;
 
         // Mapear evaluaciones con sus conteos de acceso

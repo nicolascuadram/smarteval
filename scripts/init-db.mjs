@@ -152,6 +152,38 @@ runSqlFile("Bucket y almacenamiento ('material-evaluaciones')", storageSqlPath);
 runSqlFile("Políticas RLS de seguridad", rlsSqlPath);
 runSqlFile("Cuenta de Administrador por defecto (admin@smarteval.cl)", initAdminSqlPath);
 
+// 5. Sincronizar tabla de control de migraciones (_schema_migrations)
+try {
+  const migrationsDir = path.resolve(rootDir, "backend", "dev", "migrations");
+  if (fs.existsSync(migrationsDir)) {
+    const migrationFiles = fs
+      .readdirSync(migrationsDir)
+      .filter((file) => file.endsWith(".sql"))
+      .sort();
+
+    const trackingSql = `
+      CREATE TABLE IF NOT EXISTS public._schema_migrations (
+        id SERIAL PRIMARY KEY,
+        version VARCHAR(255) NOT NULL UNIQUE,
+        applied_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+      );
+      ${migrationFiles
+        .map((f) => `INSERT INTO public._schema_migrations (version) VALUES ('${f}') ON CONFLICT (version) DO NOTHING;`)
+        .join("\n")}
+    `;
+
+    execSync("docker compose exec -T db psql -U postgres -d postgres", {
+      cwd: rootDir,
+      input: trackingSql,
+      encoding: "utf-8",
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    console.log(`    ✓ Registradas ${migrationFiles.length} migraciones base en _schema_migrations.`);
+  }
+} catch (e) {
+  // Ignorar si el registro falla silenciosamente
+}
+
 console.log("\n============================================================");
 console.log("       ✨  BASE DE DATOS INICIALIZADA EXITOSAMENTE           ");
 console.log("============================================================");
