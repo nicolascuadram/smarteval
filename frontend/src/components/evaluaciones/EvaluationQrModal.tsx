@@ -9,6 +9,8 @@ import {
     CheckIcon,
     EyeIcon,
     EyeOffIcon,
+    Maximize2Icon,
+    Minimize2Icon,
 } from '@components/icons/react/Icons';
 import type { Evaluacion } from '@core/types/database.types';
 
@@ -28,6 +30,51 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
     const [qrDataUrl, setQrDataUrl] = useState<string>('');
     const [copied, setCopied] = useState<boolean>(false);
     const [isProjecting, setIsProjecting] = useState<boolean>(false);
+    const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+
+    useEffect(() => {
+        if (!isProjecting) return;
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setIsProjecting(false);
+                if (document.fullscreenElement) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            }
+        };
+
+        const handleFullscreenChange = () => {
+            setIsFullscreen(!!document.fullscreenElement);
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            document.removeEventListener('fullscreenchange', handleFullscreenChange);
+        };
+    }, [isProjecting]);
+
+    const toggleFullscreen = async () => {
+        try {
+            if (!document.fullscreenElement) {
+                await document.documentElement.requestFullscreen();
+            } else {
+                await document.exitFullscreen();
+            }
+        } catch (e) {
+            console.error('[EvaluationQrModal] Error al alternar pantalla completa:', e);
+        }
+    };
+
+    const handleExitProjecting = () => {
+        setIsProjecting(false);
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        }
+    };
 
     const getEvaluationUrl = (): string => {
         if (!evaluation) return '';
@@ -87,64 +134,136 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
 
     if (isProjecting) {
         return (
-            <div className="fixed inset-0 z-50 bg-surface flex flex-col items-center justify-between p-6 sm:p-12 animate-in fade-in duration-200">
-                <div className="w-full flex justify-between items-center max-w-4xl">
+            <div className="fixed inset-0 z-50 bg-surface flex flex-col justify-between p-6 sm:p-8 md:p-10 h-screen w-screen overflow-hidden animate-in fade-in duration-200 select-none">
+                {/* Barra Superior */}
+                <header className="w-full flex justify-between items-center shrink-0 border-b border-border/60 pb-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-lg shrink-0">
-                            <ScanQrCodeIcon size={26} />
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
+                            <ScanQrCodeIcon size={22} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
+                                <span className="flex h-2 w-2 rounded-full bg-success animate-pulse" />
+                                <span className="text-xs font-bold text-primary uppercase tracking-wider">
+                                    Modo Proyección en Aula
+                                </span>
+                                <span className="text-xs text-neutral">|</span>
+                                <span className="text-xs text-neutral font-medium">SmartEval Live</span>
+                            </div>
+                            <p className="text-xs text-neutral hidden sm:block">
+                                Universidad de Talca • Plataforma Pedagógica
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={toggleFullscreen}
+                            className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-surface text-heading text-xs font-semibold hover:bg-secondary transition-colors cursor-pointer"
+                            title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                        >
+                            {isFullscreen ? <Minimize2Icon size={16} /> : <Maximize2Icon size={16} />}
+                            <span>{isFullscreen ? 'Ventana Normal' : 'Pantalla Completa'}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleExitProjecting}
+                            className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl bg-secondary hover:bg-tertiary border border-border text-heading text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                        >
+                            <span>Salir</span>
+                            <kbd className="px-1.5 py-0.5 text-[10px] bg-surface rounded border border-border text-neutral font-mono shadow-2xs">ESC</kbd>
+                        </button>
+                    </div>
+                </header>
+
+                {/* Contenido Central: Split 2 Columnas adaptativo para proyectores (Zero-Cutoff) */}
+                <main className="flex-1 min-h-0 w-full max-w-6xl mx-auto flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-10 items-center justify-center py-4">
+                    {/* Columna Izquierda: Información de Evaluación y Pasos */}
+                    <div className="lg:col-span-7 flex flex-col justify-center gap-4 sm:gap-5 w-full">
+                        <div>
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
                                 <span className="text-xs font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 uppercase tracking-wide">
                                     {evaluation.tipo}
                                 </span>
                                 {courseName && (
-                                    <span className="text-xs text-neutral font-medium">
-                                        • {courseName}
+                                    <span className="text-xs font-semibold text-neutral px-2.5 py-0.5 rounded-md bg-secondary border border-border">
+                                        {courseName}
                                     </span>
                                 )}
                             </div>
-                            <h2 className="text-2xl sm:text-3xl font-extrabold text-heading line-clamp-1 mt-0.5">
+                            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-heading tracking-tight leading-tight line-clamp-2">
                                 {evaluation.titulo}
-                            </h2>
+                            </h1>
+                            <p className="text-sm text-neutral mt-1">
+                                Escanea el código para acceder al material y responder la evaluación académica.
+                            </p>
+                        </div>
+
+                        {/* Pasos pedagógicos para los estudiantes */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                            <div className="p-3 rounded-xl bg-secondary/60 border border-border/70 flex flex-col gap-1">
+                                <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">1</span>
+                                <p className="text-xs font-bold text-heading mt-0.5">Apunta con la cámara</p>
+                                <p className="text-[11px] text-neutral leading-snug">Usa la app de cámara o lector QR de tu teléfono.</p>
+                            </div>
+                            <div className="p-3 rounded-xl bg-secondary/60 border border-border/70 flex flex-col gap-1">
+                                <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">2</span>
+                                <p className="text-xs font-bold text-heading mt-0.5">Escanea el código</p>
+                                <p className="text-[11px] text-neutral leading-snug">Presiona el enlace institucional de SmartEval que aparece.</p>
+                            </div>
+                            <div className="p-3 rounded-xl bg-secondary/60 border border-border/70 flex flex-col gap-1">
+                                <span className="w-5 h-5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">3</span>
+                                <p className="text-xs font-bold text-heading mt-0.5">Accede a tu prueba</p>
+                                <p className="text-[11px] text-neutral leading-snug">Identifícate con tu cuenta institucional para ver el material.</p>
+                            </div>
+                        </div>
+
+                        {/* Acceso Directo por Enlace */}
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 p-3 bg-secondary/30 rounded-xl border border-border/70">
+                            <div className="min-w-0 flex-1">
+                                <p className="text-[11px] font-semibold text-neutral">Enlace directo alternativo:</p>
+                                <code className="text-xs font-mono font-medium text-heading truncate block mt-0.5">
+                                    {getEvaluationUrl()}
+                                </code>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleCopyLink}
+                                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-surface hover:bg-secondary border border-border text-heading shrink-0 transition-colors cursor-pointer"
+                            >
+                                {copied ? <CheckIcon size={14} className="text-success" /> : <CopyIcon size={14} />}
+                                <span>{copied ? 'Copiado' : 'Copiar URL'}</span>
+                            </button>
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => setIsProjecting(false)}
-                        className="px-5 py-2.5 min-h-[44px] rounded-xl border border-border bg-surface text-heading font-semibold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary transition-colors cursor-pointer"
-                    >
-                        Salir de Proyección
-                    </button>
-                </div>
 
-                <div className="flex flex-col items-center justify-center my-auto gap-6 text-center">
-                    <div className="bg-white p-6 rounded-3xl shadow-xl border border-border/80">
-                        {qrDataUrl ? (
-                            <img
-                                src={qrDataUrl}
-                                alt={`Código QR ${evaluation.titulo}`}
-                                className="w-72 h-72 sm:w-96 sm:h-96 object-contain"
-                            />
-                        ) : (
-                            <div className="w-72 h-72 sm:w-96 sm:h-96 flex items-center justify-center bg-secondary/50 rounded-2xl animate-pulse text-neutral">
-                                Generando código QR...
-                            </div>
-                        )}
-                    </div>
-                    <div className="max-w-md">
-                        <p className="text-lg font-bold text-heading">
-                            Escanea con tu teléfono para acceder a la evaluación
-                        </p>
-                        <p className="text-sm text-neutral mt-1">
-                            Apunta con la cámara de tu smartphone o usa el escáner de SmartEval
+                    {/* Columna Derecha: Tarjeta de Código QR Bounded (Zero vertical overflow) */}
+                    <div className="lg:col-span-5 flex flex-col items-center justify-center w-full">
+                        <div className="bg-white p-4 sm:p-6 rounded-3xl shadow-xl border border-border/80 flex items-center justify-center aspect-square max-h-[44vh] sm:max-h-[48vh] lg:max-h-[50vh] w-auto">
+                            {qrDataUrl ? (
+                                <img
+                                    src={qrDataUrl}
+                                    alt={`Código QR ${evaluation.titulo}`}
+                                    className="max-h-full max-w-full object-contain"
+                                />
+                            ) : (
+                                <div className="w-48 h-48 flex items-center justify-center bg-secondary/50 rounded-2xl animate-pulse text-neutral text-xs">
+                                    Generando código QR...
+                                </div>
+                            )}
+                        </div>
+                        <p className="text-xs text-neutral mt-2.5 text-center font-medium">
+                            Alta resolución legible desde cualquier punto de la sala
                         </p>
                     </div>
-                </div>
+                </main>
 
-                <div className="text-xs text-neutral">
-                    SmartEval • Universidad de Talca
-                </div>
+                {/* Pie de Página Institucional */}
+                <footer className="w-full flex justify-between items-center shrink-0 border-t border-border/60 pt-3 text-xs text-neutral">
+                    <span className="font-medium">Universidad de Talca • SmartEval</span>
+                    <span className="hidden sm:inline">Presiona <kbd className="px-1.5 py-0.5 text-[10px] bg-secondary rounded border border-border text-heading font-mono shadow-2xs">ESC</kbd> para salir</span>
+                </footer>
             </div>
         );
     }

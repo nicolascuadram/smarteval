@@ -102,11 +102,11 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
             <Table>
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-[32%] min-w-[200px] px-4 py-3.5">Nombre</TableHead>
-                        <TableHead className="w-[18%] min-w-[120px] px-4 py-3.5">Creador</TableHead>
-                        <TableHead className="w-[18%] min-w-[120px] px-4 py-3.5">Disponibilidad</TableHead>
-                        <TableHead className="w-[12%] min-w-[85px] px-4 py-3.5">Estado</TableHead>
-                        <TableHead align="right" className="w-[20%] min-w-[170px] text-right px-4 py-3.5">Acciones</TableHead>
+                        <TableHead className="w-[46%] min-w-[200px] px-4 py-3.5">Nombre</TableHead>
+                        <TableHead className="w-[16%] min-w-[100px] px-4 py-3.5">Creador</TableHead>
+                        <TableHead className="w-[16%] min-w-[100px] px-4 py-3.5">Disponibilidad</TableHead>
+                        <TableHead className="w-[12%] min-w-[80px] px-4 py-3.5">Estado</TableHead>
+                        <TableHead align="right" className="w-[10%] min-w-[80px] text-right px-4 py-3.5">Acciones</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -192,6 +192,14 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 onUpdated={handleUpdated}
                 evaluationEstado={evaluation?.estado || 'OCULTO'}
                 onEvaluationPublished={(updatedEval) => setEvaluation(updatedEval)}
+                onDownload={(f) => handleDownload(f, {} as any)}
+                onDeleteClick={setDeletingFile}
+                onToggleFeatured={async (f) => {
+                    await handleToggleFeatured(f);
+                    setSettingsFile((prev) => (prev && prev.id === f.id ? { ...prev, es_destacado: !prev.es_destacado } : prev));
+                }}
+                isDownloading={downloadingId === settingsFile?.id}
+                isTogglingFeatured={togglingFeaturedId === settingsFile?.id}
             />
 
             <EvaluationVisibilityPromptModal

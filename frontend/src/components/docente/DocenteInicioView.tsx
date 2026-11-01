@@ -79,7 +79,7 @@ export const DocenteInicioView: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => setIsCreateOpen(true)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary transition-colors shadow-xs"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary transition-colors shadow-xs cursor-pointer"
                     >
                         <PlusIcon size={18} />
                         <span>Crear Curso</span>
