@@ -29,3 +29,10 @@ El sistema DEBE (SHALL) resolver el acceso de estudiantes mediante códigos QR y
 #### Scenario: Intento de acceso a curso restringido por estudiante no matriculado
 - **WHEN** un usuario escanea el código QR de un curso privado pero su correo no figura en `tabla_control_acceso`
 - **THEN** el sistema bloquea el acceso mostrando un mensaje claro de que no se encuentra matriculado en dicha asignatura.
+
+### Requirement: Aplicación Incremental y Validación de Migraciones
+El sistema DEBE (SHALL) proveer un mecanismo automatizado para aplicar migraciones incrementales de base de datos en entornos de desarrollo sin reiniciar ni truncar los datos existentes, manteniendo los esquemas maestros estrictamente sincronizados.
+
+#### Scenario: Ejecución de migración incremental en desarrollo
+- **WHEN** se ejecuta el script `pnpm run db:migrate` en un entorno de desarrollo con datos existentes
+- **THEN** el sistema aplica de forma idempotente las nuevas sentencias DDL y funciones RPC desde `backend/dev/migrations/*.sql` preservando los registros de cursos, evaluaciones y archivos sin necesidad de resetear la base de datos.

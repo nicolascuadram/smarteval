@@ -274,6 +274,17 @@ El generador de scaffold y validador Pydantic del microservicio DEBE (SHALL) rec
 - **WHEN** el servicio de generación crea los bloques deterministas institucionales para una evaluación o instrumento,
 - **THEN** el bloque `DATOS_ESTUDIANTE` se instancia conforme al modelo Pydantic incluyendo `mostrar_matricula` con valor por defecto booleano.
 
+### Requirement: Parametrización y Validación en Modales de Generación Asistida
+El sistema DEBE (SHALL) proveer modales de parametrización claros para la generación de evaluaciones e instrumentos, presentando instrucciones conceptuales precisas, omitiendo sugerencias numéricas prefabricadas y restringiendo los archivos de contexto seleccionables según el tipo de recurso solicitado.
+
+#### Scenario: Generación de Instrumento restringida a documentos oficiales
+- **WHEN** el docente abre el modal "Generar Instrumento de Evaluación" con IA
+- **THEN** el selector de archivos de referencia filtra estrictamente el material disponible mostrando únicamente archivos de tipo `DOCUMENTO` (pruebas, talleres, controles), impidiendo seleccionar otros instrumentos o archivos de apoyo.
+
+#### Scenario: Instrucciones y placeholders orientados a conceptos pedagógicos
+- **WHEN** el docente interactúa con el campo de instrucciones de generación
+- **THEN** el sistema presenta etiquetas, textos explicativos y placeholders orientados a contenidos y objetivos pedagógicos conceptuales, sin mostrar botones de sugerencias numéricas prefabricadas.
+
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
 - [ ] **DEBT-GEN-01 (Estimación de Tokens de Contexto en Modal):** Actualmente el modal de selección de archivos permite adjuntar múltiples documentos sin alertar si el volumen consolidado excederá el límite de tokens del modelo. Se recomienda calcular y mostrar un indicador de tamaño de contexto antes del envío.

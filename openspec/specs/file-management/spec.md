@@ -258,6 +258,81 @@ El sistema DEBE (SHALL) notificar automáticamente a los estudiantes suscritos c
 
 ---
 
+### Requirement: Visualización In-App Multi-Formato
+El sistema DEBE (SHALL) proveer un visor interactivo integrado a pantalla completa (overlay) para reproducir y examinar documentos PDF, imágenes, videos locales, audios y recursos externos sin abandonar la interfaz ni abrir pestañas externas descontextualizadas.
+
+#### Scenario: Visualización interactiva de documento PDF
+- **WHEN** el estudiante o docente pulsa la acción de ver en un archivo con tipo MIME `application/pdf`
+- **THEN** el sistema abre el visor in-app y renderiza el documento mediante canvas de alta resolución con controles de zoom (+/-), ajuste de ancho y desplazamiento vertical de páginas
+
+#### Scenario: Visualización de imágenes
+- **WHEN** el usuario pulsa ver en un archivo con formato de imagen (PNG, JPG, WebP o SVG)
+- **THEN** el sistema presenta la imagen centrada sobre una superficie de contraste con soporte de escala adaptativa
+
+#### Scenario: Reproducción de video local y control en línea
+- **WHEN** el usuario pulsa ver en un archivo de video local (MP4 o WebM)
+- **THEN** el sistema inicializa un reproductor HTML5 con controles integrados y atributo `playsinline` activo para evitar la captura forzada a pantalla completa del sistema operativo móvil
+
+#### Scenario: Reproducción de enlaces multimedia externos
+- **WHEN** el usuario pulsa ver en un recurso registrado como enlace externo a YouTube o Vimeo
+- **THEN** el sistema renderiza un marco embebido seguro (`iframe`) con origen `youtube-nocookie.com` o el reproductor oficial de Vimeo dentro del visor sin redirigir a aplicaciones externas
+
+#### Scenario: Reproducción de archivos de audio
+- **WHEN** el usuario pulsa ver en un archivo de audio (MP3, WAV u OGG)
+- **THEN** el sistema despliega un reproductor con barra de progreso, tiempo transcurrido y metadatos del recurso
+
+#### Scenario: Descarga de respaldo para formatos binarios no visualizables
+- **WHEN** el archivo posee un formato no soportado directamente para renderizado en navegador
+- **THEN** el sistema muestra una tarjeta descriptiva con metadatos y un botón de acción para descargar el archivo directamente
+
+### Requirement: Preservación de Navegación y Sesión PWA en Visualización
+El sistema DEBE (SHALL) sincronizar la apertura del visor in-app con la History API del navegador mediante estados históricos (`popstate`), garantizando que la acción de retroceso del dispositivo cierre el visor suavemente sin abandonar la evaluación ni la PWA instalada.
+
+#### Scenario: Retroceso mediante botón físico o gesto del celular
+- **WHEN** el estudiante visualiza un archivo dentro del visor in-app en un dispositivo móvil y presiona el botón físico o gesto de "Atrás"
+- **THEN** el sistema intercepta el evento `popstate`, cierra el visor inmediatamente y mantiene visible la evaluación `/e/[id]` con su estado intacto
+
+#### Scenario: Cierre manual mediante botón de volver o escape
+- **WHEN** el usuario pulsa el botón "Volver a la evaluación", el botón de cierre o presiona la tecla Escape
+- **THEN** el sistema sincroniza el historial del navegador reversando el estado añadido y cierra el visor in-app
+
+#### Scenario: Bloqueo de desplazamiento de fondo mientras el visor está activo
+- **WHEN** el visor in-app se encuentra abierto
+- **THEN** el sistema bloquea el desplazamiento del cuerpo de la página evitando desplazamientos accidentales de la vista inferior
+
+### Requirement: Archivos Destacados y Unicidad de Materiales Oficiales
+El sistema DEBE (SHALL) permitir a los gestores marcar exactamente un archivo de tipo `DOCUMENTO` y un archivo de tipo `INSTRUMENTO` como destacados (`es_destacado = true`) por evaluación, garantizando la unicidad a nivel de persistencia.
+
+#### Scenario: Asignación de Documento Oficial Destacado
+- **WHEN** un docente marca un archivo de tipo `DOCUMENTO` como destacado en una evaluación que ya contaba con otro documento destacado
+- **THEN** el sistema actualiza la designación convirtiendo al nuevo archivo en el destacado oficial y removiendo la marca de destacado del anterior.
+
+#### Scenario: Asignación de Instrumento Oficial Destacado
+- **WHEN** un docente marca un archivo de tipo `INSTRUMENTO` (rúbrica o pauta) como destacado
+- **THEN** el sistema registra `es_destacado = true` para dicho instrumento asegurando que no coexista otro instrumento destacado en la misma evaluación.
+
+#### Scenario: Deselección de archivo destacado
+- **WHEN** un docente remueve la condición de destacado de un archivo
+- **THEN** el sistema actualiza `es_destacado = false`, quedando la posición oficial de dicho tipo vacante hasta una nueva designación.
+
+### Requirement: Hero Cards Pedagógicas en Vista Estudiantil
+El sistema DEBE (SHALL) organizar la vista pública del repositorio de evaluación `/e/[id]` priorizando los dos materiales oficiales destacados en tarjetas Hero superiores antes del listado de materiales complementarios.
+
+#### Scenario: Visualización jerárquica de materiales oficiales y de apoyo
+- **WHEN** un estudiante ingresa al repositorio `/e/[id]` de una evaluación visible
+- **THEN** el sistema despliega en primer orden dos Hero Cards destacadas para el Documento Oficial y el Instrumento Oficial, ubicando los archivos complementarios y de apoyo en una sección inferior separada.
+
+### Requirement: Ergonomía y Visualización en Tabla de Archivos Académicos
+El sistema DEBE (SHALL) optimizar el espacio visual de la tabla de archivos mediante un diseño de dos filas (nombre y badges), reservando ancho prioritario para el nombre y limitando los botones de acción a edición de plantilla y configuración, delegando las acciones secundarias al modal de configuración.
+
+#### Scenario: Presentación de nombre y badges en dos filas
+- **WHEN** se renderiza un archivo con múltiples atributos (tipo, origen, QR inyectado o condición destacada)
+- **THEN** el sistema muestra el ícono y nombre del archivo en la fila superior con soporte para dos líneas de texto (`line-clamp-2 break-words`) y los badges informativos en la fila inferior con flujo flexible (`flex-wrap`), evitando solapamientos o truncamientos prematuros del nombre.
+
+#### Scenario: Acceso a gestión secundaria desde el modal de configuración
+- **WHEN** el docente pulsa el botón de configuración de un archivo
+- **THEN** el modal de configuración ofrece controles integrados para alternar la condición de material oficial destacado, descargar directamente el archivo original y ejecutar la eliminación segura mediante diálogo de confirmación.
+
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
 - [ ] **DEBT-FILE-01 (Validación Temprana de Tamaño de Archivo):** Aunque Supabase Storage impone un límite de 50 MB, la interfaz de usuario en `UploadFileModal.tsx` debe validar tempranamente `file.size <= 52428800` antes de iniciar la lectura del buffer en memoria para prevenir congelamientos en dispositivos con poca RAM.

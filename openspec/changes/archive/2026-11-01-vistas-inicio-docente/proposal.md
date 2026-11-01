@@ -26,17 +26,33 @@ Adicionalmente, dentro de una evaluación los estudiantes se enfrentan a un repo
 - **Código QR y Control de Acceso a Nivel de Curso:**
   - Generación de código QR para la asignatura (ruta `/c/[id_curso]`).
   - Resolución de acceso: si el curso es restringido, verifica la matrícula del estudiante en la lista blanca (`tabla_control_acceso`); si el curso es público, permite el acceso y audita el ingreso del alumno autenticado en `tabla_acceso`.
+- **Rediseño del Modo Proyección de Códigos QR (Evaluación y Curso):**
+  - Rediseño Impeccable landscape en 2 columnas para salas y proyectores (pasos pedagógicos numerados 1-2-3 y URL directa en la columna izquierda, tarjeta QR acotada a `max-h-[50vh]` en la derecha).
+  - Garantía estricta de cero desbordes (`100vh` sin barras de desplazamiento vertical).
+  - Integración de alternancia de pantalla completa nativa y salida con tecla <kbd>ESC</kbd>.
+- **Rediseño y Descongestión de la Tabla de Archivos:**
+  - Presentación en dos filas: fila superior con ícono y nombre completo legible (`line-clamp-2 break-words`), fila inferior con badges informativos (`DOCUMENTO`/`INSTRUMENTO`, `PLANTILLA`/`IA`, `QR`, `DESTACADO`) con flujo flexible `flex-wrap`.
+  - Ampliación de la columna "Nombre" al 46% y reducción de la columna "Acciones" al 10%.
+  - Descongestión de botones en fila conservando únicamente "Editar Plantilla" y "Configuración".
+  - Reubicación de acciones secundarias (alternar condición de destacado, descarga original y eliminación de archivo) en el modal de configuración `FileSettingsModal`.
+- **Ajustes en Modales de Generación Asistida con IA:**
+  - Supresión de botones de sugerencias numéricas prefabricadas en el modal de generación de documentos que inducían a error sobre el alcance del servicio de IA.
+  - Textos de indicación pedagógica y placeholders orientados a contenidos conceptuales.
+  - Filtrado estricto de archivos de contexto en el modal de generación de instrumentos para admitir exclusivamente archivos de tipo `DOCUMENTO` oficiales.
+- **Herramienta de Migración Incremental de Base de Datos:**
+  - Script operativo `scripts/migrate.mjs` y comando `pnpm run db:migrate` para aplicar cambios incrementales desde `backend/dev/migrations/*.sql` en desarrollo de forma declarativa e idempotente sin destruir datos existentes.
 - **Fuera de Alcance (Out of Scope):**
   - La simulación interactiva de vista de estudiante para el docente queda explícitamente descartada para evitar discrepancias de responsividad móvil/escritorio y sobrecarga de estado.
 
 ## Capabilities
 
 ### New Capabilities
-- `teacher-cockpit`: Tableros de mando pedagógicos para docentes en tres niveles de granularidad (Global en `/docente`, Curso en `/docente/curso/[id_curso]`, y Evaluación en `/docente/curso/[id_curso]/evaluacion/[id_evaluacion]`), con indicadores de salud pedagógica, métricas rápidas de interacción y atajos asistidos.
+- `teacher-cockpit`: Tableros de mando pedagógicos para docentes en tres niveles de granularidad (Global en `/docente`, Curso en `/docente/curso/[id_curso]`, y Evaluación en `/docente/curso/[id_curso]/evaluacion/[id_evaluacion]`), con indicadores de salud pedagógica, métricas rápidas de interacción, navegación por migas de pan y modo de proyección en aula para códigos QR adaptativo a proyectores.
 
 ### Modified Capabilities
-- `academic-courses`: Estandarización de períodos académicos mediante selector dinámico `YYYY-S` en formularios de asignaturas, y soporte de enlace/código QR para acceso y auditoría a nivel de curso.
-- `file-management`: Soporte para Archivos Destacados (`es_destacado`) con restricción de unicidad para Documento e Instrumento oficial, y visualización en Hero Cards destacadas para el estudiante.
+- `academic-courses`: Estandarización de períodos académicos mediante selector dinámico `YYYY-S` en formularios de asignaturas, soporte de enlace/código QR para acceso y auditoría a nivel de curso, y herramienta de migración incremental `db:migrate`.
+- `file-management`: Soporte para Archivos Destacados (`es_destacado`) con restricción de unicidad para Documento e Instrumento oficial, visualización en Hero Cards destacadas para el estudiante, y optimización ergonómica de la tabla de archivos (nombre en 2 filas, acciones descongestionadas y modal de configuración centralizado).
+- `ai-material-generation`: Modales de generación asistida con instrucciones conceptuales precisas sin sugerencias engañosas, y restricción de archivos de referencia a documentos de evaluación académica auténticos.
 
 ## Impact
 - **Base de Datos:**

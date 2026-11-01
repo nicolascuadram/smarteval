@@ -283,9 +283,9 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                             <button
                                                 type="button"
                                                 onClick={(e) => handleCopyLink(e, ev.slug_url, ev.id)}
-                                                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${isCopied
-                                                    ? 'bg-success-bg text-success font-bold'
-                                                    : 'text-primary hover:bg-primary/10'
+                                                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${isCopied
+                                                    ? 'bg-success-bg text-success font-bold border-success/20'
+                                                    : 'text-primary hover:bg-primary/10 border-primary/20'
                                                     }`}
                                                 title="Copiar enlace directo"
                                             >
@@ -316,15 +316,14 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                                         <div className="flex items-center justify-end gap-2">
                                             {/* Botón Rápido Alternar Visibilidad */}
-                                            <button
+                                            {/*<button
                                                 type="button"
                                                 onClick={(e) => handleToggleEstado(ev, e)}
                                                 disabled={togglingId === ev.id}
-                                                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary ${
-                                                    isVisible
+                                                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary ${isVisible
                                                         ? 'bg-success hover:bg-success/90 text-white'
                                                         : 'bg-tertiary hover:bg-border/80 text-body border border-border'
-                                                }`}
+                                                    }`}
                                                 title={
                                                     isVisible
                                                         ? 'Ocultar evaluación a estudiantes'
@@ -337,7 +336,7 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                                                 }
                                             >
                                                 {isVisible ? <EyeIcon size={16} /> : <EyeOffIcon size={16} />}
-                                            </button>
+                                            </button>*/}
 
                                             <button
                                                 type="button"

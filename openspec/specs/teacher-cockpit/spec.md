@@ -1,9 +1,9 @@
-# Spec Delta: teacher-cockpit
+# teacher-cockpit Specification
 
 ## Purpose
 Proveer a los docentes tableros de mando consolidados ("Cockpits") en tres niveles jerárquicos (Global, Curso y Evaluación), guiando proactivamente la completitud pedagógica, visibilizando métricas clave de acceso estudiantil y ofreciendo atajos contextuales eficientes.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Tablero de Inicio Global del Docente
 El sistema DEBE (SHALL) proveer una vista de inicio docente en la ruta `/docente` que consolide el período académico activo y los cursos del usuario ordenados por período descendente, ofreciendo un estado vacío proactivo cuando no existan cursos registrados.
@@ -15,6 +15,21 @@ El sistema DEBE (SHALL) proveer una vista de inicio docente en la ruta `/docente
 #### Scenario: Estado vacío con acción asistida de creación
 - **WHEN** el docente accede a `/docente` y no posee ningún curso creado ni asignado
 - **THEN** el sistema despliega una tarjeta de estado vacío orientadora con un botón de llamada a la acción que redirige a `/docente/cursos` activando automáticamente el modal de creación de curso.
+
+#### Scenario: Visualización de migas de pan en nivel raíz
+- **WHEN** el docente se encuentra en la vista `/docente`
+- **THEN** el componente de migas de pan renderiza visiblemente el elemento "Inicio" con su ícono y estado de página actual (`aria-current="page"`).
+
+### Requirement: Modo Proyección en Aula para Códigos QR
+El sistema DEBE (SHALL) proveer un modo de proyección a pantalla completa para códigos QR de cursos y evaluaciones diseñado para proyectores y pantallas horizontales, garantizando cero desbordes verticales (`100vh`), distribución en 2 columnas con instrucciones paso a paso, alternancia de pantalla completa nativa y salida rápida mediante la tecla Escape.
+
+#### Scenario: Proyección en sala de clases sin cortes verticales
+- **WHEN** el docente activa el modo proyección de un código QR (evaluación o curso) en un proyector de aula o pantalla horizontal
+- **THEN** el sistema despliega una interfaz landscape en dos columnas (columna izquierda con pasos pedagógicos 1-2-3 y URL de respaldo, columna derecha con tarjeta QR acotada a `max-h-[50vh]`), garantizando que todo el contenido sea visible simultáneamente sin barras de desplazamiento vertical.
+
+#### Scenario: Control de pantalla completa y salida con Escape
+- **WHEN** el usuario pulsa el botón de pantalla completa o presiona la tecla Escape durante la proyección
+- **THEN** el sistema conmuta el modo pantalla completa nativo del navegador o cierra inmediatamente la vista de proyección restaurando el foco.
 
 ### Requirement: Tablero de Inicio a Nivel de Curso
 El sistema DEBE (SHALL) proveer una vista de inicio de curso en la ruta `/docente/curso/[id_curso]` que consolide métricas de evaluaciones visibles, alertas proactivas de salud pedagógica y un generador del código QR del curso.
