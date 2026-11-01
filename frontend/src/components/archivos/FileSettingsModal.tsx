@@ -10,7 +10,13 @@ import type {
     QrCornerPosition,
     EstadoVisibilidadArchivo,
 } from '@core/types/database.types';
-import { AlertCircleIcon } from '@components/icons/react/Icons';
+import {
+    AlertCircleIcon,
+    DownloadIcon,
+    Trash2Icon,
+    SparklesIcon,
+    CircleCheckIcon,
+} from '@components/icons/react/Icons';
 import { Modal } from '@components/ui/Modal';
 import { FileMetadataForm } from './FileMetadataForm';
 import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
@@ -22,6 +28,11 @@ interface FileSettingsModalProps {
     onUpdated: (updated: Archivo) => void;
     evaluationEstado?: EstadoEvaluacion;
     onEvaluationPublished?: (updatedEval: Evaluacion) => void;
+    onDownload?: (file: Archivo) => void;
+    onDeleteClick?: (file: Archivo) => void;
+    onToggleFeatured?: (file: Archivo) => Promise<void>;
+    isDownloading?: boolean;
+    isTogglingFeatured?: boolean;
 }
 
 export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
@@ -31,6 +42,11 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
     onUpdated,
     evaluationEstado,
     onEvaluationPublished,
+    onDownload,
+    onDeleteClick,
+    onToggleFeatured,
+    isDownloading = false,
+    isTogglingFeatured = false,
 }) => {
     const [nombre, setNombre] = useState('');
     const [tipoDoc, setTipoDoc] = useState<TipoDocumentoAcademico>('DOCUMENTO');
@@ -184,6 +200,88 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                             <span>
                                 La evaluación está actualmente <strong>Oculta</strong>. Al guardar el archivo como visible, se solicitará hacer visible la evaluación.
                             </span>
+                        </div>
+                    )}
+
+                    {/* Acciones y Gestión de Material Oficial */}
+                    {file && (
+                        <div className="pt-3 border-t border-border/60 flex flex-col gap-3">
+                            {/* Material Oficial Destacado (solo para Documento o Instrumento) */}
+                            {(tipoDoc === 'DOCUMENTO' || tipoDoc === 'INSTRUMENTO') && onToggleFeatured && (
+                                <div className="flex items-center justify-between p-3 rounded-xl bg-secondary/50 border border-border">
+                                    <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${file.es_destacado ? 'bg-warning-bg text-warning' : 'bg-surface text-neutral border border-border'}`}>
+                                            <SparklesIcon size={16} />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-bold text-heading">Material Oficial Destacado</p>
+                                            <p className="text-[11px] text-neutral truncate">
+                                                {tipoDoc === 'DOCUMENTO'
+                                                    ? 'Documento oficial prioritario de la evaluación'
+                                                    : 'Pauta o rúbrica oficial destacada para estudiantes'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={isTogglingFeatured || loading}
+                                        onClick={async () => {
+                                            if (file) {
+                                                await onToggleFeatured(file);
+                                            }
+                                        }}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 disabled:opacity-50 ${
+                                            file.es_destacado
+                                                ? 'bg-warning-bg text-warning border-warning-border hover:bg-warning-bg/80'
+                                                : 'bg-surface text-heading border-border hover:bg-secondary'
+                                        }`}
+                                    >
+                                        {file.es_destacado ? (
+                                            <>
+                                                <CircleCheckIcon size={13} />
+                                                <span>Destacado</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <SparklesIcon size={13} />
+                                                <span>Hacer Destacado</span>
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Acciones Rápidas: Descargar y Eliminar */}
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                                <span className="text-xs font-medium text-neutral">Acciones del archivo:</span>
+                                <div className="flex items-center gap-2">
+                                    {!isPdf && file.tipo_mime.includes('video') ? null : onDownload && (
+                                        <button
+                                            type="button"
+                                            disabled={isDownloading || loading}
+                                            onClick={() => onDownload(file)}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-surface hover:bg-secondary text-heading border border-border transition-colors cursor-pointer disabled:opacity-50"
+                                        >
+                                            <DownloadIcon size={14} />
+                                            <span>Descargar Original</span>
+                                        </button>
+                                    )}
+                                    {onDeleteClick && (
+                                        <button
+                                            type="button"
+                                            disabled={loading}
+                                            onClick={() => {
+                                                onClose();
+                                                onDeleteClick(file);
+                                            }}
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-error-bg text-error hover:bg-error/20 border border-error-border transition-colors cursor-pointer disabled:opacity-50"
+                                        >
+                                            <Trash2Icon size={14} />
+                                            <span>Eliminar Archivo</span>
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     )}
 

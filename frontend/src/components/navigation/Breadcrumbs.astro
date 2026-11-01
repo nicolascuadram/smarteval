@@ -15,10 +15,17 @@ const { items } = Astro.props;
 ---
 
 <nav aria-label="Migas de pan" class="flex items-center gap-2 text-xs md:text-sm text-neutral mb-6 flex-wrap">
-    <a href="/docente" class="flex items-center gap-1.5 text-neutral hover:text-primary transition-colors no-underline font-medium">
-        <HouseIcon class="w-3.5 h-3.5" />
-        <span>Inicio</span>
-    </a>
+    {items.length === 0 ? (
+        <span class="flex items-center gap-1.5 font-semibold text-heading" aria-current="page">
+            <HouseIcon class="w-3.5 h-3.5" />
+            <span>Inicio</span>
+        </span>
+    ) : (
+        <a href="/docente" class="flex items-center gap-1.5 text-neutral hover:text-primary transition-colors no-underline font-medium">
+            <HouseIcon class="w-3.5 h-3.5" />
+            <span>Inicio</span>
+        </a>
+    )}
 
     {items.map((item, index) => {
         const isLast = index === items.length - 1;
