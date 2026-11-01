@@ -192,4 +192,99 @@ export class CourseService {
             throw new Error(error.message);
         }
     }
+
+    // Obtiene las métricas integrales de salud pedagógica y accesos del curso
+    static async getCourseHealthMetrics(courseId: string) {
+        if (!courseId) {
+            throw new Error('ID de curso requerido');
+        }
+
+        // 1. Obtener evaluaciones del curso
+        const { data: evaluations, error: evalError } = await supabase
+            .from('tabla_evaluacion')
+            .select('*')
+            .eq('ref_curso', courseId)
+            .order('created_at', { ascending: false });
+
+        if (evalError) {
+            console.warn('[CourseService] Error al obtener evaluaciones:', evalError.message);
+        }
+
+        const evals = evaluations || [];
+        const totalEvaluations = evals.length;
+        const visibleEvaluations = evals.filter((e) => e.estado === 'VISIBLE').length;
+        const hiddenEvaluations = totalEvaluations - visibleEvaluations;
+        const evalIds = evals.map((e) => e.id);
+
+        // 2. Obtener accesos a las evaluaciones del curso
+        let evalAccesses: any[] = [];
+        if (evalIds.length > 0) {
+            const { data: accesses, error: accessError } = await supabase
+                .from('tabla_acceso')
+                .select('id, ref_evaluacion, tipo_acceso')
+                .in('ref_evaluacion', evalIds);
+
+            if (!accessError && accesses) {
+                evalAccesses = accesses;
+            }
+        }
+
+        // 3. Accesos a nivel de curso (si existen)
+        const { data: courseLevelAccesses } = await supabase
+            .from('tabla_acceso')
+            .select('id, tipo_acceso')
+            .eq('ref_curso', courseId);
+
+        const allAccesses = [...evalAccesses, ...(courseLevelAccesses || [])];
+        const totalAccessCount = allAccesses.length;
+        const qrAccessCount = allAccesses.filter((a) => a.tipo_acceso === 'QR_SCAN').length;
+        const directAccessCount = totalAccessCount - qrAccessCount;
+
+        // Mapear evaluaciones con sus conteos de acceso
+        const evaluationsWithAccess = evals.map((ev) => {
+            const related = evalAccesses.filter((a) => a.ref_evaluacion === ev.id);
+            const qr = related.filter((a) => a.tipo_acceso === 'QR_SCAN').length;
+            const direct = related.length - qr;
+            return {
+                ...ev,
+                totalAccesses: related.length,
+                qrAccesses: qr,
+                directAccesses: direct,
+            };
+        });
+
+        // 4. Conteo de estudiantes en lista blanca
+        const { count: enrolledCount } = await supabase
+            .from('tabla_control_acceso')
+            .select('id', { count: 'exact', head: true })
+            .eq('ref_curso', courseId);
+
+        const isPublic = (enrolledCount ?? 0) === 0;
+
+        // 5. Verificar si tiene ayudante asignado (gestor con rol ESTUDIANTE)
+        const { data: managers } = await supabase
+            .from('tabla_gestor_curso')
+            .select(`
+                id,
+                usuario:tabla_usuario!fk_gestor_usuario(rol)
+            `)
+            .eq('ref_curso', courseId);
+
+        const hasTeachingAssistant = (managers || []).some(
+            (m: any) => m.usuario && m.usuario.rol === 'ESTUDIANTE'
+        );
+
+        return {
+            totalEvaluations,
+            visibleEvaluations,
+            hiddenEvaluations,
+            totalAccessCount,
+            qrAccessCount,
+            directAccessCount,
+            studentsEnrolledCount: enrolledCount ?? 0,
+            hasTeachingAssistant,
+            isPublic,
+            evaluationsWithAccess,
+        };
+    }
 }

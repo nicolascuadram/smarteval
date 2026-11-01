@@ -438,6 +438,7 @@ export class FileService {
         }
         if (dto.fecha_disponibilidad !== undefined) updates.fecha_disponibilidad = dto.fecha_disponibilidad;
         if (dto.qr_inyectado !== undefined) updates.qr_inyectado = dto.qr_inyectado;
+        if (dto.es_destacado !== undefined) updates.es_destacado = dto.es_destacado;
         if (dto.es_contexto_ia !== undefined) updates.es_contexto_ia = dto.es_contexto_ia;
         if (dto.estado_indexacion !== undefined) updates.estado_indexacion = dto.estado_indexacion;
         updates.updated_at = new Date().toISOString();
@@ -492,5 +493,63 @@ export class FileService {
             const rawPath = storagePath.replace(/(\.pdf)$/i, '_raw.pdf');
             await supabase.storage.from(BUCKET_NAME).remove([storagePath, rawPath]);
         }
+    }
+
+    /**
+     * Alterna atómicamente el estado de archivo oficial destacado (DOCUMENTO o INSTRUMENTO).
+     * Invoca la función RPC fn_asignar_archivo_destacado para garantizar la unicidad a nivel de BD.
+     * Retorna el nuevo estado booleano de `es_destacado`.
+     */
+    static async setFeaturedFile(fileId: string): Promise<boolean> {
+        if (!fileId) throw new Error('ID de archivo requerido');
+
+        try {
+            const { data, error } = await supabase.rpc('fn_asignar_archivo_destacado', {
+                p_archivo_id: fileId,
+            });
+
+            if (error) {
+                console.error('[FileService] Error llamando a fn_asignar_archivo_destacado:', error.message);
+                throw new Error(error.message);
+            }
+
+            return !!data;
+        } catch (e: any) {
+            console.error('[FileService] Excepción al asignar archivo destacado:', e);
+            throw e;
+        }
+    }
+
+    /**
+     * Obtiene los materiales oficiales destacados para una evaluación específica.
+     */
+    static async getFeaturedFiles(
+        evalId: string,
+        client = supabase
+    ): Promise<{
+        officialDocument: Archivo | null;
+        officialInstrument: Archivo | null;
+    }> {
+        if (!evalId) return { officialDocument: null, officialInstrument: null };
+
+        const { data, error } = await client
+            .from('tabla_archivo')
+            .select(`
+                *,
+                gestor:tabla_usuario!fk_archivo_gestor(*)
+            `)
+            .eq('ref_evaluacion', evalId)
+            .eq('es_destacado', true);
+
+        if (error) {
+            console.error('[FileService] Error obteniendo archivos destacados:', error.message);
+            return { officialDocument: null, officialInstrument: null };
+        }
+
+        const files = (data || []) as Archivo[];
+        const officialDocument = files.find((f) => f.tipo_documento === 'DOCUMENTO') || null;
+        const officialInstrument = files.find((f) => f.tipo_documento === 'INSTRUMENTO') || null;
+
+        return { officialDocument, officialInstrument };
     }
 }

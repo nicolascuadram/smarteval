@@ -8,6 +8,8 @@ import {
     DownloadIcon,
     Trash2Icon,
     SettingsIcon,
+    SparklesIcon,
+    CircleCheckIcon,
 } from '@components/icons/react/Icons';
 
 interface FileRowItemProps {
@@ -17,8 +19,10 @@ interface FileRowItemProps {
     estado: 'Visible' | 'Oculto' | 'Programado';
     isToggling: boolean;
     isDownloading: boolean;
+    isTogglingFeatured?: boolean;
     onOpenFile: (file: Archivo) => void;
     onToggleVisibility: (file: Archivo, e: React.MouseEvent) => void;
+    onToggleFeatured?: (file: Archivo, e: React.MouseEvent) => void;
     onDownload: (file: Archivo, e: React.MouseEvent) => void;
     onDeleteClick: (file: Archivo) => void;
     onSettingsClick: (file: Archivo) => void;
@@ -35,8 +39,10 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
     estado,
     isToggling,
     isDownloading,
+    isTogglingFeatured = false,
     onOpenFile,
     onToggleVisibility,
+    onToggleFeatured,
     onDownload,
     onDeleteClick,
     onSettingsClick,
@@ -100,6 +106,17 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                                     title="Este documento contiene un código QR inyectado"
                                 >
                                     QR
+                                </span>
+                            )}
+
+                            {/* Badge Destacado Oficial */}
+                            {file.es_destacado && (
+                                <span
+                                    className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md shrink-0 flex items-center gap-1"
+                                    title="Material oficial destacado de la evaluación"
+                                >
+                                    <CircleCheckIcon size={11} />
+                                    Destacado
                                 </span>
                             )}
                         </div>
@@ -175,6 +192,27 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                     >
                         {estado === 'Visible' ? <EyeIcon size={16} /> : <EyeOffIcon size={16} />}
                     </button>
+
+                    {/* Botón Alternar Material Oficial Destacado */}
+                    {onToggleFeatured && (file.tipo_documento === 'DOCUMENTO' || file.tipo_documento === 'INSTRUMENTO') && (
+                        <button
+                            type="button"
+                            onClick={(e) => onToggleFeatured(file, e)}
+                            disabled={isTogglingFeatured}
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+                                file.es_destacado
+                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300'
+                                    : 'bg-tertiary hover:bg-border/80 text-body border border-border'
+                            }`}
+                            title={
+                                file.es_destacado
+                                    ? 'Quitar condición de material oficial destacado'
+                                    : `Marcar como ${file.tipo_documento === 'DOCUMENTO' ? 'Documento Oficial' : 'Instrumento Oficial'} destacado`
+                            }
+                        >
+                            <SparklesIcon size={16} className={file.es_destacado ? 'text-amber-700' : ''} />
+                        </button>
+                    )}
 
                     {/* Botón Editar Plantilla (si origen === 'PLANTILLA' o 'IA' o tiene datos_plantilla) */}
                     {(file.origen === 'PLANTILLA' || file.origen === 'IA' || !!file.datos_plantilla) && (

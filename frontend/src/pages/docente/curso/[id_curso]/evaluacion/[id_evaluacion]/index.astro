@@ -1,8 +1,8 @@
 ---
-import DocenteLayout from "../../../../../../layouts/DocenteLayout.astro";
-import { FilesTable } from '@components/archivos/FilesTable';
-import { CourseService } from "../../../../../../services/CourseService";
-import { EvaluationService } from "../../../../../../services/EvaluationService";
+import DocenteLayout from "@/layouts/DocenteLayout.astro";
+import { EvaluacionInicioView } from "@components/evaluaciones/EvaluacionInicioView";
+import { CourseService } from "@services/CourseService";
+import { EvaluationService } from "@services/EvaluationService";
 
 const { id_curso, id_evaluacion } = Astro.params;
 
@@ -31,17 +31,16 @@ try {
 ---
 
 <DocenteLayout
-    title={`Archivos - ${evalTitle}`}
+    title={`Inicio - ${evalTitle}`}
     context="evaluacion"
-    activeTab="archivos"
+    activeTab="inicio"
     courseId={id_curso}
     evalId={id_evaluacion}
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
-        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
-        { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
         { label: evalTitle },
     ]}
 >
-    <FilesTable client:load evalId={id_evaluacion} courseId={id_curso} />
+    <EvaluacionInicioView client:load courseId={id_curso} evalId={id_evaluacion} />
 </DocenteLayout>

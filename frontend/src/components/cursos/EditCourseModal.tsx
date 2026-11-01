@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { CourseService } from '@services/CourseService';
 import { feedback } from '@core/utils/feedback';
 import type { Curso } from '@core/types/database.types';
 import { Trash2Icon } from '@components/icons/react/Icons';
 import { Modal, ConfirmDialog } from '@components/ui';
+import { getAvailablePeriods } from '@core/utils/period';
 
 interface EditCourseModalProps {
     course: Curso | null;
@@ -20,6 +21,10 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
     onUpdated,
     onDeleted,
 }) => {
+    const availablePeriods = useMemo(
+        () => getAvailablePeriods(new Date(), course?.periodo),
+        [course?.periodo]
+    );
     const [nombre, setNombre] = useState('');
     const [codigo, setCodigo] = useState('');
     const [periodo, setPeriodo] = useState('');
@@ -130,15 +135,20 @@ export const EditCourseModal: React.FC<EditCourseModalProps> = ({
                                 Periodo
                                 <span className="text-error"> *</span>
                             </label>
-                            <input
-                                type="text"
+                            <select
                                 id="edit-periodo"
-                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={periodo}
                                 onChange={(e) => setPeriodo(e.target.value)}
                                 required
                                 disabled={loading}
-                            />
+                            >
+                                {availablePeriods.map((p) => (
+                                    <option key={p} value={p}>
+                                        {p}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
                     </div>
 

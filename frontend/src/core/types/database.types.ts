@@ -113,6 +113,7 @@ export interface Archivo {
     qr_inyectado: boolean;
     fecha_disponibilidad: string | null;
     estado_visibilidad: EstadoVisibilidadArchivo;
+    es_destacado?: boolean;
     datos_plantilla?: any | null;
     es_contexto_ia: boolean;
     estado_indexacion: EstadoIndexacion;
@@ -125,13 +126,35 @@ export interface Archivo {
 
 export interface Acceso {
     id: string;
-    ref_evaluacion: string;
+    ref_evaluacion?: string | null;
+    ref_curso?: string | null;
     ref_usuario?: string | null;
     tipo_acceso: TipoAcceso;
     created_at: string;
     // Relaciones
     evaluacion?: Evaluacion;
+    curso?: Curso;
     usuario?: Usuario;
+}
+
+export interface CourseHealthMetrics {
+    totalEvaluations: number;
+    visibleEvaluations: number;
+    hiddenEvaluations: number;
+    totalAccessCount: number;
+    qrAccessCount: number;
+    directAccessCount: number;
+    studentsEnrolledCount: number;
+    hasTeachingAssistant: boolean;
+    isPublic: boolean;
+}
+
+export interface EvaluationPedagogicalHealth {
+    officialDocument: Archivo | null;
+    officialInstrument: Archivo | null;
+    supportFilesCount: number;
+    hasDocument: boolean;
+    hasInstrument: boolean;
 }
 
 export interface Notificacion {
@@ -228,6 +251,7 @@ export interface UpdateFileDTO {
     tipo_documento?: TipoDocumentoAcademico;
     fecha_disponibilidad?: string | null;
     estado_visibilidad?: EstadoVisibilidadArchivo;
+    es_destacado?: boolean;
     qr_inyectado?: boolean;
     es_contexto_ia?: boolean;
     estado_indexacion?: EstadoIndexacion;

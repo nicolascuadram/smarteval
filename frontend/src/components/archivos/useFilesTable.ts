@@ -34,6 +34,7 @@ export const useFilesTable = (evalId: string) => {
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [downloadingId, setDownloadingId] = useState<string | null>(null);
     const [togglingId, setTogglingId] = useState<string | null>(null);
+    const [togglingFeaturedId, setTogglingFeaturedId] = useState<string | null>(null);
     const [pendingPublishFile, setPendingPublishFile] = useState<Archivo | null>(null);
     const [publishingBoth, setPublishingBoth] = useState(false);
     const [togglingEvalVisibility, setTogglingEvalVisibility] = useState(false);
@@ -251,6 +252,46 @@ export const useFilesTable = (evalId: string) => {
         }
     };
 
+    // Alternar archivo oficial destacado (DOCUMENTO o INSTRUMENTO)
+    const handleToggleFeatured = async (file: Archivo, e?: React.MouseEvent) => {
+        if (e) e.stopPropagation();
+        if (file.tipo_documento !== 'DOCUMENTO' && file.tipo_documento !== 'INSTRUMENTO') {
+            feedback.info('Solo Documentos o Instrumentos', 'Solo los archivos de tipo Documento o Instrumento pueden ser destacados como oficiales.');
+            return;
+        }
+
+        try {
+            setTogglingFeaturedId(file.id);
+            const isNowFeatured = await FileService.setFeaturedFile(file.id);
+
+            // Actualizar estado local reflejando la unicidad del tipo en la evaluación
+            setFiles((prev) =>
+                prev.map((f) => {
+                    if (f.id === file.id) {
+                        return { ...f, es_destacado: isNowFeatured };
+                    }
+                    if (isNowFeatured && f.tipo_documento === file.tipo_documento) {
+                        return { ...f, es_destacado: false };
+                    }
+                    return f;
+                })
+            );
+
+            if (isNowFeatured) {
+                feedback.success(
+                    'Material Oficial Destacado',
+                    `"${file.nombre}" es ahora el ${file.tipo_documento === 'DOCUMENTO' ? 'Documento Oficial' : 'Instrumento Oficial'} de la evaluación.`
+                );
+            } else {
+                feedback.info('Destacado removido', `"${file.nombre}" ya no está marcado como oficial.`);
+            }
+        } catch (error: any) {
+            feedback.error('Error al actualizar destacado', error.message || 'No se pudo alternar el estado del archivo.');
+        } finally {
+            setTogglingFeaturedId(null);
+        }
+    };
+
     // Borrado de archivo
     const handleDelete = async () => {
         if (!deletingFile) return;
@@ -309,6 +350,7 @@ export const useFilesTable = (evalId: string) => {
         deleteLoading,
         downloadingId,
         togglingId,
+        togglingFeaturedId,
         pendingPublishFile,
         setPendingPublishFile,
         publishingBoth,
@@ -322,6 +364,7 @@ export const useFilesTable = (evalId: string) => {
         loadData,
         handleToggleEvaluationVisibility,
         handleToggleVisibility,
+        handleToggleFeatured,
         handleConfirmPublishBoth,
         handleOpenFile,
         handleDownload,
