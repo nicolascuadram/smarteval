@@ -228,13 +228,15 @@ COMMENT ON TABLE public.tabla_archivo IS 'Almacena los metadatos, etiquetas téc
 COMMENT ON COLUMN public.tabla_archivo.datos_plantilla IS 'Estructura JSON con los bloques, configuración y contenido editable cuando origen = ''PLANTILLA'' o ''IA''. NULL para archivos subidos manualmente.';
 COMMENT ON COLUMN public.tabla_archivo.es_destacado IS 'Indica si el archivo es el material oficial destacado de la evaluación (máximo 1 DOCUMENTO y 1 INSTRUMENTO por evaluación).';
 
+-- Garantizar idempotencia si tabla_archivo ya existía en entornos previos
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS es_destacado BOOLEAN NOT NULL DEFAULT false;
+
 -- =========================================================================
 -- TABLA ACCESO
 -- =========================================================================
 CREATE TABLE IF NOT EXISTS public.tabla_acceso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    ref_evaluacion UUID, -- NULL si es acceso a nivel de curso
-    ref_curso UUID,      -- Opcional: curso asociado si el acceso es a nivel de curso
+    ref_evaluacion UUID NOT NULL,
     ref_usuario UUID,    -- NULL si accede como usuario Invitado (anónimo), UUID si es Estudiante Registrado
     tipo_acceso public.tipo_acceso DEFAULT 'QR_SCAN'::public.tipo_acceso NOT NULL, -- 'QR_SCAN' o 'DIRECT_LINK'
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
@@ -244,22 +246,19 @@ CREATE TABLE IF NOT EXISTS public.tabla_acceso (
         FOREIGN KEY (ref_evaluacion) 
         REFERENCES public.tabla_evaluacion(id)
         ON DELETE CASCADE,
-
-    CONSTRAINT fk_acceso_curso
-        FOREIGN KEY (ref_curso) 
-        REFERENCES public.tabla_curso(id)
-        ON DELETE CASCADE,
         
     CONSTRAINT fk_acceso_usuario
         FOREIGN KEY (ref_usuario) 
         REFERENCES public.tabla_usuario(id)
-        ON DELETE CASCADE,
-
-    CONSTRAINT chk_acceso_destino
-        CHECK (ref_evaluacion IS NOT NULL OR ref_curso IS NOT NULL)
+        ON DELETE CASCADE
 );
 
-COMMENT ON TABLE public.tabla_acceso IS 'Registra cada escaneo o acceso a una evaluación o curso, soportando tanto el historial de estudiantes como las métricas agregadas.';
+COMMENT ON TABLE public.tabla_acceso IS 'Registra cada escaneo o acceso a una evaluación, soportando tanto el historial de estudiantes como las métricas agregadas.';
+
+-- Garantizar que no queden restricciones residuales si ref_curso existió en pruebas intermedias
+ALTER TABLE public.tabla_acceso DROP CONSTRAINT IF EXISTS fk_acceso_curso;
+ALTER TABLE public.tabla_acceso DROP CONSTRAINT IF EXISTS chk_acceso_destino;
+ALTER TABLE public.tabla_acceso DROP COLUMN IF EXISTS ref_curso CASCADE;
 
 -- =========================================================================
 -- TABLA NOTIFICACION
@@ -438,7 +437,7 @@ CREATE INDEX IF NOT EXISTS idx_accesos_ref_usuario ON public.tabla_acceso(ref_us
 
 -- Acelera la carga de las evaluaciones en el panel del estudiante al aplicar filtros de disponibilidad y fecha
 CREATE INDEX IF NOT EXISTS idx_accesos_evaluacion_fecha ON public.tabla_acceso(ref_evaluacion, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_accesos_curso_fecha ON public.tabla_acceso(ref_curso, created_at DESC) WHERE ref_curso IS NOT NULL;
+DROP INDEX IF EXISTS public.idx_accesos_curso_fecha;
 
 -- Acelera la carga de la bandeja de entrada del estudiante
 CREATE INDEX IF NOT EXISTS idx_notificaciones_ref_usuario_leido ON public.tabla_notificacion(ref_usuario, leido);

@@ -18,6 +18,8 @@
     "down": "node scripts/tunnel-url.mjs --reset && docker compose --profile tunnel down --remove-orphans",
     "init-admin": "node scripts/init-admin.mjs",
     "db:init": "node scripts/init-db.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "migrate": "node scripts/migrate.mjs",
     "db:reset": "node scripts/reset-db.mjs",
     "reset": "node scripts/reset-db.mjs",
     "clean:test-artifacts": "node scripts/clean-test-artifacts.mjs",

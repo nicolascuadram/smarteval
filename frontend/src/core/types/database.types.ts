@@ -126,14 +126,12 @@ export interface Archivo {
 
 export interface Acceso {
     id: string;
-    ref_evaluacion?: string | null;
-    ref_curso?: string | null;
+    ref_evaluacion: string;
     ref_usuario?: string | null;
     tipo_acceso: TipoAcceso;
     created_at: string;
     // Relaciones
     evaluacion?: Evaluacion;
-    curso?: Curso;
     usuario?: Usuario;
 }
 

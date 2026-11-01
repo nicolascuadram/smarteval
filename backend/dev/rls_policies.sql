@@ -378,7 +378,7 @@ FOR SELECT
 USING (
     (SELECT auth.uid()) IS NOT NULL AND (
         ref_usuario = (SELECT auth.uid())
-        OR (ref_evaluacion IS NOT NULL AND EXISTS (
+        OR EXISTS (
             SELECT 1 
             FROM public.tabla_evaluacion e
             WHERE e.id = tabla_acceso.ref_evaluacion 
@@ -386,8 +386,7 @@ USING (
                   e.ref_gestor = (SELECT auth.uid()) 
                   OR public.fn_puede_ver_gestores_curso(e.ref_curso, (SELECT auth.uid()))
               )
-        ))
-        OR (ref_curso IS NOT NULL AND public.fn_puede_ver_gestores_curso(tabla_acceso.ref_curso, (SELECT auth.uid())))
+        )
         OR EXISTS (
             SELECT 1 
             FROM public.tabla_usuario 

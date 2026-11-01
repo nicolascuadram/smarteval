@@ -2,15 +2,16 @@
 
 ## 1. Base de Datos y Modelos de Persistencia (Rol: `feature-developer`)
 
-- [x] 1.1 Crear migración `backend/dev/migrations/018_archivo_destacado_y_acceso_curso.sql` agregando la columna `es_destacado` con índice único parcial en `tabla_archivo`, y adaptando `tabla_acceso` para admitir `ref_curso` opcional.
-- [x] 1.2 Sincronizar esquemas maestros en `backend/dev/schema.sql` y `backend/dev/rls_policies.sql`, verificando que las nuevas columnas e índices queden fielmente reflejados para entornos limpios.
-- [x] 1.3 Actualizar contratos de dominio TypeScript en `frontend/src/types/database.types.ts` incorporando `es_destacado` en `Archivo`, `ref_curso` en `AccesoRecord` y los tipos `CourseHealthMetrics` y `EvaluationPedagogicalHealth`.
+- [x] 1.1 Crear migración `backend/dev/migrations/018_archivo_destacado.sql` agregando la columna `es_destacado` con índice único parcial en `tabla_archivo` y función RPC atómica `fn_asignar_archivo_destacado`, manteniendo `tabla_acceso` intacta y enfocada exclusivamente en evaluaciones.
+- [x] 1.2 Sincronizar esquemas maestros en `backend/dev/schema.sql` y `backend/dev/rls_policies.sql` con DDL idempotente (`ADD COLUMN IF NOT EXISTS`) para soportar reinicializaciones sin fallos.
+- [x] 1.3 Implementar script de migraciones incrementales `scripts/migrate.mjs` y registrar comandos `pnpm run db:migrate` y `pnpm run migrate` para aplicar cambios en desarrollo sin pérdida de datos.
+- [x] 1.4 Actualizar contratos de dominio TypeScript en `frontend/src/types/database.types.ts` incorporando `es_destacado` en `Archivo` y los tipos `CourseHealthMetrics` y `EvaluationPedagogicalHealth`.
 
 ## 2. Servicios y Utilidades del Dominio Académico (Rol: `feature-developer`)
 
 - [x] 2.1 Implementar utilidad de períodos canónicos `getAvailablePeriods()` en `frontend/src/utils/period.ts` con cobertura de pruebas unitarias verificando formato `YYYY-S` y orden cronológico.
 - [x] 2.2 Actualizar `FileService` con métodos `setFeaturedFile(fileId, evalId, tipoDoc)` y `getFeaturedFiles(evalId)` para alternar atómicamente el documento e instrumento destacados.
-- [x] 2.3 Actualizar `StudentAccessService` y `StudentService` para soportar el registro de accesos a nivel de curso (`recordCourseAccess`) distinguiendo escaneo QR de enlaces directos.
+- [x] 2.3 Actualizar `CourseService.getCourseHealthMetrics` totalizando accesos a partir de las evaluaciones del curso, y gestionar el acceso a curso en `/c/[id].astro` mediante redirección autorizada.
 
 ## 3. Estandarización de Formularios de Cursos y QR de Curso (Rol: `feature-developer`)
 
