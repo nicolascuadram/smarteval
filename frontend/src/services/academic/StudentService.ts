@@ -63,6 +63,34 @@ export class StudentService {
     }
 
     /**
+     * Registra un acceso a un curso académico (vía QR o Enlace Directo).
+     * Silencia fallos para no interrumpir la navegación del estudiante.
+     */
+    static async recordCourseAccess(params: {
+        courseId: string;
+        userId?: string | null;
+        accessType?: TipoAcceso;
+    }): Promise<void> {
+        try {
+            const { courseId, userId = null, accessType = 'DIRECT_LINK' } = params;
+            if (!courseId) return;
+
+            const { error } = await supabase.from('tabla_acceso').insert({
+                ref_curso: courseId,
+                ref_evaluacion: null,
+                ref_usuario: userId || null,
+                tipo_acceso: accessType,
+            });
+
+            if (error) {
+                console.warn('[StudentService] No se pudo registrar acceso de curso:', error.message);
+            }
+        } catch (e) {
+            console.warn('[StudentService] Error inesperado registrando acceso de curso:', e);
+        }
+    }
+
+    /**
      * Obtiene el historial de evaluaciones recientemente abiertas por el estudiante.
      * Agrupa y deduplica por evaluación para mostrar la más reciente de cada una.
      */

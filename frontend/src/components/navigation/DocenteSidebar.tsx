@@ -37,13 +37,13 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                 {
                     id: 'inicio',
                     label: 'Inicio',
-                    href: `/docente/curso/${courseId}/evaluaciones`,
+                    href: `/docente/curso/${courseId}/evaluacion/${evalId}`,
                     icon: HouseIcon,
                 },
                 {
                     id: 'archivos',
                     label: 'Archivos',
-                    href: `/docente/curso/${courseId}/evaluacion/${evalId}`,
+                    href: `/docente/curso/${courseId}/evaluacion/${evalId}/archivos`,
                     icon: FileSlidersIcon,
                 },
                 {
@@ -66,7 +66,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                 {
                     id: 'inicio',
                     label: 'Inicio',
-                    href: `/docente/curso/${courseId}/evaluaciones`,
+                    href: `/docente/curso/${courseId}`,
                     icon: HouseIcon,
                 },
                 {
@@ -95,7 +95,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
             {
                 id: 'inicio',
                 label: 'Inicio',
-                href: '/docente/cursos',
+                href: '/docente',
                 icon: HouseIcon,
             },
             {
@@ -118,7 +118,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
     const roleBadgeColor = isAyudante
         ? 'text-primary bg-tertiary border border-secondary'
         : 'text-primary bg-primary/10';
-    const brandHref = isAyudante ? '/estudiante' : '/docente/cursos';
+    const brandHref = isAyudante ? '/estudiante' : '/docente';
 
     return (
         <Sidebar

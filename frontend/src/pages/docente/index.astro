@@ -1,3 +1,13 @@
 ---
-return Astro.redirect("/docente/cursos");
+import DocenteLayout from "../../layouts/DocenteLayout.astro";
+import { DocenteInicioView } from "@components/docente/DocenteInicioView";
 ---
+
+<DocenteLayout
+    title="Inicio Docente"
+    context="global"
+    activeTab="inicio"
+    breadcrumbs={[{ label: "Inicio", href: "/docente" }]}
+>
+    <DocenteInicioView client:load />
+</DocenteLayout>

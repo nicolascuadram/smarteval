@@ -1,0 +1,139 @@
+---
+import EstudianteLayout from "../../layouts/EstudianteLayout.astro";
+import { CourseService } from "../../services/CourseService";
+import { StudentAccessService } from "../../services/StudentAccessService";
+import { StudentService } from "../../services/StudentService";
+import { getAuthenticatedUser } from "../../utils/serverAuth";
+import GraduationCapIcon from "@assets/icons/GraduationCapIcon.astro";
+import ArrowRightIcon from "@assets/icons/ArrowRightIcon.astro";
+import type { Curso } from "../../types/database.types";
+
+const { id } = Astro.params;
+const srcParam = Astro.url.searchParams.get("src");
+const isQr = srcParam === "qr";
+const accessType = isQr ? "QR_SCAN" : "DIRECT_LINK";
+
+let course: Curso | null = null;
+let isPublic = false;
+let accessDenied = false;
+let error: string | null = null;
+
+if (!id) {
+    error = "Identificador de curso no proporcionado.";
+} else {
+    try {
+        course = await CourseService.getCourseById(id);
+
+        if (!course) {
+            error = "La asignatura solicitada no existe o no se encuentra disponible.";
+        } else {
+            isPublic = await StudentAccessService.isCoursePublic(course.id);
+            const user = await getAuthenticatedUser(Astro.request, Astro.url);
+
+            if (isPublic) {
+                // Curso público: auditar ingreso si el estudiante está autenticado y redirigir
+                if (user) {
+                    await StudentService.recordCourseAccess({
+                        courseId: course.id,
+                        userId: user.id,
+                        accessType,
+                    });
+                }
+                return Astro.redirect(`/estudiante/curso/${course.id}`);
+            } else {
+                // Curso restringido: verificar membresía en lista blanca
+                if (!user) {
+                    const returnUrl = encodeURIComponent(`/c/${course.id}${isQr ? "?src=qr" : ""}`);
+                    return Astro.redirect(`/auth?redirect=${returnUrl}`);
+                }
+
+                const userEmail = user.email || "";
+                const hasAccess = await StudentAccessService.checkAccess(course.id, userEmail);
+
+                if (hasAccess) {
+                    await StudentService.recordCourseAccess({
+                        courseId: course.id,
+                        userId: user.id,
+                        accessType,
+                    });
+                    return Astro.redirect(`/estudiante/curso/${course.id}`);
+                } else {
+                    accessDenied = true;
+                }
+            }
+        }
+    } catch (err) {
+        console.error("[/c/[id].astro] Error resolviendo acceso al curso:", err);
+        error = "Ocurrió un error al verificar el acceso a la asignatura.";
+    }
+}
+---
+
+<EstudianteLayout
+    title={course ? course.nombre : "Acceso a Curso"}
+    headerTitle="Asignatura"
+    showBack={true}
+    backUrl="/estudiante/cursos"
+    requireAuth={false}
+>
+    <div class="w-full max-w-xl mx-auto py-8">
+        {accessDenied && course ? (
+            <div class="bg-surface rounded-3xl border border-border p-8 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5">
+                <div class="w-16 h-16 rounded-2xl bg-warning-bg text-warning border border-warning-border flex items-center justify-center">
+                    <GraduationCapIcon size={36} />
+                </div>
+                <div class="flex flex-col gap-2">
+                    <span class="text-xs font-bold text-primary px-3 py-1 bg-primary/10 rounded-full uppercase tracking-wider self-center">
+                        {course.codigo} • {course.periodo}
+                    </span>
+                    <h2 class="text-2xl font-bold text-heading">
+                        {course.nombre}
+                    </h2>
+                    <p class="text-sm text-muted">
+                        Esta asignatura opera bajo modalidad restringida y tu correo institucional no se encuentra en la nómina de estudiantes autorizados.
+                    </p>
+                </div>
+                <div class="w-full bg-secondary/30 border border-border rounded-2xl p-4 text-xs text-muted text-left">
+                    <p class="font-semibold text-heading mb-1">¿Qué puedes hacer?</p>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li>Solicita al docente titular que te agregue a la lista del curso.</li>
+                        <li>Verifica que hayas iniciado sesión con el correo institucional correcto (@alumnos.utalca.cl).</li>
+                    </ul>
+                </div>
+                <div class="flex gap-3 w-full">
+                    <a
+                        href="/estudiante/cursos"
+                        class="flex-1 py-2.5 rounded-xl border border-border bg-surface text-foreground font-semibold text-sm hover:bg-secondary text-center transition-colors"
+                    >
+                        Mis Cursos
+                    </a>
+                    <a
+                        href="/auth"
+                        class="flex-1 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 text-center transition-colors shadow-xs"
+                    >
+                        Cambiar Cuenta
+                    </a>
+                </div>
+            </div>
+        ) : (
+            <div class="bg-surface rounded-3xl border border-border p-8 sm:p-10 text-center shadow-xs flex flex-col items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-error-bg text-error border border-error-border flex items-center justify-center">
+                    <GraduationCapIcon size={36} />
+                </div>
+                <h2 class="text-xl font-bold text-heading">
+                    {error || "Asignatura no disponible"}
+                </h2>
+                <p class="text-sm text-muted max-w-md">
+                    El curso al que intentas acceder no existe, ha sido deshabilitado o el enlace es incorrecto.
+                </p>
+                <a
+                    href="/estudiante/cursos"
+                    class="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 transition-colors shadow-xs"
+                >
+                    <span>Ir a Mis Asignaturas</span>
+                    <ArrowRightIcon size={16} />
+                </a>
+            </div>
+        )}
+    </div>
+</EstudianteLayout>

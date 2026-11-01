@@ -200,6 +200,7 @@ CREATE TABLE IF NOT EXISTS public.tabla_archivo (
 
     es_contexto_ia BOOLEAN DEFAULT FALSE NOT NULL,
     estado_indexacion public.estado_indexacion DEFAULT 'NOT_INDEXED' NOT NULL,
+    es_destacado BOOLEAN DEFAULT FALSE NOT NULL,
 
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
@@ -225,14 +226,16 @@ CREATE TABLE IF NOT EXISTS public.tabla_archivo (
 
 COMMENT ON TABLE public.tabla_archivo IS 'Almacena los metadatos, etiquetas técnicas y restricciones horarias de los archivos subidos a una evaluación.';
 COMMENT ON COLUMN public.tabla_archivo.datos_plantilla IS 'Estructura JSON con los bloques, configuración y contenido editable cuando origen = ''PLANTILLA'' o ''IA''. NULL para archivos subidos manualmente.';
+COMMENT ON COLUMN public.tabla_archivo.es_destacado IS 'Indica si el archivo es el material oficial destacado de la evaluación (máximo 1 DOCUMENTO y 1 INSTRUMENTO por evaluación).';
 
 -- =========================================================================
 -- TABLA ACCESO
 -- =========================================================================
 CREATE TABLE IF NOT EXISTS public.tabla_acceso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-    ref_evaluacion UUID NOT NULL,
-    ref_usuario UUID, -- NULL si accede como usuario Invitado (anónimo), UUID si es Estudiante Registrado
+    ref_evaluacion UUID, -- NULL si es acceso a nivel de curso
+    ref_curso UUID,      -- Opcional: curso asociado si el acceso es a nivel de curso
+    ref_usuario UUID,    -- NULL si accede como usuario Invitado (anónimo), UUID si es Estudiante Registrado
     tipo_acceso public.tipo_acceso DEFAULT 'QR_SCAN'::public.tipo_acceso NOT NULL, -- 'QR_SCAN' o 'DIRECT_LINK'
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
@@ -241,14 +244,22 @@ CREATE TABLE IF NOT EXISTS public.tabla_acceso (
         FOREIGN KEY (ref_evaluacion) 
         REFERENCES public.tabla_evaluacion(id)
         ON DELETE CASCADE,
+
+    CONSTRAINT fk_acceso_curso
+        FOREIGN KEY (ref_curso) 
+        REFERENCES public.tabla_curso(id)
+        ON DELETE CASCADE,
         
     CONSTRAINT fk_acceso_usuario
         FOREIGN KEY (ref_usuario) 
         REFERENCES public.tabla_usuario(id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_acceso_destino
+        CHECK (ref_evaluacion IS NOT NULL OR ref_curso IS NOT NULL)
 );
 
-COMMENT ON TABLE public.tabla_acceso IS 'Registra cada escaneo o acceso a una evaluación, soportando tanto el historial de estudiantes como las métricas agregadas.';
+COMMENT ON TABLE public.tabla_acceso IS 'Registra cada escaneo o acceso a una evaluación o curso, soportando tanto el historial de estudiantes como las métricas agregadas.';
 
 -- =========================================================================
 -- TABLA NOTIFICACION
@@ -420,12 +431,14 @@ CREATE INDEX IF NOT EXISTS idx_control_acceso_correo ON public.tabla_control_acc
 -- Acelera los filtros de seguridad y tiempo ejecutados por el FileAccessService
 CREATE INDEX IF NOT EXISTS idx_archivos_evaluacion_fecha ON public.tabla_archivo(ref_evaluacion, fecha_disponibilidad);
 CREATE INDEX IF NOT EXISTS idx_archivos_evaluacion_visibilidad ON public.tabla_archivo(ref_evaluacion, estado_visibilidad, fecha_disponibilidad);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_archivo_destacado_unico ON public.tabla_archivo (ref_evaluacion, tipo_documento) WHERE es_destacado = true AND tipo_documento IN ('DOCUMENTO', 'INSTRUMENTO');
 
 -- Acelera drásticamente la construcción del panel del estudiante (/estudiante) al buscar su historial
 CREATE INDEX IF NOT EXISTS idx_accesos_ref_usuario ON public.tabla_acceso(ref_usuario) WHERE ref_usuario IS NOT NULL;
 
 -- Acelera la carga de las evaluaciones en el panel del estudiante al aplicar filtros de disponibilidad y fecha
 CREATE INDEX IF NOT EXISTS idx_accesos_evaluacion_fecha ON public.tabla_acceso(ref_evaluacion, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_accesos_curso_fecha ON public.tabla_acceso(ref_curso, created_at DESC) WHERE ref_curso IS NOT NULL;
 
 -- Acelera la carga de la bandeja de entrada del estudiante
 CREATE INDEX IF NOT EXISTS idx_notificaciones_ref_usuario_leido ON public.tabla_notificacion(ref_usuario, leido);
@@ -976,6 +989,62 @@ COMMENT ON FUNCTION public.fn_es_docente_autorizado(TEXT) IS
 'Verifica si un correo institucional se encuentra pre-autorizado en la lista blanca de docentes o si ya posee rol DOCENTE/ADMIN.';
 
 GRANT EXECUTE ON FUNCTION public.fn_es_docente_autorizado(TEXT) TO anon, authenticated, service_role;
+
+-- =========================================================================
+-- FUNCIÓN RPC: fn_asignar_archivo_destacado
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_asignar_archivo_destacado(p_archivo_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    v_eval_id UUID;
+    v_tipo_doc public.tipo_documento_academico;
+    v_es_destacado BOOLEAN;
+BEGIN
+    SELECT ref_evaluacion, tipo_documento, es_destacado 
+    INTO v_eval_id, v_tipo_doc, v_es_destacado
+    FROM public.tabla_archivo
+    WHERE id = p_archivo_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Archivo no encontrado: %', p_archivo_id;
+    END IF;
+
+    IF v_tipo_doc NOT IN ('DOCUMENTO', 'INSTRUMENTO') THEN
+        RAISE EXCEPTION 'Solo los archivos de tipo DOCUMENTO o INSTRUMENTO pueden ser destacados';
+    END IF;
+
+    -- Si ya es destacado, desmarcarlo
+    IF v_es_destacado THEN
+        UPDATE public.tabla_archivo
+        SET es_destacado = false, updated_at = NOW()
+        WHERE id = p_archivo_id;
+        RETURN false;
+    END IF;
+
+    -- Desmarcar cualquier otro archivo destacado del mismo tipo en la evaluación
+    UPDATE public.tabla_archivo
+    SET es_destacado = false, updated_at = NOW()
+    WHERE ref_evaluacion = v_eval_id
+      AND tipo_documento = v_tipo_doc
+      AND es_destacado = true;
+
+    -- Marcar el archivo actual como destacado
+    UPDATE public.tabla_archivo
+    SET es_destacado = true, updated_at = NOW()
+    WHERE id = p_archivo_id;
+
+    RETURN true;
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_asignar_archivo_destacado(UUID) IS 
+'Alterna el estado destacado de un archivo oficial (DOCUMENTO o INSTRUMENTO), garantizando atómicamente la unicidad por evaluación.';
+
+GRANT EXECUTE ON FUNCTION public.fn_asignar_archivo_destacado(UUID) TO authenticated, service_role;
+
 
 
 

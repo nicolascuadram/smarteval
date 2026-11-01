@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { CourseService } from '@services/CourseService';
 import { AuthService } from '@services/AuthService';
 import { feedback } from '@core/utils/feedback';
 import { Modal } from '@components/ui';
+import { getCurrentPeriod, getAvailablePeriods } from '@core/utils/period';
 import type { Curso } from '@core/types/database.types';
 
 interface CreateCourseModalProps {
@@ -18,9 +19,10 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
     onCreated,
     teacherId,
 }) => {
+    const availablePeriods = useMemo(() => getAvailablePeriods(), []);
     const [nombre, setNombre] = useState('');
     const [codigo, setCodigo] = useState('');
-    const [periodo, setPeriodo] = useState('2024-1');
+    const [periodo, setPeriodo] = useState(() => getCurrentPeriod());
     const [descripcion, setDescripcion] = useState('');
     const [loading, setLoading] = useState(false);
 
@@ -56,6 +58,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
             // Reset form
             setNombre('');
             setCodigo('');
+            setPeriodo(getCurrentPeriod());
             setDescripcion('');
         } catch (err: any) {
             feedback.error('Error al crear el curso', err.message || 'No se pudo crear el curso.');
@@ -122,16 +125,20 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                                 Periodo / Semestre
                                 <span className="text-error"> *</span>
                             </label>
-                            <input
-                                type="text"
+                            <select
                                 id="periodo"
-                                placeholder="Ej: 2024-1"
-                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={periodo}
                                 onChange={(e) => setPeriodo(e.target.value)}
                                 required
                                 disabled={loading}
-                            />
+                            >
+                                {availablePeriods.map((p) => (
+                                    <option key={p} value={p}>
+                                        {p}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
                     </div>
 

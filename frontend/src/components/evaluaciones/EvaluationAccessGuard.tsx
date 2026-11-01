@@ -20,6 +20,7 @@ import {
 } from '@components/icons/react/Icons';
 import { NotificationPermissionPrompt } from '@components/notificaciones/NotificationPermissionPrompt';
 import { FileViewerModal } from '@components/archivos/viewer';
+import { HeroFileCard } from './HeroFileCard';
 
 interface EvaluationAccessGuardProps {
     evaluacion: Evaluacion;
@@ -160,6 +161,20 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
         const vis = f.estado_visibilidad || (f.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
         return vis === 'PROGRAMADO' && !!f.fecha_disponibilidad && now < new Date(f.fecha_disponibilidad).getTime();
     });
+
+    const officialDoc =
+        visibleFiles.find((f) => f.tipo_documento === 'DOCUMENTO' && f.es_destacado) ||
+        visibleFiles.find((f) => f.tipo_documento === 'DOCUMENTO') ||
+        null;
+
+    const officialInst =
+        visibleFiles.find((f) => f.tipo_documento === 'INSTRUMENTO' && f.es_destacado) ||
+        visibleFiles.find((f) => f.tipo_documento === 'INSTRUMENTO') ||
+        null;
+
+    const secondaryFiles = visibleFiles.filter(
+        (f) => f.id !== officialDoc?.id && f.id !== officialInst?.id
+    );
 
     // 1. Estado de carga / comprobación
     if (!isPublic && (authLoading || checkingAccess)) {
@@ -380,65 +395,87 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                         <span className="text-xs text-neutral">Cargando material académico...</span>
                     </div>
                 ) : visibleFiles.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-3">
-                        {visibleFiles.map((file) => {
-                            const isExternalVideo =
-                                file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
-                            return (
-                                <div
-                                    key={file.id}
-                                    className="bg-surface rounded-2xl border border-border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs hover:border-primary/40 transition-colors"
-                                >
-                                    <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                                        <div className="p-2.5 bg-secondary/50 text-primary rounded-xl shrink-0 mt-0.5 sm:mt-0">
-                                            <FileTextIcon size={20} />
-                                        </div>
-                                        <div className="min-w-0 flex flex-col">
-                                            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                                                <h3 className="text-sm sm:text-base font-bold text-heading truncate">
-                                                    {file.nombre}
-                                                </h3>
-                                                {file.qr_inyectado && (
-                                                    <span className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-primary/10 text-primary rounded shrink-0">
-                                                        QR
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <span className="text-xs text-neutral mt-0.5">
-                                                {formatTipoDoc(file.tipo_documento, true)}
-                                            </span>
-                                        </div>
-                                    </div>
+                    <div className="flex flex-col gap-6">
+                        {/* Hero Cards de Documento e Instrumento Oficiales */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                            <HeroFileCard
+                                file={officialDoc}
+                                category="DOCUMENTO"
+                                onOpen={handleOpenFileViewer}
+                            />
+                            <HeroFileCard
+                                file={officialInst}
+                                category="INSTRUMENTO"
+                                onOpen={handleOpenFileViewer}
+                            />
+                        </div>
 
-                                    <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
-                                        {/* Previsualizar In-App */}
-                                        <button
-                                            type="button"
-                                            onClick={() => handleOpenFileViewer(file)}
-                                            className="btn btn-secondary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                                            aria-label={`Ver archivo ${file.nombre} en la aplicación`}
-                                        >
-                                            <EyeIcon size={15} />
-                                            <span>Ver</span>
-                                        </button>
-
-                                        {/* Descargar */}
-                                        {!isExternalVideo && (
-                                            <a
-                                                href={`/api/archivos/${file.id}?download=1`}
-                                                download={file.nombre}
-                                                className="btn btn-primary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                                                title={`Descargar ${file.nombre}`}
-                                                aria-label={`Descargar archivo ${file.nombre}`}
+                        {/* Materiales Complementarios y de Apoyo */}
+                        {secondaryFiles.length > 0 && (
+                            <div className="flex flex-col gap-3 pt-2">
+                                <h3 className="text-sm font-bold text-heading">
+                                    Materiales Complementarios y de Apoyo ({secondaryFiles.length})
+                                </h3>
+                                <div className="grid grid-cols-1 gap-3">
+                                    {secondaryFiles.map((file) => {
+                                        const isExternalVideo =
+                                            file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
+                                        return (
+                                            <div
+                                                key={file.id}
+                                                className="bg-surface rounded-2xl border border-border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs hover:border-primary/40 transition-colors"
                                             >
-                                                <DownloadIcon size={15} />
-                                                <span>Descargar</span>
-                                            </a>
-                                        )}
-                                    </div>
+                                                <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                                                    <div className="p-2.5 bg-secondary/50 text-primary rounded-xl shrink-0 mt-0.5 sm:mt-0">
+                                                        <FileTextIcon size={20} />
+                                                    </div>
+                                                    <div className="min-w-0 flex flex-col">
+                                                        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                                                            <h4 className="text-sm sm:text-base font-bold text-heading truncate">
+                                                                {file.nombre}
+                                                            </h4>
+                                                            {file.qr_inyectado && (
+                                                                <span className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-primary/10 text-primary rounded shrink-0">
+                                                                    QR
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <span className="text-xs text-neutral mt-0.5">
+                                                            {formatTipoDoc(file.tipo_documento, true)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleOpenFileViewer(file)}
+                                                        className="btn btn-secondary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                        aria-label={`Ver archivo ${file.nombre} en la aplicación`}
+                                                    >
+                                                        <EyeIcon size={15} />
+                                                        <span>Ver</span>
+                                                    </button>
+
+                                                    {!isExternalVideo && (
+                                                        <a
+                                                            href={`/api/archivos/${file.id}?download=1`}
+                                                            download={file.nombre}
+                                                            className="btn btn-primary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                            title={`Descargar ${file.nombre}`}
+                                                            aria-label={`Descargar archivo ${file.nombre}`}
+                                                        >
+                                                            <DownloadIcon size={15} />
+                                                            <span>Descargar</span>
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                            );
-                        })}
+                            </div>
+                        )}
                     </div>
                 ) : (
                     <div className="bg-surface rounded-2xl border border-border p-8 text-center text-neutral flex flex-col items-center gap-2">

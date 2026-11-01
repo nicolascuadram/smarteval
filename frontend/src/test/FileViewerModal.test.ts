@@ -16,6 +16,7 @@ const mockPdfFile: Archivo = {
     qr_inyectado: false,
     fecha_disponibilidad: null,
     estado_visibilidad: 'VISIBLE',
+    es_destacado: false,
     datos_plantilla: null,
     es_contexto_ia: false,
     estado_indexacion: 'NOT_INDEXED',

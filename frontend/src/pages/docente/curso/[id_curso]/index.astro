@@ -1,0 +1,35 @@
+---
+import DocenteLayout from "@/layouts/DocenteLayout.astro";
+import { CursoInicioView } from "@components/cursos/CursoInicioView";
+import { CourseService } from "@services/CourseService";
+
+const { id_curso } = Astro.params;
+
+if (!id_curso) {
+    return Astro.redirect("/docente/cursos");
+}
+
+let courseTitle = "Curso";
+try {
+    const course = await CourseService.getCourseById(id_curso);
+    if (course) {
+        courseTitle = `${course.nombre} ${course.periodo}`;
+    }
+} catch (e) {
+    console.error("Error al cargar información del curso:", e);
+}
+---
+
+<DocenteLayout
+    title={`Inicio - ${courseTitle}`}
+    context="curso"
+    activeTab="inicio"
+    courseId={id_curso}
+    breadcrumbs={[
+        { label: "Cursos", href: "/docente/cursos" },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
+        { label: "Inicio" },
+    ]}
+>
+    <CursoInicioView client:load courseId={id_curso} />
+</DocenteLayout>

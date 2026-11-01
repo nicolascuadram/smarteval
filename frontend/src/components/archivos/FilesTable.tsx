@@ -50,6 +50,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         deleteLoading,
         downloadingId,
         togglingId,
+        togglingFeaturedId,
         pendingPublishFile,
         setPendingPublishFile,
         publishingBoth,
@@ -59,6 +60,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         handleCloseViewer,
         handleToggleEvaluationVisibility,
         handleToggleVisibility,
+        handleToggleFeatured,
         handleConfirmPublishBoth,
         handleOpenFile,
         handleDownload,
@@ -120,8 +122,10 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                 estado={getFileEstado(file)}
                                 isToggling={togglingId === file.id}
                                 isDownloading={downloadingId === file.id}
+                                isTogglingFeatured={togglingFeaturedId === file.id}
                                 onOpenFile={handleOpenFile}
                                 onToggleVisibility={handleToggleVisibility}
+                                onToggleFeatured={handleToggleFeatured}
                                 onDownload={handleDownload}
                                 onDeleteClick={setDeletingFile}
                                 onSettingsClick={setSettingsFile}
