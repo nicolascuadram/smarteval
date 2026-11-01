@@ -27,8 +27,8 @@ try {
     courseId={id_curso}
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
-        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
-        { label: "Gestores" },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
+        { label: "Gestores", href: `/docente/curso/${id_curso}/gestores` },
     ]}
 >
     <GestoresManager client:load courseId={id_curso} />

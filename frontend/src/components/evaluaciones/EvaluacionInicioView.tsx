@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '@services/EvaluationService';
 import { FileService } from '@services/FileService';
 import { FileViewerModal } from '@components/archivos/viewer';
+import { EvaluationQrModal } from './EvaluationQrModal';
 import { formatTipoDoc, formatFecha } from '@core/utils/formatters';
 import {
     FileTextIcon,
@@ -18,6 +19,7 @@ import {
     CalendarIcon,
     DownloadIcon,
     CircleCheckIcon,
+    ScanQrCodeIcon,
 } from '@components/icons/react/Icons';
 import type { Evaluacion, Archivo } from '@core/types/database.types';
 
@@ -35,6 +37,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
     const [loading, setLoading] = useState(true);
     const [viewerFile, setViewerFile] = useState<Archivo | null>(null);
     const [isViewerOpen, setIsViewerOpen] = useState(false);
+    const [isQrModalOpen, setIsQrModalOpen] = useState(false);
 
     const loadData = async () => {
         try {
@@ -78,10 +81,10 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
     if (!evaluacion) {
         return (
             <div className="bg-surface border border-border rounded-3xl p-10 text-center flex flex-col items-center gap-4">
-                <p className="text-muted">No se pudo encontrar la evaluación solicitada.</p>
+                <p className="text-neutral">No se pudo encontrar la evaluación solicitada.</p>
                 <a
                     href={`/docente/curso/${courseId}/evaluaciones`}
-                    className="px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold"
+                    className="px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                     Volver a Evaluaciones
                 </a>
@@ -108,7 +111,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                             {formatTipoDoc(evaluacion.tipo)}
                         </span>
                         {evaluacion.estado === 'VISIBLE' ? (
-                            <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full flex items-center gap-1">
+                            <span className="text-xs font-semibold px-2.5 py-1 bg-success-bg text-success border border-success-border rounded-full flex items-center gap-1">
                                 <EyeIcon size={13} />
                                 Visible para Estudiantes
                             </span>
@@ -118,7 +121,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                 Oculta (Borrador)
                             </span>
                         )}
-                        <span className="text-xs text-muted flex items-center gap-1 ml-1 font-mono">
+                        <span className="text-xs text-neutral flex items-center gap-1 ml-1 font-mono">
                             /e/{evaluacion.slug_url}
                         </span>
                     </div>
@@ -127,26 +130,25 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                         {evaluacion.titulo}
                     </h1>
 
-                    <p className="text-sm text-muted">
+                    <p className="text-sm text-neutral">
                         Panel de completitud y materiales oficiales de la evaluación.
                     </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 shrink-0">
-                    <a
-                        href={`/e/${evaluacion.slug_url}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-surface text-foreground font-semibold text-sm hover:bg-secondary transition-colors"
-                        title="Ver cómo ven esta evaluación los alumnos"
+                    <button
+                        type="button"
+                        onClick={() => setIsQrModalOpen(true)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-surface text-heading font-semibold text-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary transition-colors cursor-pointer"
+                        title="Ver, descargar y proyectar código QR de la evaluación"
                     >
-                        <BookOpenIcon size={18} className="text-primary" />
-                        <span>Vista Estudiante</span>
-                    </a>
+                        <ScanQrCodeIcon size={18} className="text-primary" />
+                        <span>Código QR</span>
+                    </button>
 
                     <a
                         href={`/docente/curso/${courseId}/evaluacion/${evalId}/archivos`}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 transition-colors shadow-xs"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary transition-colors shadow-xs"
                     >
                         <FileSlidersIcon size={18} />
                         <span>Gestionar Archivos</span>
@@ -160,7 +162,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                     <h2 className="text-lg font-bold text-heading">
                         Estructura Oficial de la Evaluación
                     </h2>
-                    <p className="text-xs text-muted">
+                    <p className="text-xs text-neutral">
                         Una evaluación académicamente completa requiere de un documento de evaluación y un instrumento formal de corrección (pauta o rúbrica).
                     </p>
                 </div>
@@ -175,7 +177,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                     Documento Oficial
                                 </span>
                                 {officialDocument ? (
-                                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                    <span className="text-xs font-semibold text-success bg-success-bg border border-success-border px-2.5 py-0.5 rounded-full flex items-center gap-1">
                                         <CircleCheckIcon size={13} />
                                         Asignado
                                     </span>
@@ -191,17 +193,17 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                     <h3 className="text-lg font-bold text-heading line-clamp-1">
                                         {officialDocument.nombre}
                                     </h3>
-                                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                                        <span className="px-2 py-0.5 rounded bg-secondary uppercase font-semibold">
+                                    <div className="flex flex-wrap items-center gap-3 text-xs text-neutral">
+                                        <span className="px-2 py-0.5 rounded bg-secondary uppercase font-semibold text-heading">
                                             {officialDocument.tipo_mime.split('/')[1] || 'DOC'}
                                         </span>
-                                        <span>Subido el {formatFecha(officialDocument.created_at)}</span>
+                                        <span className="tabular-nums">Subido el {formatFecha(officialDocument.created_at)}</span>
                                         <span>•</span>
-                                        <span className="font-semibold text-foreground">
+                                        <span className="font-semibold text-heading">
                                             {officialDocument.estado_visibilidad}
                                         </span>
                                     </div>
-                                    <p className="text-xs text-muted mt-1">
+                                    <p className="text-xs text-neutral mt-1">
                                         Este es el enunciado principal que se recomendará prioritariamente a los estudiantes al escanear el QR.
                                     </p>
                                 </div>
@@ -210,7 +212,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                     <h3 className="text-base font-bold text-heading">
                                         No hay documento oficial destacado
                                     </h3>
-                                    <p className="text-xs text-muted">
+                                    <p className="text-xs text-neutral">
                                         Sube el enunciado de la prueba, proyecto o taller para que los estudiantes puedan acceder a las instrucciones.
                                     </p>
                                 </div>
@@ -223,13 +225,13 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                     <button
                                         type="button"
                                         onClick={() => handleOpenFile(officialDocument)}
-                                        className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors shadow-xs"
+                                        className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary transition-colors shadow-xs cursor-pointer"
                                     >
                                         Previsualizar Documento
                                     </button>
                                     <a
                                         href={`/docente/curso/${courseId}/evaluacion/${evalId}/archivos`}
-                                        className="text-xs font-semibold text-muted hover:text-foreground transition-colors"
+                                        className="text-xs font-semibold text-neutral hover:text-heading transition-colors"
                                     >
                                         Cambiar archivo oficial
                                     </a>
@@ -238,13 +240,13 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                 <div className="flex items-center gap-2 w-full">
                                     <a
                                         href={`/docente/curso/${courseId}/evaluacion/${evalId}/archivos`}
-                                        className="flex-1 py-2.5 px-3 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary/90 text-center transition-colors shadow-xs"
+                                        className="flex-1 py-2.5 px-3 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary text-center transition-colors shadow-xs"
                                     >
                                         Subir Documento
                                     </a>
                                     <a
                                         href={`/docente/curso/${courseId}/evaluacion/${evalId}/generar-ia`}
-                                        className="py-2.5 px-3 rounded-xl border border-border bg-surface text-foreground text-xs font-semibold hover:bg-secondary transition-colors flex items-center gap-1.5"
+                                        className="py-2.5 px-3 rounded-xl border border-border bg-surface text-heading text-xs font-semibold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary transition-colors flex items-center gap-1.5"
                                     >
                                         <SparklesIcon size={14} className="text-primary" />
                                         <span>Generar con IA</span>
@@ -263,12 +265,12 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                     Instrumento Oficial (Pauta o Rúbrica)
                                 </span>
                                 {officialInstrument ? (
-                                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                                    <span className="text-xs font-semibold text-success bg-success-bg border border-success-border px-2.5 py-0.5 rounded-full flex items-center gap-1">
                                         <CircleCheckIcon size={13} />
                                         Asignado
                                     </span>
                                 ) : (
-                                    <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                                    <span className="text-xs font-semibold text-warning bg-warning-bg border border-warning-border px-2.5 py-0.5 rounded-full">
                                         Recomendado
                                     </span>
                                 )}
@@ -279,17 +281,17 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                     <h3 className="text-lg font-bold text-heading line-clamp-1">
                                         {officialInstrument.nombre}
                                     </h3>
-                                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                                        <span className="px-2 py-0.5 rounded bg-secondary uppercase font-semibold">
+                                    <div className="flex flex-wrap items-center gap-3 text-xs text-neutral">
+                                        <span className="px-2 py-0.5 rounded bg-secondary uppercase font-semibold text-heading">
                                             {officialInstrument.tipo_mime.split('/')[1] || 'DOC'}
                                         </span>
-                                        <span>Subido el {formatFecha(officialInstrument.created_at)}</span>
+                                        <span className="tabular-nums">Subido el {formatFecha(officialInstrument.created_at)}</span>
                                         <span>•</span>
-                                        <span className="font-semibold text-foreground">
+                                        <span className="font-semibold text-heading">
                                             {officialInstrument.estado_visibilidad}
                                         </span>
                                     </div>
-                                    <p className="text-xs text-muted mt-1">
+                                    <p className="text-xs text-neutral mt-1">
                                         Pauta o rúbrica oficial vinculada. Los estudiantes podrán consultarla para autoevaluarse y conocer los criterios de calificación.
                                     </p>
                                 </div>
@@ -300,7 +302,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                             <SparklesIcon size={16} />
                                             ¡Motivación Pedagógica! Agrega una Rúbrica
                                         </h4>
-                                        <p className="text-xs text-muted leading-relaxed">
+                                        <p className="text-xs text-neutral leading-relaxed">
                                             Las pautas y rúbricas de evaluación clarifican los criterios de corrección, reducen las consultas repetitivas de los alumnos y fomentan la retroalimentación constructiva.
                                         </p>
                                     </div>
@@ -314,13 +316,13 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                     <button
                                         type="button"
                                         onClick={() => handleOpenFile(officialInstrument)}
-                                        className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors shadow-xs"
+                                        className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary transition-colors shadow-xs cursor-pointer"
                                     >
                                         Previsualizar Instrumento
                                     </button>
                                     <a
                                         href={`/docente/curso/${courseId}/evaluacion/${evalId}/archivos`}
-                                        className="text-xs font-semibold text-muted hover:text-foreground transition-colors"
+                                        className="text-xs font-semibold text-neutral hover:text-heading transition-colors"
                                     >
                                         Cambiar instrumento oficial
                                     </a>
@@ -329,20 +331,20 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                 <div className="flex flex-wrap items-center gap-2 w-full">
                                     <a
                                         href={`/docente/curso/${courseId}/evaluacion/${evalId}/generar-ia`}
-                                        className="flex-1 py-2.5 px-3 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary/90 text-center transition-colors flex items-center justify-center gap-1.5 shadow-xs"
+                                        className="flex-1 py-2.5 px-3 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary text-center transition-colors flex items-center justify-center gap-1.5 shadow-xs"
                                     >
                                         <SparklesIcon size={14} />
                                         <span>Generar con IA</span>
                                     </a>
                                     <a
                                         href={`/docente/curso/${courseId}/evaluacion/${evalId}/plantillas`}
-                                        className="py-2.5 px-3 rounded-xl border border-border bg-surface text-foreground text-xs font-semibold hover:bg-secondary transition-colors"
+                                        className="py-2.5 px-3 rounded-xl border border-border bg-surface text-heading text-xs font-semibold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                                     >
                                         Crear Rúbrica
                                     </a>
                                     <a
                                         href={`/docente/curso/${courseId}/evaluacion/${evalId}/archivos`}
-                                        className="py-2.5 px-3 rounded-xl border border-border bg-surface text-foreground text-xs font-semibold hover:bg-secondary transition-colors"
+                                        className="py-2.5 px-3 rounded-xl border border-border bg-surface text-heading text-xs font-semibold hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                                     >
                                         Subir Archivo
                                     </a>
@@ -360,10 +362,10 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                         <h3 className="text-base font-bold text-heading">
                             Materiales de Apoyo y Recursos Complementarios
                         </h3>
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-neutral">
                             {supportFiles.length === 1
                                 ? '1 recurso de apoyo registrado'
-                                : `${supportFiles.length} recursos de apoyo registrados`}
+                                : <span className="tabular-nums">{supportFiles.length} recursos de apoyo registrados</span>}
                         </p>
                     </div>
                     <a
@@ -376,7 +378,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                 </div>
 
                 {supportFiles.length === 0 ? (
-                    <div className="bg-secondary/30 border border-border rounded-2xl p-5 text-center text-xs text-muted">
+                    <div className="bg-secondary/30 border border-border rounded-2xl p-5 text-center text-xs text-neutral">
                         No has adjuntado guías de ejercicios, enlaces multimedia ni lecturas complementarias.
                     </div>
                 ) : (
@@ -386,7 +388,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                 key={file.id}
                                 type="button"
                                 onClick={() => handleOpenFile(file)}
-                                className="bg-secondary/30 hover:bg-secondary border border-border/80 rounded-xl p-3 text-left transition-colors flex items-center justify-between gap-3 group"
+                                className="bg-secondary/30 hover:bg-secondary border border-border/80 rounded-xl p-3 text-left transition-colors flex items-center justify-between gap-3 group cursor-pointer"
                             >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                     <div className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center text-primary shrink-0">
@@ -396,12 +398,12 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                                         <span className="text-xs font-bold text-heading block truncate group-hover:text-primary transition-colors">
                                             {file.nombre}
                                         </span>
-                                        <span className="text-[11px] text-muted block">
+                                        <span className="text-[11px] text-neutral block">
                                             {file.tipo_mime.split('/')[1] || 'ARCHIVO'}
                                         </span>
                                     </div>
                                 </div>
-                                <ArrowRightIcon size={14} className="text-muted group-hover:text-primary transition-colors shrink-0" />
+                                <ArrowRightIcon size={14} className="text-neutral group-hover:text-primary transition-colors shrink-0" />
                             </button>
                         ))}
                     </div>
@@ -421,7 +423,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                         <h4 className="text-sm font-bold text-heading group-hover:text-primary transition-colors">
                             Generación Inteligente con IA
                         </h4>
-                        <p className="text-xs text-muted mt-0.5">
+                        <p className="text-xs text-neutral mt-0.5">
                             Diseña documentos o instrumentos adaptados a los contenidos con asistencia de modelos LLM.
                         </p>
                     </div>
@@ -438,7 +440,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                         <h4 className="text-sm font-bold text-heading group-hover:text-primary transition-colors">
                             Constructor de Plantillas
                         </h4>
-                        <p className="text-xs text-muted mt-0.5">
+                        <p className="text-xs text-neutral mt-0.5">
                             Crea y edita rúbricas interactivas y certámenes estructurados en formato visual de bloques.
                         </p>
                     </div>
@@ -455,7 +457,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                         <h4 className="text-sm font-bold text-heading group-hover:text-primary transition-colors">
                             Repositorio y Estampado QR
                         </h4>
-                        <p className="text-xs text-muted mt-0.5">
+                        <p className="text-xs text-neutral mt-0.5">
                             Administra visibilidad, descarga copias limpias y estampa códigos QR en tus archivos PDF.
                         </p>
                     </div>
@@ -475,6 +477,13 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                     evaluationTitle={evaluacion.titulo}
                 />
             )}
+
+            {/* Modal Código QR de la Evaluación */}
+            <EvaluationQrModal
+                evaluation={evaluacion}
+                isOpen={isQrModalOpen}
+                onClose={() => setIsQrModalOpen(false)}
+            />
         </div>
     );
 };

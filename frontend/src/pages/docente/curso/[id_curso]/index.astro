@@ -28,7 +28,6 @@ try {
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
         { label: courseTitle, href: `/docente/curso/${id_curso}` },
-        { label: "Inicio" },
     ]}
 >
     <CursoInicioView client:load courseId={id_curso} />

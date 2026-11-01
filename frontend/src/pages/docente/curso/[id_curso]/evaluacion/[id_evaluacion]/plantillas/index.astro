@@ -38,10 +38,10 @@ try {
     evalId={id_evaluacion}
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
-        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
         { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
         { label: evalTitle, href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}` },
-        { label: "Plantillas" },
+        { label: "Plantillas", href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}/plantillas` },
     ]}
 >
     <PlantillasView client:load courseId={id_curso} evalId={id_evaluacion} />

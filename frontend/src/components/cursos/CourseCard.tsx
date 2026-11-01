@@ -32,7 +32,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
     const isCollaborator = currentUserId && course.ref_docente !== currentUserId && currentUserRole !== 'ADMIN';
 
     return (
-        <a href={`/docente/curso/${course.id}/evaluaciones`}
+        <a href={`/docente/curso/${course.id}`}
             className="group bg-surface rounded-2xl border border-border overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between no-underline text-inherit cursor-pointer">
             <div>
                 {/* Banner superior con degradado */}
@@ -50,13 +50,15 @@ export const CourseCard: React.FC<CourseCardProps> = ({
 
                     {isTitular && onEdit && (
                         <button
+                            type="button"
                             onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
                                 onEdit(course);
                             }}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 bg-surface/80 hover:bg-surface text-heading rounded-lg shadow-xs text-xs font-medium cursor-pointer"
+                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 transition-opacity px-2.5 py-1.5 bg-surface/90 hover:bg-surface text-heading rounded-lg shadow-xs text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-primary min-h-[36px]"
                             title="Editar curso"
+                            aria-label={`Editar curso ${course.nombre}`}
                         >
                             Editar
                         </button>
@@ -82,7 +84,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                 <div className="flex flex-col gap-1.5 text-xs text-neutral">
                     <div className="flex items-center gap-2">
                         <CalendarIcon size={15} className="text-placeholder shrink-0" />
-                        <span className="truncate">Semestre {course.periodo}</span>
+                        <span className="truncate tabular-nums">Semestre {course.periodo}</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <UserRoundIcon size={15} className="text-placeholder shrink-0" />

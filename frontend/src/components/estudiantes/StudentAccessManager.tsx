@@ -254,12 +254,12 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                         </div>
 
                         <div className="flex items-center gap-2 text-xs text-neutral shrink-0">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-success-bg text-success border border-success-border font-semibold">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-success-bg text-success border border-success-border font-semibold tabular-nums">
                                 <CheckIcon size={12} />
                                 {registeredCount} con cuenta activa
                             </span>
                             {pendingCount > 0 && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-warning-bg text-warning border border-warning-border font-semibold">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-warning-bg text-warning border border-warning-border font-semibold tabular-nums">
                                     <ClockIcon size={12} />
                                     {pendingCount} pre-autorizado{pendingCount === 1 ? '' : 's'}
                                 </span>
@@ -343,7 +343,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                                     </td>
 
                                                     {/* Fecha */}
-                                                    <td className="py-3.5 px-4 text-neutral">
+                                                    <td className="py-3.5 px-4 text-neutral tabular-nums">
                                                         {new Date(item.created_at).toLocaleDateString('es-CL', {
                                                             day: '2-digit',
                                                             month: 'short',
@@ -355,9 +355,11 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                                     {canManage && (
                                                         <td className="py-3.5 px-4 text-right">
                                                             <button
+                                                                type="button"
                                                                 onClick={() => setStudentToRemove(item)}
-                                                                className="p-1.5 rounded-lg text-neutral/70 hover:text-error hover:bg-error-bg transition-colors cursor-pointer"
+                                                                className="p-1.5 rounded-lg text-neutral/70 hover:text-error hover:bg-error-bg focus-visible:outline-2 focus-visible:outline-error transition-colors cursor-pointer"
                                                                 title="Revocar acceso al estudiante"
+                                                                aria-label={`Revocar acceso a ${item.correo_autorizado}`}
                                                             >
                                                                 <TrashIcon size={15} />
                                                             </button>

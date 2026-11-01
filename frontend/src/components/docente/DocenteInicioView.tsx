@@ -70,7 +70,7 @@ export const DocenteInicioView: React.FC = () => {
                     <h1 className="text-2xl sm:text-3xl font-extrabold text-heading tracking-tight">
                         Hola, {user?.nombre_completo || 'Docente'}
                     </h1>
-                    <p className="text-sm text-muted max-w-xl">
+                    <p className="text-sm text-neutral max-w-xl">
                         Este es tu centro de operaciones pedagógicas. Gestiona tus asignaturas activas, publica evaluaciones con códigos QR e impulsa instrumentos de evaluación con inteligencia artificial.
                     </p>
                 </div>
@@ -79,14 +79,14 @@ export const DocenteInicioView: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => setIsCreateOpen(true)}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 transition-colors shadow-xs"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary transition-colors shadow-xs"
                     >
                         <PlusIcon size={18} />
                         <span>Crear Curso</span>
                     </button>
                     <a
                         href="/docente/cursos"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-surface text-foreground font-semibold text-sm hover:bg-secondary transition-colors"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-surface text-heading font-semibold text-sm hover:bg-secondary focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                     >
                         <span>Ver Catálogo</span>
                         <ArrowRightIcon size={16} />
@@ -122,14 +122,14 @@ export const DocenteInicioView: React.FC = () => {
                         <h2 className="text-xl font-bold text-heading">
                             No tienes cursos creados para este período
                         </h2>
-                        <p className="text-sm text-muted">
+                        <p className="text-sm text-neutral">
                             Crea tu primera asignatura para habilitar el repositorio de evaluaciones, generar pautas con IA y compartir códigos QR de acceso rápido con tus alumnos.
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={() => setIsCreateOpen(true)}
-                        className="mt-2 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary/90 transition-colors shadow-xs"
+                        className="mt-2 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-white font-semibold text-sm hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-primary transition-colors shadow-xs"
                     >
                         <PlusIcon size={18} />
                         <span>Crear mi Primer Curso</span>
@@ -142,14 +142,14 @@ export const DocenteInicioView: React.FC = () => {
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-bold text-heading flex items-center gap-2">
                                 <span>Cursos del Semestre Actual ({currentPeriod})</span>
-                                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-secondary text-muted">
+                                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-secondary text-neutral tabular-nums">
                                     {currentPeriodCourses.length}
                                 </span>
                             </h2>
                         </div>
 
                         {currentPeriodCourses.length === 0 ? (
-                            <div className="bg-secondary/30 border border-border rounded-2xl p-6 text-center text-sm text-muted">
+                            <div className="bg-secondary/30 border border-border rounded-2xl p-6 text-center text-sm text-neutral">
                                 No tienes cursos registrados para el semestre en curso ({currentPeriod}).
                                 Puedes crear uno nuevo o consultar períodos anteriores abajo.
                             </div>
@@ -168,7 +168,7 @@ export const DocenteInicioView: React.FC = () => {
                             <div className="flex items-center justify-between">
                                 <h2 className="text-lg font-bold text-heading flex items-center gap-2">
                                     <span>Asignaturas Anteriores o Futuras</span>
-                                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-secondary text-muted">
+                                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-secondary text-neutral tabular-nums">
                                         {otherPeriodCourses.length}
                                     </span>
                                 </h2>
@@ -210,7 +210,7 @@ const CourseCockpitCard: React.FC<CourseCockpitCardProps> = ({ course, isCurrent
                     <span className="text-xs font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 tracking-wide">
                         {course.codigo}
                     </span>
-                    <span className="text-xs font-semibold text-muted flex items-center gap-1">
+                    <span className="text-xs font-semibold text-neutral flex items-center gap-1 tabular-nums">
                         <CalendarIcon size={13} />
                         {course.periodo}
                     </span>
@@ -223,16 +223,16 @@ const CourseCockpitCard: React.FC<CourseCockpitCardProps> = ({ course, isCurrent
                     {course.nombre}
                 </a>
 
-                <p className="text-xs text-muted line-clamp-2 min-h-[32px]">
+                <p className="text-xs text-neutral line-clamp-2 min-h-[32px]">
                     {course.descripcion || 'Sin descripción ingresada.'}
                 </p>
             </div>
 
             <div className="pt-3 border-t border-border/80 flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs text-muted">
+                <div className="flex items-center gap-1.5 text-xs text-neutral">
                     <FolderIcon size={14} className="text-primary" />
                     <span>
-                        <strong className="text-heading font-semibold">
+                        <strong className="text-heading font-semibold tabular-nums">
                             {course.evaluaciones_count ?? 0}
                         </strong>{' '}
                         {course.evaluaciones_count === 1 ? 'evaluación' : 'evaluaciones'}

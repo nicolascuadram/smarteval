@@ -112,7 +112,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                             {/* Badge Destacado Oficial */}
                             {file.es_destacado && (
                                 <span
-                                    className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md shrink-0 flex items-center gap-1"
+                                    className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-success-bg text-success border border-success-border rounded-md shrink-0 flex items-center gap-1"
                                     title="Material oficial destacado de la evaluación"
                                 >
                                     <CircleCheckIcon size={11} />
@@ -179,7 +179,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         type="button"
                         onClick={(e) => onToggleVisibility(file, e)}
                         disabled={isToggling}
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary ${
                             estado === 'Visible'
                                 ? 'bg-success hover:bg-success/90 text-white'
                                 : 'bg-tertiary hover:bg-border/80 text-body border border-border'
@@ -188,6 +188,11 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                             estado === 'Visible'
                                 ? 'Ocultar archivo a estudiantes'
                                 : 'Hacer visible inmediatamente para estudiantes'
+                        }
+                        aria-label={
+                            estado === 'Visible'
+                                ? `Ocultar archivo ${file.nombre} a estudiantes`
+                                : `Hacer archivo ${file.nombre} visible para estudiantes`
                         }
                     >
                         {estado === 'Visible' ? <EyeIcon size={16} /> : <EyeOffIcon size={16} />}
@@ -199,9 +204,9 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                             type="button"
                             onClick={(e) => onToggleFeatured(file, e)}
                             disabled={isTogglingFeatured}
-                            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 ${
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary ${
                                 file.es_destacado
-                                    ? 'bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300'
+                                    ? 'bg-warning-bg hover:bg-warning-bg/80 text-warning border border-warning-border'
                                     : 'bg-tertiary hover:bg-border/80 text-body border border-border'
                             }`}
                             title={
@@ -209,8 +214,13 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                                     ? 'Quitar condición de material oficial destacado'
                                     : `Marcar como ${file.tipo_documento === 'DOCUMENTO' ? 'Documento Oficial' : 'Instrumento Oficial'} destacado`
                             }
+                            aria-label={
+                                file.es_destacado
+                                    ? `Quitar condición destacada de ${file.nombre}`
+                                    : `Marcar ${file.nombre} como material oficial destacado`
+                            }
                         >
-                            <SparklesIcon size={16} className={file.es_destacado ? 'text-amber-700' : ''} />
+                            <SparklesIcon size={16} className={file.es_destacado ? 'text-warning' : ''} />
                         </button>
                     )}
 
@@ -219,8 +229,9 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         <a
                             href={`/docente/curso/${courseId}/evaluacion/${evalId}/plantilla?archivoId=${file.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-8 h-8 rounded-lg bg-secondary text-primary hover:bg-primary hover:text-white border border-secondary flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                            className="w-8 h-8 rounded-lg bg-secondary text-primary hover:bg-primary hover:text-white border border-secondary flex items-center justify-center transition-colors shadow-2xs cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
                             title="Editar plantilla y regenerar PDF"
+                            aria-label={`Editar plantilla de ${file.nombre}`}
                         >
                             <FileSlidersIcon size={16} />
                         </a>
@@ -229,10 +240,12 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                     {/* Botón Descargar Directa (Azul) */}
                     {!isExternalVideo && (
                         <button
+                            type="button"
                             onClick={(e) => onDownload(file, e)}
                             disabled={isDownloading}
-                            className="w-8 h-8 rounded-lg bg-primary hover:bg-primary-hover text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                            className="w-8 h-8 rounded-lg bg-primary hover:bg-primary-hover text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
                             title="Descargar archivo directamente"
+                            aria-label={`Descargar archivo ${file.nombre}`}
                         >
                             <DownloadIcon size={16} />
                         </button>
@@ -240,24 +253,28 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
 
                     {/* Botón Borrar (Rojo) */}
                     <button
+                        type="button"
                         onClick={(e) => {
                             e.stopPropagation();
                             onDeleteClick(file);
                         }}
-                        className="w-8 h-8 rounded-lg bg-error hover:bg-error/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-error hover:bg-error/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer focus-visible:outline-2 focus-visible:outline-error"
                         title="Eliminar archivo"
+                        aria-label={`Eliminar archivo ${file.nombre}`}
                     >
                         <Trash2Icon size={16} />
                     </button>
 
                     {/* Botón Configuración (Gris) */}
                     <button
+                        type="button"
                         onClick={(e) => {
                             e.stopPropagation();
                             onSettingsClick(file);
                         }}
-                        className="w-8 h-8 rounded-lg bg-neutral hover:bg-neutral/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-neutral hover:bg-neutral/80 text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
                         title="Configurar archivo"
+                        aria-label={`Configurar archivo ${file.nombre}`}
                     >
                         <SettingsIcon size={16} />
                     </button>

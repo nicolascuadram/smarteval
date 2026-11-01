@@ -39,8 +39,9 @@ try {
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
         { label: courseTitle, href: `/docente/curso/${id_curso}` },
+        { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
         { label: evalTitle, href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}` },
-        { label: "Archivos" },
+        { label: "Archivos", href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}/archivos` },
     ]}
 >
     <FilesTable client:load evalId={id_evaluacion} courseId={id_curso} />

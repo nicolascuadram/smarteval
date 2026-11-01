@@ -6,7 +6,7 @@ export function getHomeRouteByRole(rol: RolUsuario): string {
         case 'ADMIN':
             return '/admin/docentes';
         case 'DOCENTE':
-            return '/docente/cursos';
+            return '/docente';
         case 'ESTUDIANTE':
         default:
             return '/estudiante';

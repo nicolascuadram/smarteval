@@ -232,7 +232,7 @@ export const DocenteNotificationsView: React.FC = () => {
                             Centro de Notificaciones
                         </h1>
                         {unreadCount > 0 && (
-                            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-primary text-white shadow-xs">
+                            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-primary text-white shadow-xs tabular-nums">
                                 {unreadCount} nueva{unreadCount > 1 ? 's' : ''}
                             </span>
                         )}
@@ -247,7 +247,7 @@ export const DocenteNotificationsView: React.FC = () => {
                         type="button"
                         onClick={handleMarkAllAsRead}
                         disabled={markingAll}
-                        className="btn btn-secondary btn-sm flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl text-xs font-semibold shrink-0 cursor-pointer shadow-xs"
+                        className="btn btn-secondary btn-sm flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-xl text-xs font-semibold shrink-0 cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-primary"
                     >
                         <CheckIcon size={14} />
                         <span>{markingAll ? 'Marcando...' : 'Marcar todas como leídas'}</span>
@@ -260,18 +260,18 @@ export const DocenteNotificationsView: React.FC = () => {
                 <button
                     type="button"
                     onClick={() => setFilter('TODAS')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${
                         filter === 'TODAS'
                             ? 'bg-surface text-heading shadow-xs'
                             : 'text-neutral hover:text-heading'
                     }`}
                 >
-                    Todas ({notifications.length})
+                    Todas (<span className="tabular-nums">{notifications.length}</span>)
                 </button>
                 <button
                     type="button"
                     onClick={() => setFilter('NO_LEIDAS')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${
                         filter === 'NO_LEIDAS'
                             ? 'bg-surface text-heading shadow-xs'
                             : 'text-neutral hover:text-heading'
