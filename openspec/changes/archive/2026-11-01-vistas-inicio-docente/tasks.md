@@ -37,6 +37,19 @@
 - [x] 6.1 Ejecutar validación de tipos TypeScript y suite de pruebas unitarias (`pnpm --dir frontend exec tsc --noEmit` y `pnpm --dir frontend test`), verificando que no existan errores ni regresiones.
 - [x] 6.2 Ejecutar detector visual Impeccable (`pnpm run design:detect`) asegurando cumplimiento estricto de tokens de color (#004AC6), bordes y ausencia de anti-patrones visuales.
 
+## 7. Refinamiento en Modales de Generación Asistida con IA (Rol: `feature-developer`)
+
+- [x] 7.1 Retirar botones de sugerencias numéricas prefabricadas en modales de generación de documentos e instrumentos, reemplazándolos por instrucciones conceptuales y placeholders pertinentes.
+- [x] 7.2 Filtrar archivos de contexto seleccionables en el modal de generación de instrumentos para admitir exclusivamente archivos de tipo `DOCUMENTO` oficiales.
+
+## 8. Ergonomía en Proyección QR y Tabla de Archivos (Rol: `ui-ux-auditor` y `feature-developer`)
+
+- [x] 8.1 Rediseñar el modo de proyección en aula para `EvaluationQrModal` y `CourseQrModal` en 2 columnas landscape con pasos 1-2-3, ajuste estricto `100vh` sin cortes verticales, alternancia de pantalla completa y soporte de tecla <kbd>ESC</kbd>.
+- [x] 8.2 Reestructurar la celda de nombre en `FileRowItem.tsx` en 2 filas (nombre completo con `line-clamp-2` y badges flex-wrap debajo).
+- [x] 8.3 Ajustar proporciones de columnas en `FilesTable.tsx` (Nombre al 46%, Acciones al 10%) y descongestionar la columna de acciones conservando únicamente "Editar Plantilla" y "Configuración".
+- [x] 8.4 Reubicar controles de alternar material oficial destacado, descarga directa de archivo original y eliminación destructiva en `FileSettingsModal.tsx`.
+- [x] 8.5 Habilitar visualización de migas de pan en `/docente` cuando no existan ancestros, renderizando visiblemente "Inicio".
+
 ## Workflow follow-up
 
 - Validar la especificación con `pnpm openspec validate vistas-inicio-docente`.
