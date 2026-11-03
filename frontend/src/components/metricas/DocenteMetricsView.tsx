@@ -71,7 +71,7 @@ export const DocenteMetricsView: React.FC = () => {
                             <option value="todos">Todos mis cursos</option>
                             {metrics?.cursosDisponibles?.map((c) => (
                                 <option key={c.id} value={c.id}>
-                                    {c.codigo} - {c.nombre}
+                                    {c.codigo ? `${c.codigo} - ${c.nombre}` : c.nombre}
                                 </option>
                             ))}
                         </select>

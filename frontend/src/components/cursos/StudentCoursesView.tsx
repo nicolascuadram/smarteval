@@ -49,7 +49,7 @@ export const StudentCoursesView: React.FC = () => {
         const query = searchQuery.toLowerCase();
         return (
             c.nombre.toLowerCase().includes(query) ||
-            c.codigo.toLowerCase().includes(query) ||
+            (c.codigo && c.codigo.toLowerCase().includes(query)) ||
             c.docente?.nombre_completo?.toLowerCase().includes(query)
         );
     });
@@ -166,15 +166,17 @@ export const StudentCoursesView: React.FC = () => {
                                     {/* Fila Superior: Código, Semestre e Insignia de Ayudante */}
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
-                                            <span
-                                                className={`text-xs font-bold px-2.5 py-0.5 rounded-lg uppercase tracking-wider ${
-                                                    isAyudante
-                                                        ? 'bg-secondary text-primary border border-primary/20'
-                                                        : 'bg-secondary/60 text-primary'
-                                                }`}
-                                            >
-                                                {course.codigo}
-                                            </span>
+                                            {course.codigo && (
+                                                <span
+                                                    className={`text-xs font-bold px-2.5 py-0.5 rounded-lg uppercase tracking-wider ${
+                                                        isAyudante
+                                                            ? 'bg-secondary text-primary border border-primary/20'
+                                                            : 'bg-secondary/60 text-primary'
+                                                    }`}
+                                                >
+                                                    {course.codigo}
+                                                </span>
+                                            )}
                                             {isAyudante && (
                                                 <span className="inline-flex items-center gap-1 text-micro font-bold text-primary bg-tertiary px-2 py-0.5 rounded-full border border-primary/20">
                                                     <ShieldCheckIcon size={12} />

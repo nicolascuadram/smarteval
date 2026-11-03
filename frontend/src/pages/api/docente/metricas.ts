@@ -242,7 +242,7 @@ export const GET: APIRoute = async ({ request, url }) => {
                 return {
                     id: ev.id,
                     titulo: ev.titulo,
-                    cursoNombre: c ? `${c.codigo} - ${c.nombre}` : 'Curso',
+                    cursoNombre: c ? (c.codigo ? `${c.codigo} - ${c.nombre}` : c.nombre) : 'Curso',
                     tipo: ev.tipo,
                     totalAccesos: stats.total,
                     qrAccesos: stats.qr,

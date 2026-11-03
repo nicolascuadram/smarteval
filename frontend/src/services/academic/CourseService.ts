@@ -118,12 +118,12 @@ export class CourseService {
     // Crea un nuevo curso
     static async createCourse(dto: CreateCourseDTO): Promise<Curso> {
         const cleanNombre = dto.nombre.trim();
-        const cleanCodigo = dto.codigo.trim().toUpperCase();
+        const cleanCodigo = dto.codigo && dto.codigo.trim() ? dto.codigo.trim().toUpperCase() : null;
         const cleanPeriodo = dto.periodo.trim();
         const cleanDescripcion = dto.descripcion.trim();
 
-        if (!cleanNombre || !cleanCodigo || !cleanPeriodo) {
-            throw new Error('El nombre, código y periodo del curso son obligatorios.');
+        if (!cleanNombre || !cleanPeriodo) {
+            throw new Error('El nombre y periodo del curso son obligatorios.');
         }
 
         if (!dto.ref_docente) {
@@ -160,7 +160,9 @@ export class CourseService {
         const updates: any = {};
         if (dto.nombre !== undefined) updates.nombre = dto.nombre.trim();
         if (dto.descripcion !== undefined) updates.descripcion = dto.descripcion.trim();
-        if (dto.codigo !== undefined) updates.codigo = dto.codigo.trim().toUpperCase();
+        if (dto.codigo !== undefined) {
+            updates.codigo = dto.codigo && dto.codigo.trim() ? dto.codigo.trim().toUpperCase() : null;
+        }
         if (dto.periodo !== undefined) updates.periodo = dto.periodo.trim();
         updates.updated_at = new Date().toISOString();
 
@@ -175,6 +177,9 @@ export class CourseService {
             .single();
 
         if (error) {
+            if (error.code === '23505') {
+                throw new Error(`Ya existe un curso con ese código en el periodo especificado.`);
+            }
             throw new Error(error.message);
         }
 

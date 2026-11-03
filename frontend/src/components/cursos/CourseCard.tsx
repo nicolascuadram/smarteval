@@ -38,9 +38,11 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                 {/* Banner superior con degradado */}
                 <div className={`h-28 w-full bg-gradient-to-r ${gradient} p-4 flex items-start justify-between relative`}>
                     <div className="flex items-center gap-2 flex-wrap">
-                        <span className="bg-surface/90 backdrop-blur-sm text-heading text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-xs">
-                            {course.codigo}
-                        </span>
+                        {course.codigo && (
+                            <span className="bg-surface/90 backdrop-blur-sm text-heading text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-xs">
+                                {course.codigo}
+                            </span>
+                        )}
                         {isCollaborator && (
                             <span className="bg-primary/90 text-white text-badge font-bold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
                                 Co-Docente

@@ -117,7 +117,7 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
         if (!qrDataUrl || !course) return;
         const link = document.createElement('a');
         link.href = qrDataUrl;
-        link.download = `QR_${course.codigo.toUpperCase()}_${course.periodo}.png`;
+        link.download = `QR_${(course.codigo || course.nombre || 'CURSO').toUpperCase().replace(/[^A-Z0-9]/g, '_')}_${course.periodo}.png`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -177,9 +177,11 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                     <div className="lg:col-span-7 flex flex-col justify-center gap-4 sm:gap-5 w-full">
                         <div>
                             <div className="flex flex-wrap items-center gap-2 mb-2">
-                                <span className="text-xs font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 uppercase tracking-wide">
-                                    {course.codigo}
-                                </span>
+                                {course.codigo && (
+                                    <span className="text-xs font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 uppercase tracking-wide">
+                                        {course.codigo}
+                                    </span>
+                                )}
                                 <span className="text-xs font-semibold text-neutral px-2.5 py-0.5 rounded-md bg-secondary border border-border tabular-nums">
                                     Período {course.periodo}
                                 </span>
@@ -280,9 +282,11 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                 {/* Cabecera del Curso */}
                 <div className="bg-secondary/40 border border-border rounded-2xl p-4 flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-primary tracking-wide uppercase px-2.5 py-0.5 rounded-md bg-primary/10">
-                            {course.codigo}
-                        </span>
+                        {course.codigo && (
+                            <span className="text-xs font-bold text-primary tracking-wide uppercase px-2.5 py-0.5 rounded-md bg-primary/10">
+                                {course.codigo}
+                            </span>
+                        )}
                         <span className="text-xs font-semibold text-neutral flex items-center gap-1.5 tabular-nums">
                             <CalendarIcon size={14} />
                             {course.periodo}

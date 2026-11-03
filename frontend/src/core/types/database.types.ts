@@ -67,7 +67,7 @@ export interface Curso {
     id: string;
     nombre: string;
     descripcion: string;
-    codigo: string;
+    codigo?: string | null;
     periodo: string;
     ref_docente: string;
     created_at: string;
@@ -201,7 +201,7 @@ export interface StudentCourseItem extends Curso {
 export interface CreateCourseDTO {
     nombre: string;
     descripcion: string;
-    codigo: string;
+    codigo?: string | null;
     periodo: string;
     ref_docente: string;
 }
@@ -209,7 +209,7 @@ export interface CreateCourseDTO {
 export interface UpdateCourseDTO {
     nombre?: string;
     descripcion?: string;
-    codigo?: string;
+    codigo?: string | null;
     periodo?: string;
 }
 

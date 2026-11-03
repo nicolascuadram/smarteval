@@ -46,7 +46,7 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
 
             const course = await CourseService.createCourse({
                 nombre,
-                codigo,
+                codigo: codigo.trim() || undefined,
                 periodo,
                 descripcion,
                 ref_docente: activeTeacherId,
@@ -106,16 +106,15 @@ export const CreateCourseModal: React.FC<CreateCourseModalProps> = ({
                         <div className="flex flex-col gap-1.5">
                             <label htmlFor="codigo" className="text-sm font-semibold text-heading tracking-wider">
                                 Código de Asignatura
-                                <span className="text-error"> *</span>
+                                <span className="text-neutral text-xs font-normal ml-1">(Opcional)</span>
                             </label>
                             <input
                                 type="text"
                                 id="codigo"
-                                placeholder="Ej: BIO-101"
+                                placeholder="Ej: BIO-101 (opcional)"
                                 className="bg-surface border border-border rounded-lg px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-primary"
                                 value={codigo}
                                 onChange={(e) => setCodigo(e.target.value)}
-                                required
                                 disabled={loading}
                             />
                         </div>
