@@ -250,7 +250,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                     </h1>
                     <p className="text-neutral text-xs sm:text-sm leading-relaxed">
                         Tu cuenta (<strong className="text-heading font-mono">{user.correo}</strong>) no se encuentra registrada en la lista de estudiantes autorizados para la asignatura{' '}
-                        <strong>{evaluacion.curso?.nombre || 'Curso'}</strong> ({evaluacion.curso?.codigo || ''}).
+                        <strong>{evaluacion.curso?.nombre || 'Curso'}</strong>{evaluacion.curso?.codigo ? ` (${evaluacion.curso.codigo})` : ''}.
                     </p>
                 </div>
 
@@ -355,7 +355,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                         <p className="text-neutral text-xs sm:text-sm mt-2 flex items-center gap-2 font-medium">
                             <BookOpenIcon size={16} className="text-primary shrink-0" />
                             <span>
-                                {evaluacion.curso.nombre} ({evaluacion.curso.codigo}) — {evaluacion.curso.periodo}
+                                {evaluacion.curso.nombre}{evaluacion.curso.codigo ? ` (${evaluacion.curso.codigo})` : ''} — {evaluacion.curso.periodo}
                             </span>
                         </p>
                     )}

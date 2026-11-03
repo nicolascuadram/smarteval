@@ -115,9 +115,11 @@ export const CursoInicioView: React.FC<CursoInicioViewProps> = ({ courseId }) =>
             <div className="bg-surface border border-border rounded-3xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold px-3 py-1 bg-primary/10 text-primary rounded-full uppercase tracking-wider">
-                            {course.codigo}
-                        </span>
+                        {course.codigo && (
+                            <span className="text-xs font-bold px-3 py-1 bg-primary/10 text-primary rounded-full uppercase tracking-wider">
+                                {course.codigo}
+                            </span>
+                        )}
                         <span className="text-xs font-semibold px-2.5 py-1 bg-secondary text-neutral rounded-full flex items-center gap-1 tabular-nums">
                             <CalendarIcon size={13} />
                             Período {course.periodo}

@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS public.tabla_curso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,      -- Ej: 'Estructuras de Datos'
     descripcion VARCHAR(200) NOT NULL, -- Ej: 'Curso de estructuras de datos'
-    codigo VARCHAR(50) NOT NULL,       -- Ej: 'COMP-412'
+    codigo VARCHAR(50),                -- Opcional. Ej: 'COMP-412'
     periodo VARCHAR(20) NOT NULL,      -- Ej: '2026-S1' (Semestre/Año)
     ref_docente UUID NOT NULL,         -- El profesor titular a cargo del curso
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
@@ -73,6 +73,21 @@ CREATE TABLE IF NOT EXISTS public.tabla_curso (
     -- Unicidad lógica: No pueden existir dos cursos con el mismo código en el mismo periodo
     CONSTRAINT uq_curso_periodo UNIQUE (codigo, periodo)
 );
+
+-- Asegurar compatibilidad en bases de datos existentes donde tabla_curso ya fue creada con NOT NULL
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+          AND table_name = 'tabla_curso' 
+          AND column_name = 'codigo' 
+          AND is_nullable = 'NO'
+    ) THEN
+        ALTER TABLE public.tabla_curso ALTER COLUMN codigo DROP NOT NULL;
+    END IF;
+END $$;
 
 COMMENT ON TABLE public.tabla_curso IS 'Almacena las asignaturas creadas por los docentes en la plataforma.';
 

@@ -171,7 +171,7 @@ export class GestorService {
                 gestorId: usuario.id,
                 ref_curso: courseId,
                 titulo: `Asignado como ${roleLabel}: ${curso.nombre}`,
-                mensaje: `Has sido incorporado al equipo docente como ${roleLabel} en el curso "${curso.nombre}" (${curso.codigo}). Ya puedes gestionar sus evaluaciones y material.`,
+                mensaje: `Has sido incorporado al equipo docente como ${roleLabel} en el curso "${curso.nombre}"${curso.codigo ? ` (${curso.codigo})` : ''}. Ya puedes gestionar sus evaluaciones y material.`,
                 url_destino: `/docente/curso/${courseId}/evaluaciones`,
             },
         }).catch((err) => {

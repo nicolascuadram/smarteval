@@ -129,9 +129,11 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
             <header className="bg-surface border border-border rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                        <span className="bg-secondary/60 text-primary text-xs font-bold px-3 py-1 rounded-xl uppercase tracking-wider">
-                            {curso.codigo}
-                        </span>
+                        {curso.codigo && (
+                            <span className="bg-secondary/60 text-primary text-xs font-bold px-3 py-1 rounded-xl uppercase tracking-wider">
+                                {curso.codigo}
+                            </span>
+                        )}
                         {isAyudante && (
                             <span className="inline-flex items-center gap-1 text-micro font-bold text-primary bg-tertiary px-2.5 py-0.5 rounded-full border border-primary/20">
                                 <ShieldCheckIcon size={12} />

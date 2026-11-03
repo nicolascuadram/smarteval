@@ -207,9 +207,11 @@ const CourseCockpitCard: React.FC<CourseCockpitCardProps> = ({ course, isCurrent
         <div className="bg-surface border border-border rounded-2xl p-5 shadow-xs hover:shadow-sm transition-all flex flex-col justify-between gap-4 group">
             <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 tracking-wide">
-                        {course.codigo}
-                    </span>
+                    {course.codigo ? (
+                        <span className="text-xs font-bold text-primary px-2.5 py-0.5 rounded-md bg-primary/10 tracking-wide">
+                            {course.codigo}
+                        </span>
+                    ) : <span />}
                     <span className="text-xs font-semibold text-neutral flex items-center gap-1 tabular-nums">
                         <CalendarIcon size={13} />
                         {course.periodo}

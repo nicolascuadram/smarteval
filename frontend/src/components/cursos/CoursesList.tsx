@@ -45,7 +45,7 @@ export const CoursesList: React.FC = () => {
     const filteredCourses = courses.filter((c) => {
         const matchesSearch =
             c.nombre.toLowerCase().includes(search.toLowerCase()) ||
-            c.codigo.toLowerCase().includes(search.toLowerCase()) ||
+            (c.codigo && c.codigo.toLowerCase().includes(search.toLowerCase())) ||
             (c.descripcion && c.descripcion.toLowerCase().includes(search.toLowerCase()));
 
         const matchesPeriod = selectedPeriod === 'ALL' || c.periodo === selectedPeriod;

@@ -50,7 +50,7 @@ export interface Curso {
     id: string;
     nombre: string;
     descripcion: string;
-    codigo: string;
+    codigo?: string | null;
     periodo: string;
     ref_docente: string;
     created_at: string;
@@ -103,7 +103,7 @@ export interface BatchAddResult {
 - **`public.tabla_curso`:**
   - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
   - `nombre VARCHAR(100) NOT NULL`, `descripcion VARCHAR(200) NOT NULL`.
-  - `codigo VARCHAR(50) NOT NULL`, `periodo VARCHAR(20) NOT NULL`.
+  - `codigo VARCHAR(50)` (opcional, nullable), `periodo VARCHAR(20) NOT NULL`.
   - `ref_docente UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE RESTRICT`.
   - `CONSTRAINT uq_curso_periodo UNIQUE (codigo, periodo)`.
 - **`public.tabla_gestor_curso`:**
@@ -124,7 +124,7 @@ export interface BatchAddResult {
 > [!IMPORTANT]
 > Las siguientes reglas de negocio rigen la consistencia del dominio de cursos y no deben ser vulneradas:
 
-- **INV-CRS-01 (Unicidad Código-Período):** No pueden coexistir dos asignaturas con el mismo código dentro del mismo período académico (`uq_curso_periodo`).
+- **INV-CRS-01 (Unicidad Código-Período):** Cuando se proporciona un código de asignatura, no pueden coexistir dos asignaturas con el mismo código dentro del mismo período académico (`uq_curso_periodo`). El código de curso es opcional.
 - **INV-CRS-02 (Integridad Referencial Docente):** Un docente titular no puede ser eliminado del sistema si mantiene cursos activos asignados (`ON DELETE RESTRICT` en `fk_curso_docente`).
 - **INV-CRS-03 (Prohibición de Auto-Delegación):** El docente titular de un curso no puede ser agregado como gestor de su propio curso (`ref_docente !== ref_usuario`).
 - **INV-CRS-04 (Membresía Única de Gestor):** Un usuario no puede estar registrado más de una vez en `tabla_gestor_curso` para el mismo curso (`uq_usuario_curso`).
