@@ -143,8 +143,7 @@ export const ConfiguracionIaView: React.FC = () => {
             {/* Encabezado Principal */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-heading tracking-tight flex items-center gap-2.5">
-                        <SparklesIcon size={26} className="text-primary" />
+                    <h1 className="text-2xl sm:text-3xl font-black text-heading tracking-tight flex items-center gap-2.5">
                         Configuración de Inteligencia Artificial
                     </h1>
                     <p className="text-sm text-neutral/70 mt-1 max-w-3xl">

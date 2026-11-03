@@ -135,7 +135,6 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl sm:text-3xl font-bold text-heading tracking-tight flex items-center gap-2.5">
-                        <GraduationCapIcon size={28} className="text-primary" />
                         <span>Estudiantes del Curso</span>
                     </h1>
                     <p className="text-sm text-neutral mt-1">
@@ -169,19 +168,17 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
 
             {/* Banner de Estado del Curso (Público vs Restringido) */}
             <div
-                className={`p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                    isRestricted
+                className={`p-5 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 ${isRestricted
                         ? 'bg-primary/5 border-primary/20 text-heading'
                         : 'bg-success-bg border-success-border text-heading'
-                }`}
+                    }`}
             >
                 <div className="flex items-start gap-4">
                     <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                            isRestricted
+                        className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${isRestricted
                                 ? 'bg-primary/10 text-primary'
                                 : 'bg-success/15 text-success'
-                        }`}
+                            }`}
                     >
                         {isRestricted ? <LockIcon size={22} /> : <GlobeIcon size={22} />}
                     </div>
@@ -191,11 +188,10 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                 {isRestricted ? 'Curso con Acceso Restringido' : 'Curso de Acceso Público'}
                             </h2>
                             <span
-                                className={`px-2.5 py-0.5 rounded-full text-micro font-bold ${
-                                    isRestricted
+                                className={`px-2.5 py-0.5 rounded-full text-micro font-bold ${isRestricted
                                         ? 'bg-primary/15 text-primary border border-primary/20'
                                         : 'bg-success/15 text-success border border-success-border'
-                                }`}
+                                    }`}
                             >
                                 {isRestricted ? `${students.length} estudiantes autorizados` : 'Sin lista de control'}
                             </span>
@@ -297,11 +293,10 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                                     <td className="py-3.5 px-4">
                                                         <div className="flex items-center gap-3">
                                                             <div
-                                                                className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
-                                                                    isRegistered
+                                                                className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${isRegistered
                                                                         ? 'bg-primary/10 text-primary border border-primary/20'
                                                                         : 'bg-warning-bg text-warning border border-warning-border'
-                                                                }`}
+                                                                    }`}
                                                             >
                                                                 {initial}
                                                             </div>

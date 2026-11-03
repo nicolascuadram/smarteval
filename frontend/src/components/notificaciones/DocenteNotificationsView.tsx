@@ -228,7 +228,7 @@ export const DocenteNotificationsView: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex flex-col">
                     <div className="flex items-center gap-2.5">
-                        <h1 className="text-xl sm:text-2xl font-black tracking-tight text-heading">
+                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-heading">
                             Centro de Notificaciones
                         </h1>
                         {unreadCount > 0 && (
@@ -260,22 +260,20 @@ export const DocenteNotificationsView: React.FC = () => {
                 <button
                     type="button"
                     onClick={() => setFilter('TODAS')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${
-                        filter === 'TODAS'
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${filter === 'TODAS'
                             ? 'bg-surface text-heading shadow-xs'
                             : 'text-neutral hover:text-heading'
-                    }`}
+                        }`}
                 >
                     Todas (<span className="tabular-nums">{notifications.length}</span>)
                 </button>
                 <button
                     type="button"
                     onClick={() => setFilter('NO_LEIDAS')}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${
-                        filter === 'NO_LEIDAS'
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${filter === 'NO_LEIDAS'
                             ? 'bg-surface text-heading shadow-xs'
                             : 'text-neutral hover:text-heading'
-                    }`}
+                        }`}
                 >
                     <span>No leídas</span>
                     {unreadCount > 0 && (
@@ -320,11 +318,10 @@ export const DocenteNotificationsView: React.FC = () => {
                                         handleNotificationClick(notif);
                                     }
                                 }}
-                                className={`group p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-2xs hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                                    isUnread
+                                className={`group p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-2xs hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${isUnread
                                         ? 'bg-surface border-primary/30 ring-1 ring-primary/10 hover:border-primary/50'
                                         : 'bg-surface/90 border-border hover:border-border/80 hover:bg-tertiary/20'
-                                }`}
+                                    }`}
                             >
                                 {renderEventIcon(notif.tipo_evento)}
 
