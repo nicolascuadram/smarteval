@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import type { RolUsuario } from '@core/types/database.types';
 
 /**
  * Extrae el token JWT de acceso desde la cabecera Authorization (Bearer),
@@ -63,4 +64,39 @@ export async function getAuthenticatedUser(request: Request, url?: URL): Promise
     } catch {
         return null;
     }
+}
+
+/**
+ * Resuelve y valida el usuario autenticado junto con su rol institucional para solicitudes SSR.
+ */
+export async function getAuthenticatedUserProfile(
+    request: Request,
+    url?: URL
+): Promise<{ user: User; rol: RolUsuario } | null> {
+    const user = await getAuthenticatedUser(request, url);
+    if (!user) return null;
+
+    let rol: RolUsuario | null = null;
+
+    try {
+        const { data, error } = await supabase
+            .from('tabla_usuario')
+            .select('rol')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        if (!error && data?.rol) {
+            rol = data.rol as RolUsuario;
+        }
+    } catch {
+        // Fallback en caso de error transitorio
+    }
+
+    if (!rol) {
+        const metaRol = user.user_metadata?.rol as RolUsuario | undefined;
+        const email = user.email?.toLowerCase().trim() || '';
+        rol = metaRol || (email.endsWith('@alumnos.utalca.cl') ? 'ESTUDIANTE' : 'DOCENTE');
+    }
+
+    return { user, rol };
 }

@@ -77,7 +77,8 @@ export const StudentBottomNav: React.FC<StudentBottomNavProps> = ({ currentPath:
     const isAuth = pathname.startsWith('/auth');
 
     const redirectTarget = currentPath || propPath || '/';
-    const loginUrl = `/auth?redirect=${encodeURIComponent(redirectTarget)}`;
+    const isRootOrAuth = redirectTarget === '/' || redirectTarget === '' || redirectTarget.startsWith('/auth');
+    const loginUrl = isRootOrAuth ? '/auth' : `/auth?redirect=${encodeURIComponent(redirectTarget)}`;
 
     return (
         <nav

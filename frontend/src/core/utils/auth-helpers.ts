@@ -15,6 +15,10 @@ export function getHomeRouteByRole(rol: RolUsuario): string {
 
 // Verifica si un rol específico tiene permisos para acceder a una ruta
 export function isAuthorizedForPath(pathname: string, rol: RolUsuario): boolean {
+    // La landing pública '/' no está permitida para estudiantes en sesión activa
+    if (pathname === '/' || pathname === '' || pathname === '/auth' || pathname === '/auth/') {
+        return rol !== 'ESTUDIANTE';
+    }
     if (pathname.startsWith('/admin')) {
         return rol === 'ADMIN';
     }
@@ -24,6 +28,6 @@ export function isAuthorizedForPath(pathname: string, rol: RolUsuario): boolean 
     if (pathname.startsWith('/estudiante')) {
         return rol === 'ESTUDIANTE';
     }
-    // Rutas públicas (ej. '/', '/auth', '/e/*')
+    // Rutas públicas (ej. '/e/*', '/c/*')
     return true;
 }
