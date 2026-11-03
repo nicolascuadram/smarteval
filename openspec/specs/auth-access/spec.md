@@ -82,6 +82,7 @@ export type AuthStatus = 'INITIALIZING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
 - **INV-AUTH-03 (Autorización Contextual de Ayudante):** Cuando un usuario con rol `ESTUDIANTE` intenta acceder a una vista de curso docente protegida por `AuthGuard`, se consulta si existe un registro en `tabla_gestor_curso` con `ref_curso = courseId` y `ref_usuario = user.id`. De existir, se le concede acceso inmediato sin elevar su rol global.
 - **INV-AUTH-04 (Auto-Curación de Perfil Sintético):** Si un usuario tiene sesión válida en `auth.users` pero no posee registro correspondiente en `public.tabla_usuario`, el sistema construye un perfil sintético en memoria para no interrumpir la navegación e inicia en segundo plano un `insert` correctivo en `tabla_usuario`.
 - **INV-AUTH-05 (Longitud Mínima de Contraseña):** Toda contraseña nueva o actualización exige un mínimo de 6 caracteres.
+- **INV-AUTH-06 (Restricción de Landing para Estudiantes):** Los usuarios autenticados con rol `ESTUDIANTE` tienen restringido el acceso a la landing pública (`/`); cualquier intento de navegación hacia la raíz redirige automáticamente tanto en servidor (SSR) como en cliente a su vista de inicio `/estudiante`, salvo que cierren sesión.
 
 ---
 
@@ -202,6 +203,19 @@ El estado de la sesión cliente DEBE (SHALL) propagarse al servidor para permiti
 
 ---
 
+### Requirement: Restricción de Landing y Redireccionamiento de Sesión Estudiantil
+El sistema DEBE (SHALL) validar la sesión del usuario al acceder a la raíz (`/`), impidiendo que usuarios autenticados con rol `ESTUDIANTE` visualicen la landing pública y redirigiéndolos de forma automática tanto en servidor (SSR) como en cliente a su vista de inicio `/estudiante`.
+
+#### Scenario: Acceso de estudiante a la landing redirige a su portal
+- **WHEN** un estudiante con sesión activa intenta acceder a la ruta `/`
+- **THEN** el sistema intercepta la solicitud en servidor o cliente y lo redirige inmediatamente a `/estudiante`.
+
+#### Scenario: Redirección post-autenticación nunca envía a la landing
+- **WHEN** un estudiante completa el inicio de sesión
+- **THEN** el sistema lo redirige a su vista `/estudiante` o al recurso específico solicitado, omitiendo cualquier parámetro que intente regresarlo a `/` o `/auth`.
+
+---
+
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
 - [ ] **DEBT-AUTH-01 (Seguridad de Cookies):** La cookie `sb-access-token` se escribe mediante JavaScript en el navegador (`document.cookie`), lo que impide marcarla con la bandera `HttpOnly`. Se recomienda evaluar un endpoint BFF en Astro (`/api/auth/session`) para gestionar cookies de sesión exclusivamente del lado del servidor.
@@ -222,6 +236,7 @@ El estado de la sesión cliente DEBE (SHALL) propagarse al servidor para permiti
   - [`frontend/src/core/utils/auth-helpers.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/utils/auth-helpers.ts): Mapeo de rutas de inicio por rol y validación de paths.
   - [`frontend/src/components/auth/AuthGuard.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/AuthGuard.tsx): Componente guardián con soporte para verificación contextual de ayudantes.
 - **Interfaces de Usuario:**
+  - [`frontend/src/components/auth/LandingAuthRedirect.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/LandingAuthRedirect.tsx): Isla de control cliente para redireccionar estudiantes y usuarios con sesión activa desde la landing page hacia sus portales.
   - [`frontend/src/components/auth/AuthForm.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/AuthForm.tsx): Formulario unificado de inicio de sesión y registro.
   - [`frontend/src/components/auth/ResetPasswordForm.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/ResetPasswordForm.tsx): Solicitud y actualización de contraseña.
   - [`frontend/src/components/auth/InstitutionalLoginButton.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/InstitutionalLoginButton.tsx): Botón de acceso OAuth con Microsoft Azure AD.

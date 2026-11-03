@@ -49,7 +49,7 @@ export const AuthForm = () => {
             const params = new URLSearchParams(window.location.search);
             const redirectParam = params.get('redirect');
 
-            if (redirectParam && isAuthorizedForPath(redirectParam, user.rol)) {
+            if (redirectParam && redirectParam !== '/' && redirectParam !== '/auth' && isAuthorizedForPath(redirectParam, user.rol)) {
                 window.location.replace(redirectParam);
             } else {
                 window.location.replace(getHomeRouteByRole(user.rol));
@@ -61,8 +61,10 @@ export const AuthForm = () => {
         e.preventDefault();
         setLoading(true);
 
+        const cleanEmail = email.trim().toLowerCase();
+
         try {
-            await AuthService.signInWithPassword(email, password);
+            await AuthService.signInWithPassword(cleanEmail, password);
             setUnconfirmedEmail(null);
             feedback.success('¡Inicio de sesión exitoso!', 'Redirigiendo a tu portal institucional...');
 
@@ -71,13 +73,15 @@ export const AuthForm = () => {
             const redirectParam = params.get('redirect');
 
             if (profile) {
-                if (redirectParam && isAuthorizedForPath(redirectParam, profile.rol)) {
+                if (redirectParam && redirectParam !== '/' && redirectParam !== '/auth' && isAuthorizedForPath(redirectParam, profile.rol)) {
                     window.location.replace(redirectParam);
                 } else {
                     window.location.replace(getHomeRouteByRole(profile.rol));
                 }
             } else {
-                window.location.replace('/');
+                // Fallback seguro: nunca redirigir a la landing '/', dirigir al portal correspondiente
+                const fallbackDest = cleanEmail.endsWith('@utalca.cl') ? '/docente' : '/estudiante';
+                window.location.replace(fallbackDest);
             }
         } catch (err: any) {
             const errorMsg = err.message || '';
