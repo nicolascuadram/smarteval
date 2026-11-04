@@ -11,6 +11,7 @@ import {
 } from '@components/icons/react/Icons';
 import { Sidebar, type SidebarNavItem } from '@components/ui/Sidebar';
 import type { Usuario } from '@core/types/database.types';
+import { useAuth } from '@core/hooks/useAuth';
 
 export type SidebarContext = 'global' | 'curso' | 'evaluacion';
 
@@ -30,6 +31,9 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
     evalId = '',
     initialUser = null,
 }) => {
+    const { user: authUser } = useAuth();
+    const user = authUser || initialUser;
+
     // Construcción de items según el contexto
     const getNavItems = (): SidebarNavItem[] => {
         if (context === 'evaluacion' && courseId && evalId) {
@@ -113,24 +117,26 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
         ];
     };
 
-    const isAyudante = initialUser?.rol === 'ESTUDIANTE';
-    const roleBadgeText = isAyudante ? 'AYUDANTE' : 'DOCENTE';
+    const isAyudante = user?.rol === 'ESTUDIANTE';
+    const roleBadgeText = isAyudante ? 'Ayudante' : 'Docente';
     const roleBadgeColor = isAyudante
         ? 'text-primary bg-tertiary border border-secondary'
         : 'text-primary bg-primary/10';
     const brandHref = isAyudante ? '/estudiante' : '/docente';
+    const defaultUserName = isAyudante ? 'Ayudante' : 'Docente';
+    const defaultUserEmail = isAyudante ? 'ayudante@utalca.cl' : 'docente@utalca.cl';
 
     return (
         <Sidebar
             brandHref={brandHref}
             navItems={getNavItems()}
             activeTab={activeTab}
-            initialUser={initialUser}
+            initialUser={user}
             roleBadgeText={roleBadgeText}
             roleBadgeColor={roleBadgeColor}
             userDisplayNamePrefix=""
-            defaultUserName="Docente"
-            defaultUserEmail="docente@utalca.cl"
+            defaultUserName={defaultUserName}
+            defaultUserEmail={defaultUserEmail}
         />
     );
 };

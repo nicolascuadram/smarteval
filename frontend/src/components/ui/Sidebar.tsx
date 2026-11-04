@@ -53,6 +53,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const { user: authUser, signOut } = useAuth();
     const user = authUser || initialUser;
 
+    const isAyudante = user?.rol === 'ESTUDIANTE' || roleBadgeText?.toUpperCase() === 'AYUDANTE';
+    const isAdmin = user?.rol === 'ADMIN' || roleBadgeText?.toUpperCase() === 'ADMINISTRADOR';
+
+    const effectiveRoleBadgeText = isAyudante
+        ? 'Ayudante'
+        : isAdmin
+        ? 'ADMINISTRADOR'
+        : (roleBadgeText || 'Docente');
+
+    const effectiveRoleBadgeColor = isAyudante
+        ? 'text-primary bg-tertiary border border-secondary'
+        : isAdmin
+        ? 'text-error bg-error-bg border border-error-border'
+        : (roleBadgeColor || 'text-primary bg-primary/10');
+
+    const effectiveSubtitle = isAdmin
+        ? 'Administración'
+        : isAyudante
+        ? 'Ayudante'
+        : 'Docente';
+
+    const fallbackUserName = isAyudante ? 'Ayudante' : defaultUserName;
+    const fallbackUserEmail = isAyudante ? 'ayudante@utalca.cl' : defaultUserEmail;
+
     const isCollapsed = useStore($sidebarCollapsed);
     const [isHeaderHovered, setIsHeaderHovered] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
@@ -138,7 +162,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     // Formatear nombre para mostrar
     const displayName = user?.nombre_completo
         ? `${userDisplayNamePrefix}${user.nombre_completo}`
-        : defaultUserName;
+        : fallbackUserName;
 
     return (
         <aside
@@ -181,7 +205,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <Logo
                                 size="md"
                                 href={brandHref}
-                                subtitle={roleBadgeText === 'ADMINISTRADOR' ? 'Administración' : 'Docente'}
+                                subtitle={effectiveSubtitle}
                             />
                             <button
                                 type="button"
@@ -260,6 +284,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => setShowUserMenu(!showUserMenu)}
                         className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral hover:bg-tertiary hover:text-heading focus-visible:outline-2 focus-visible:outline-primary transition-colors text-left cursor-pointer ${isCollapsed ? 'justify-center' : ''
                             }`}
+                        title={displayName}
+                        aria-label={`Perfil de usuario (${displayName})`}
                     >
                         <CircleUserRoundIcon size={22} className="text-neutral shrink-0" />
                         {!isCollapsed && (
@@ -282,10 +308,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {showUserMenu && (
                         <div className="absolute bottom-full left-0 mb-2 w-56 bg-surface border border-border rounded-xl shadow-lg p-2 z-50 animate-in fade-in slide-in-from-bottom-2">
                             <div className="px-3 py-2 border-b border-border/50">
-                                <p className="text-sm font-semibold text-heading truncate" suppressHydrationWarning>{user?.nombre_completo || defaultUserName}</p>
-                                <p className="text-xs text-placeholder truncate" suppressHydrationWarning>{user?.correo || defaultUserEmail}</p>
-                                <span className={`inline-block mt-1 text-badge font-bold uppercase tracking-wider px-2 py-0.5 rounded ${roleBadgeColor}`}>
-                                    {roleBadgeText}
+                                <p className="text-sm font-semibold text-heading truncate" suppressHydrationWarning>{user?.nombre_completo || fallbackUserName}</p>
+                                <p className="text-xs text-placeholder truncate" suppressHydrationWarning>{user?.correo || fallbackUserEmail}</p>
+                                <span className={`inline-block mt-1 text-badge font-bold uppercase tracking-wider px-2 py-0.5 rounded ${effectiveRoleBadgeColor}`}>
+                                    {effectiveRoleBadgeText}
                                 </span>
                             </div>
                             <button

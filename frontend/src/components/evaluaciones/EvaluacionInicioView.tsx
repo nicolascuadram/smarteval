@@ -262,7 +262,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-bold text-primary px-3 py-1 bg-primary/10 rounded-full uppercase tracking-wider flex items-center gap-1.5">
                                     <FileSlidersIcon size={14} />
-                                    Instrumento Oficial (Pauta o Rúbrica)
+                                    Pauta o Rúbrica Oficial
                                 </span>
                                 {officialInstrument ? (
                                     <span className="text-xs font-semibold text-success bg-success-bg border border-success-border px-2.5 py-0.5 rounded-full flex items-center gap-1">
@@ -298,9 +298,9 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                             ) : (
                                 <div className="flex flex-col gap-2 mt-2">
                                     <div className="bg-primary/5 border border-primary/15 rounded-2xl p-4 flex flex-col gap-2">
-                                        <h4 className="text-sm font-bold text-primary flex items-center gap-1.5">
+                                        <h4 className="text-sm font-bold text-heading flex items-center gap-1.5">
                                             <SparklesIcon size={16} />
-                                            ¡Motivación Pedagógica! Agrega una Rúbrica
+                                            ¡Agrega una Rúbrica!
                                         </h4>
                                         <p className="text-xs text-neutral leading-relaxed">
                                             Las pautas y rúbricas de evaluación clarifican los criterios de corrección, reducen las consultas repetitivas de los alumnos y fomentan la retroalimentación constructiva.
