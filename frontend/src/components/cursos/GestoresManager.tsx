@@ -238,7 +238,22 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                         ) : (
                             <div className="bg-surface border border-dashed border-border rounded-2xl p-8 text-center text-xs text-neutral flex flex-col items-center justify-center gap-2">
                                 <UsersIcon size={24} className="text-placeholder/60" />
-                                <span>No hay co-docentes asignados en este curso.</span>
+                                <span>
+                                    No hay co-docentes asignados en este curso.
+                                    {canManage && (
+                                        <>
+                                            {' '}
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsAddOpen(true)}
+                                                className="text-primary font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded cursor-pointer"
+                                            >
+                                                Agrega a un co-docente
+                                            </button>{' '}
+                                            para colaborar.
+                                        </>
+                                    )}
+                                </span>
                             </div>
                         )}
                     </div>
@@ -300,7 +315,22 @@ export const GestoresManager: React.FC<GestoresManagerProps> = ({ courseId }) =>
                         ) : (
                             <div className="bg-surface border border-dashed border-border rounded-2xl p-8 text-center text-xs text-neutral flex flex-col items-center justify-center gap-2">
                                 <GraduationCapIcon size={24} className="text-placeholder/60" />
-                                <span>No hay ayudantes asignados en este curso.</span>
+                                <span>
+                                    No hay ayudantes asignados en este curso.
+                                    {canManage && (
+                                        <>
+                                            {' '}
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsAddOpen(true)}
+                                                className="text-primary font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded cursor-pointer"
+                                            >
+                                                Agrega a un ayudante
+                                            </button>{' '}
+                                            para apoyar la gestión.
+                                        </>
+                                    )}
+                                </span>
                             </div>
                         )}
                     </div>

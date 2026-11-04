@@ -166,9 +166,21 @@ export const CoursesList: React.FC = () => {
                     </div>
                     <h3 className="text-base font-bold text-heading">No se encontraron cursos</h3>
                     <p className="text-xs text-placeholder mt-1 max-w-sm">
-                        {search || selectedPeriod !== 'ALL'
-                            ? 'No hay asignaturas que coincidan con los filtros aplicados.'
-                            : 'Aún no has creado ningún curso. Haz clic en "Crear Nuevo Curso" para comenzar.'}
+                        {search || selectedPeriod !== 'ALL' ? (
+                            'No hay asignaturas que coincidan con los filtros aplicados.'
+                        ) : (
+                            <>
+                                Aún no has creado ningún curso.{' '}
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCreateOpen(true)}
+                                    className="text-primary font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded cursor-pointer"
+                                >
+                                    Crea tu primer curso
+                                </button>{' '}
+                                para comenzar.
+                            </>
+                        )}
                     </p>
                 </div>
             )}

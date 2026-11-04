@@ -38,6 +38,7 @@ interface EvaluationsTableProps {
 
 export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) => {
     const { user } = useAuth();
+    const canManage = user?.rol === 'DOCENTE' || user?.rol === 'ADMIN';
     const [evaluations, setEvaluations] = useState<Evaluacion[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -361,9 +362,22 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                             icon={<FolderIcon size={32} className="text-placeholder mb-2" />}
                             title="No hay evaluaciones disponibles"
                             description={
-                                search || tipoFilter !== 'ALL' || estadoFilter !== 'ALL'
-                                    ? 'No coinciden evaluaciones con los filtros actuales.'
-                                    : 'Crea tu primera evaluación haciendo clic en "+ Crear Evaluación".'
+                                search || tipoFilter !== 'ALL' || estadoFilter !== 'ALL' ? (
+                                    'No coinciden evaluaciones con los filtros actuales.'
+                                ) : canManage ? (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsCreateOpen(true)}
+                                            className="text-primary font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded cursor-pointer"
+                                        >
+                                            Crea tu primera evaluación
+                                        </button>{' '}
+                                        haciendo clic en "+ Crear Evaluación".
+                                    </>
+                                ) : (
+                                    'Crea tu primera evaluación haciendo clic en "+ Crear Evaluación".'
+                                )
                             }
                         />
                     )}

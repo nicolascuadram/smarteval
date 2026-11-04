@@ -369,7 +369,14 @@ export const CursoInicioView: React.FC<CursoInicioViewProps> = ({ courseId }) =>
 
                 {visibleEvals.length === 0 ? (
                     <div className="bg-surface border border-dashed border-border rounded-2xl p-8 text-center text-sm text-neutral">
-                        No hay evaluaciones visibles en este momento. Publica una evaluación para ver sus métricas de interacción aquí.
+                        No hay evaluaciones visibles en este momento.{' '}
+                        <a
+                            href={`/docente/curso/${courseId}/evaluaciones`}
+                            className="text-primary font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded"
+                        >
+                            Crea o publica una evaluación
+                        </a>{' '}
+                        para ver sus métricas de interacción aquí.
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
