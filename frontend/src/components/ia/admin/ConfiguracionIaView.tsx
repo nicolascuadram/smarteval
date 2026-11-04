@@ -146,7 +146,7 @@ export const ConfiguracionIaView: React.FC = () => {
                     <h1 className="text-2xl sm:text-3xl font-black text-heading tracking-tight flex items-center gap-2.5">
                         Configuración de Inteligencia Artificial
                     </h1>
-                    <p className="text-sm text-neutral/70 mt-1 max-w-3xl">
+                    <p className="text-sm text-neutral mt-1 max-w-3xl">
                         Administra las credenciales de OpenRouter, define qué modelos generativos tendrán acceso los docentes y ajusta los parámetros de vectorización para el sistema RAG.
                     </p>
                 </div>

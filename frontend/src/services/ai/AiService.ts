@@ -71,12 +71,19 @@ export interface GenerationErrorEvent {
     error: string;
 }
 
+export interface GenerationCanceledEvent {
+    job_id: string;
+    status: 'CANCELADO';
+    message: string;
+}
+
 export interface GenerationEventHandlers {
     onConnected?: (data: { job_id: string; status: string }) => void;
     onStep?: (data: GenerationStepEvent) => void;
     onPulse?: (data: GenerationPulseEvent) => void;
     onCompleted?: (data: GenerationCompletedEvent) => void;
     onError?: (data: GenerationErrorEvent) => void;
+    onCanceled?: (data: GenerationCanceledEvent) => void;
 }
 
 export interface GenerateResponseDTO {
@@ -144,6 +151,26 @@ export class AiService {
     }
 
     /**
+     * Cancela un trabajo de generación en segundo plano a través del BFF.
+     */
+    static async cancelGeneration(jobId: string): Promise<{ success: boolean; status: string; message: string }> {
+        const response = await fetch('/api/generate/cancel', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ job_id: jobId }),
+        });
+
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.error || err.detail || 'Error al solicitar la cancelación de la generación.');
+        }
+
+        return await response.json();
+    }
+
+    /**
      * Se suscribe al flujo de eventos Server-Sent Events (SSE) para un trabajo de generación en progreso.
      * Retorna una función de limpieza para cancelar la suscripción y cerrar el EventSource.
      */
@@ -201,6 +228,18 @@ export class AiService {
             }
         });
 
+        es.addEventListener('canceled', (e: MessageEvent) => {
+            if (isClosed) return;
+            try {
+                const data: GenerationCanceledEvent = JSON.parse(e.data);
+                handlers.onCanceled?.(data);
+            } catch (err) {
+                console.warn('[AiService] Error al parsear evento canceled:', err);
+            } finally {
+                cleanup();
+            }
+        });
+
         // Evento 'error' emitido por el backend SSE con payload JSON
         es.addEventListener('error', (e: Event) => {
             if (isClosed) return;
@@ -243,6 +282,14 @@ export class AiService {
                             job_id: jobId,
                             status: 'ERROR',
                             error: statusData.error || 'Error reportado por el servicio de generación',
+                        });
+                        cleanup();
+                        return;
+                    } else if (statusData.status === 'CANCELADO') {
+                        handlers.onCanceled?.({
+                            job_id: jobId,
+                            status: 'CANCELADO',
+                            message: statusData.message || 'Generación cancelada por el usuario',
                         });
                         cleanup();
                         return;

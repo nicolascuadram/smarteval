@@ -123,7 +123,7 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                         <SparklesIcon size={18} className="text-primary" />
                         Modelo de Embeddings (Ingestión Vectorial RAG)
                     </h3>
-                    <p className="text-xs text-neutral/70 mt-1">
+                    <p className="text-sm text-neutral mt-1">
                         Define el modelo matemático que convierte los fragmentos de texto en vectores. La base de datos PostgreSQL (`pgvector`) está configurada actualmente para{' '}
                         <strong className="text-heading font-mono">{currentDbDimension} dimensiones</strong>.
                     </p>
@@ -150,22 +150,20 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                     <button
                         type="button"
                         onClick={() => setFilterCategory('all')}
-                        className={`px-3 py-1 rounded-lg transition ${
-                            filterCategory === 'all'
+                        className={`px-3 py-1 rounded-lg transition ${filterCategory === 'all'
                                 ? 'bg-primary text-white shadow-sm'
                                 : 'text-neutral/70 hover:text-neutral'
-                        }`}
+                            }`}
                     >
                         Todos ({allEmbeddingModels.length})
                     </button>
                     <button
                         type="button"
                         onClick={() => setFilterCategory('free')}
-                        className={`px-3 py-1 rounded-lg transition ${
-                            filterCategory === 'free'
+                        className={`px-3 py-1 rounded-lg transition ${filterCategory === 'free'
                                 ? 'bg-primary text-white shadow-sm'
                                 : 'text-neutral/70 hover:text-neutral'
-                        }`}
+                            }`}
                     >
                         Solo Gratuitos ({freeEmbeddingModels.length})
                     </button>
@@ -198,11 +196,10 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                                         handleSelectModel(m.id);
                                     }
                                 }}
-                                className={`p-4 flex items-center justify-between gap-3 cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                                    isSelected
+                                className={`p-4 flex items-center justify-between gap-3 cursor-pointer transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${isSelected
                                         ? 'bg-primary/5 border-primary ring-1 ring-primary/40'
                                         : 'bg-surface hover:bg-tertiary/60'
-                                }`}
+                                    }`}
                             >
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
@@ -240,11 +237,10 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                                             e.stopPropagation();
                                             handleSelectModel(m.id);
                                         }}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                                            isSelected
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isSelected
                                                 ? 'bg-primary text-white shadow-sm'
                                                 : 'bg-tertiary text-neutral hover:bg-secondary/40'
-                                        }`}
+                                            }`}
                                     >
                                         {isSelected ? 'Activo' : 'Seleccionar'}
                                     </button>
@@ -265,11 +261,10 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
 
             {probeResult && !probing && (
                 <div
-                    className={`p-4 rounded-xl border flex flex-col gap-3 text-xs transition ${
-                        probeResult.is_compatible
+                    className={`p-4 rounded-xl border flex flex-col gap-3 text-xs transition ${probeResult.is_compatible
                             ? 'bg-success-bg border-success-border text-heading'
                             : 'bg-warning-bg border-warning-border text-heading'
-                    }`}
+                        }`}
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-bold">

@@ -15,6 +15,8 @@ import {
     updateAiGenerationProgress,
     completeAiGeneration,
     failAiGeneration,
+    cancelAiGenerationLocal,
+    dismissAiGeneration,
 } from '../../stores/aiGenerationStore';
 import type { Archivo } from '../../types/database.types';
 
@@ -83,6 +85,7 @@ export class AiGenerationManager {
             totalPasos: totalSteps,
             descripcionPaso: initialStepDesc,
             porcentaje: 5,
+            retryPayload: { ...params },
         });
 
         feedback.info(
@@ -180,6 +183,13 @@ export class AiGenerationManager {
 
                         feedback.error('Error de Generación', data.error);
                     },
+                    onCanceled: () => {
+                        if (unsubscribeSse) {
+                            unsubscribeSse();
+                            unsubscribeSse = null;
+                        }
+                        cancelAiGenerationLocal(jobId);
+                    },
                 });
 
                 // Paso previo: Indexación de archivos pendientes si aplica
@@ -268,6 +278,7 @@ export class AiGenerationManager {
             totalPasos: 5,
             descripcionPaso: 'Iniciando generación de matriz de evaluación...',
             porcentaje: 5,
+            retryPayload: { ...params },
         });
 
         feedback.info(
@@ -365,6 +376,13 @@ export class AiGenerationManager {
 
                         feedback.error('Error de Generación', data.error);
                     },
+                    onCanceled: () => {
+                        if (unsubscribeSse) {
+                            unsubscribeSse();
+                            unsubscribeSse = null;
+                        }
+                        cancelAiGenerationLocal(jobId);
+                    },
                 });
 
                 // Iniciar trabajo asíncrono en FastAPI con el jobId pre-suscrito
@@ -399,6 +417,51 @@ export class AiGenerationManager {
         })();
 
         return jobId;
+    }
+
+    /**
+     * Cancela un trabajo de generación en segundo plano y actualiza el estado localmente.
+     */
+    static async cancelGeneration(jobId: string): Promise<boolean> {
+        // Actualizar reactivamente de inmediato para máxima responsividad en UI
+        cancelAiGenerationLocal(jobId);
+
+        try {
+            await AiService.cancelGeneration(jobId);
+            feedback.info('Generación cancelada', 'El trabajo ha sido detenido en el servidor.');
+            return true;
+        } catch (err: unknown) {
+            const error = err as Error;
+            console.warn('[AiGenerationManager] Error al notificar cancelación al backend:', error);
+            // El estado local ya se encuentra marcado como cancelado
+            return false;
+        }
+    }
+
+    /**
+     * Reintenta una generación fallida utilizando el payload de configuración previamente almacenado.
+     */
+    static retryGeneration(jobId: string): string | null {
+        const jobs = $activeAiGenerations.get();
+        const job = jobs.find((j) => j.id === jobId);
+
+        if (!job || !job.retryPayload) {
+            feedback.error('No se pudo reintentar', 'No se encontraron los parámetros originales del trabajo.');
+            return null;
+        }
+
+        const payload = job.retryPayload;
+
+        // Descartar el trabajo anterior con error
+        dismissAiGeneration(jobId);
+
+        feedback.info('Reintentando generación', `Relanzando "${job.tituloDocumento}" con la configuración original...`);
+
+        if (job.tipoRecurso === 'DOCUMENTO') {
+            return AiGenerationManager.launchEvaluation(payload as LaunchEvaluationParams);
+        } else {
+            return AiGenerationManager.launchInstrument(payload as LaunchInstrumentParams);
+        }
     }
 
     private static dispatchAiNotification(params: {

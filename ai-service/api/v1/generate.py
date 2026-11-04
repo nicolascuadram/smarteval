@@ -5,7 +5,7 @@ import uuid
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from schemas.template_schemas import DocumentoPlantillaJSON, get_dynamic_json_schema
@@ -101,6 +101,13 @@ class GenerateQueuedResponse(BaseModel):
     status: str = "INICIADO"
     message: str
     ref_evaluacion: str | None = None
+
+
+class CancelGenerationResponse(BaseModel):
+    success: bool = True
+    job_id: str
+    status: str = "CANCELADO"
+    message: str
 
 
 class GenerateResponse(BaseModel):
@@ -276,6 +283,11 @@ async def run_evaluation_pipeline(payload: GenerateEvaluationRequest, job_id: st
             extra=extra_data,
         )
 
+    except asyncio.CancelledError:
+        logger.info(f"[Pipeline] Generación de evaluación cancelada por el usuario (job_id={job_id}).")
+        generation_tracker.cancel_job(job_id)
+        tracer.save_trace_to_disk(status="CANCELADO")
+        raise
     except Exception as e:
         logger.error(f"[Pipeline] Error en generación de evaluación (job_id={job_id}): {e}", exc_info=True)
         generation_tracker.fail_job(job_id, str(e))
@@ -388,6 +400,11 @@ async def run_instrument_pipeline(payload: GenerateInstrumentRequest, job_id: st
             extra=extra_data,
         )
 
+    except asyncio.CancelledError:
+        logger.info(f"[Pipeline] Generación de instrumento cancelada por el usuario (job_id={job_id}).")
+        generation_tracker.cancel_job(job_id)
+        tracer.save_trace_to_disk(status="CANCELADO")
+        raise
     except Exception as e:
         logger.error(f"[Pipeline] Error en generación de instrumento (job_id={job_id}): {e}", exc_info=True)
         generation_tracker.fail_job(job_id, str(e))
@@ -437,20 +454,20 @@ async def sse_generator(job_id: str):
     status_code=status.HTTP_202_ACCEPTED,
     summary="Generar evaluación completa asíncrona con RAG y SSE (HU09)",
     description=(
-        "Encola la generación de evaluación en segundo plano mediante BackgroundTasks y devuelve "
+        "Encola la generación de evaluación en segundo plano mediante asyncio.create_task y devuelve "
         "inmediatamente un job_id con código 202 Accepted. "
         "El cliente puede suscribirse al progreso en tiempo real mediante GET /api/v1/generate/events/{job_id}."
     ),
 )
 async def generate_evaluation_endpoint(
     payload: GenerateEvaluationRequest,
-    background_tasks: BackgroundTasks,
 ) -> GenerateQueuedResponse:
     eval_id_str = str(payload.ref_evaluacion)
     job_id = payload.job_id or f"gen_{uuid.uuid4().hex[:8]}"
 
     generation_tracker.register_job(job_id, eval_id_str, "EVALUACION")
-    background_tasks.add_task(run_evaluation_pipeline, payload, job_id)
+    task = asyncio.create_task(run_evaluation_pipeline(payload, job_id))
+    generation_tracker.register_task(job_id, task)
 
     return GenerateQueuedResponse(
         success=True,
@@ -467,20 +484,20 @@ async def generate_evaluation_endpoint(
     status_code=status.HTTP_202_ACCEPTED,
     summary="Generar instrumento de evaluación In-Context asíncrono con SSE (HU10)",
     description=(
-        "Encola la generación del instrumento en segundo plano mediante BackgroundTasks y devuelve "
+        "Encola la generación del instrumento en segundo plano mediante asyncio.create_task y devuelve "
         "inmediatamente un job_id con código 202 Accepted. "
         "El cliente puede suscribirse al progreso en tiempo real mediante GET /api/v1/generate/events/{job_id}."
     ),
 )
 async def generate_instrument_endpoint(
     payload: GenerateInstrumentRequest,
-    background_tasks: BackgroundTasks,
 ) -> GenerateQueuedResponse:
     eval_id_str = str(payload.ref_evaluacion)
     job_id = payload.job_id or f"gen_{uuid.uuid4().hex[:8]}"
 
     generation_tracker.register_job(job_id, eval_id_str, "INSTRUMENTO")
-    background_tasks.add_task(run_instrument_pipeline, payload, job_id)
+    task = asyncio.create_task(run_instrument_pipeline(payload, job_id))
+    generation_tracker.register_task(job_id, task)
 
     return GenerateQueuedResponse(
         success=True,
@@ -488,6 +505,38 @@ async def generate_instrument_endpoint(
         status="INICIADO",
         message=f"Generación de {payload.tipo_instrumento} iniciada en segundo plano.",
         ref_evaluacion=eval_id_str,
+    )
+
+
+@router.post(
+    "/cancel/{job_id}",
+    response_model=CancelGenerationResponse,
+    summary="Cancelar un trabajo de generación en segundo plano",
+    description="Aborta la corrutina en ejecución, cancela llamadas a LLM y marca el trabajo como CANCELADO.",
+)
+async def cancel_generation_endpoint(job_id: str):
+    job = generation_tracker.get_job(job_id)
+    if not job:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No se encontró registro del trabajo '{job_id}' en memoria activa.",
+        )
+
+    current_status = job.get("status")
+    if current_status in ("COMPLETADO", "ERROR", "CANCELADO"):
+        return CancelGenerationResponse(
+            success=True,
+            job_id=job_id,
+            status=current_status,
+            message=f"El trabajo '{job_id}' ya se encontraba finalizado con estado '{current_status}'.",
+        )
+
+    canceled = generation_tracker.cancel_job(job_id)
+    return CancelGenerationResponse(
+        success=canceled,
+        job_id=job_id,
+        status="CANCELADO",
+        message="Generación cancelada exitosamente por el usuario.",
     )
 
 
