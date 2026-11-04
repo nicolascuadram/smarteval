@@ -1,6 +1,6 @@
 import { atom } from 'nanostores';
 
-export type EstadoGeneracion = 'GENERANDO' | 'COMPLETADO' | 'ERROR';
+export type EstadoGeneracion = 'GENERANDO' | 'COMPLETADO' | 'ERROR' | 'CANCELADO';
 
 export interface AiGenerationJob {
     id: string;
@@ -19,6 +19,7 @@ export interface AiGenerationJob {
     archivoId?: string;
     urlEditor?: string;
     errorMensaje?: string;
+    retryPayload?: Record<string, any>;
 }
 
 const STORAGE_KEY = 'smarteval_ai_generations_v1';
@@ -87,6 +88,8 @@ export const pollActiveJobsStatus = async () => {
                 window.dispatchEvent(new CustomEvent('smarteval:refresh-files'));
             } else if (data.status === 'ERROR') {
                 failAiGeneration(job.id, data.error || 'Error reportado por el servidor');
+            } else if (data.status === 'CANCELADO') {
+                cancelAiGenerationLocal(job.id);
             } else if (data.status === 'GENERANDO') {
                 // Sincronización continua de fase, descripción y porcentaje del backend
                 if (data.paso_actual !== undefined || data.porcentaje !== undefined || data.descripcion) {
@@ -230,6 +233,27 @@ export const failAiGeneration = (id: string, errorMensaje: string) => {
                       ...job,
                       estado: 'ERROR',
                       errorMensaje,
+                  }
+                : job
+        )
+    );
+
+    const remainingGenerating = $activeAiGenerations.get().filter((j) => j.estado === 'GENERANDO').length;
+    if (remainingGenerating === 0 && timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+};
+
+export const cancelAiGenerationLocal = (id: string) => {
+    const jobs = $activeAiGenerations.get();
+    $activeAiGenerations.set(
+        jobs.map((job) =>
+            job.id === id
+                ? {
+                      ...job,
+                      estado: 'CANCELADO',
+                      descripcionPaso: 'Generación cancelada por el usuario.',
                   }
                 : job
         )

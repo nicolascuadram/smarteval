@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { navigate } from 'astro:transitions/client';
 import { useStore } from '@nanostores/react';
 import { formatTipoEvaluacion } from '@core/utils/formatters';
@@ -7,16 +7,19 @@ import {
     dismissAiGeneration,
     type AiGenerationJob,
 } from '@core/stores/aiGenerationStore';
+import { AiGenerationManager } from '@services/ai/AiGenerationManager';
 import {
     SparklesIcon,
     CircleCheckIcon,
     AlertCircleIcon,
     XIcon,
     ArrowRightIcon,
+    RotateCwIcon,
 } from '@components/icons/react/Icons';
 
 export const AiGenerationWidget: React.FC = () => {
     const jobs = useStore($activeAiGenerations);
+    const [cancelingId, setCancelingId] = useState<string | null>(null);
 
     if (!jobs || jobs.length === 0) return null;
 
@@ -31,6 +34,19 @@ export const AiGenerationWidget: React.FC = () => {
             navigate(job.urlEditor);
             dismissAiGeneration(job.id);
         }
+    };
+
+    const handleCancel = async (jobId: string) => {
+        setCancelingId(jobId);
+        try {
+            await AiGenerationManager.cancelGeneration(jobId);
+        } finally {
+            setCancelingId(null);
+        }
+    };
+
+    const handleRetry = (jobId: string) => {
+        AiGenerationManager.retryGeneration(jobId);
     };
 
     return (
@@ -55,6 +71,8 @@ export const AiGenerationWidget: React.FC = () => {
                                 ? 'border-success-border shadow-success/10'
                                 : job.estado === 'ERROR'
                                 ? 'border-error-border shadow-error/10'
+                                : job.estado === 'CANCELADO'
+                                ? 'border-border/70 shadow-xs'
                                 : 'border-primary/30 shadow-primary/10'
                         }`}
                     >
@@ -76,11 +94,17 @@ export const AiGenerationWidget: React.FC = () => {
                                         <AlertCircleIcon size={15} />
                                     </div>
                                 )}
+                                {job.estado === 'CANCELADO' && (
+                                    <div className="w-6 h-6 rounded-full bg-neutral/10 text-neutral flex items-center justify-center shrink-0">
+                                        <XIcon size={14} />
+                                    </div>
+                                )}
 
                                 <span className="text-xs font-bold text-heading truncate">
                                     {job.estado === 'GENERANDO' && 'Generando con IA'}
                                     {job.estado === 'COMPLETADO' && '¡Documento Listo!'}
                                     {job.estado === 'ERROR' && 'Error de Generación'}
+                                    {job.estado === 'CANCELADO' && 'Generación Cancelada'}
                                 </span>
                             </div>
 
@@ -117,7 +141,11 @@ export const AiGenerationWidget: React.FC = () => {
                             </div>
 
                             <p className="text-micro text-neutral mt-1.5 leading-snug transition-all duration-300 min-h-[2.25rem] flex items-center">
-                                {job.estado === 'ERROR' ? job.errorMensaje : job.descripcionPaso}
+                                {job.estado === 'ERROR'
+                                    ? job.errorMensaje
+                                    : job.estado === 'CANCELADO'
+                                    ? 'Generación cancelada por el usuario.'
+                                    : job.descripcionPaso}
                             </p>
 
                             {/* Barra de Progreso Dinámica */}
@@ -141,6 +169,23 @@ export const AiGenerationWidget: React.FC = () => {
                             )}
                         </div>
 
+                        {/* Acciones al Generar: Cancelación */}
+                        {job.estado === 'GENERANDO' && (
+                            <div className="pt-2 mt-2 border-t border-border/40 flex items-center justify-between">
+                                <span className="text-micro text-neutral">En proceso...</span>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCancel(job.id)}
+                                    disabled={cancelingId === job.id}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-micro font-semibold text-error hover:bg-error-bg border border-error-border/40 hover:border-error-border transition-colors cursor-pointer disabled:opacity-50"
+                                    title="Cancelar este proceso de generación"
+                                >
+                                    <XIcon size={12} />
+                                    <span>{cancelingId === job.id ? 'Cancelando...' : 'Cancelar'}</span>
+                                </button>
+                            </div>
+                        )}
+
                         {/* Acciones al Completar */}
                         {job.estado === 'COMPLETADO' && (
                             <div className="pt-2.5 mt-2 border-t border-border/40 flex items-center justify-end">
@@ -151,6 +196,43 @@ export const AiGenerationWidget: React.FC = () => {
                                 >
                                     <span>Ver y Editar</span>
                                     <ArrowRightIcon size={13} />
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Acciones ante Error: Volver a intentar */}
+                        {job.estado === 'ERROR' && (
+                            <div className="pt-2.5 mt-2 border-t border-border/40 flex items-center justify-between gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => dismissAiGeneration(job.id)}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-semibold text-neutral hover:text-heading hover:bg-tertiary transition-colors cursor-pointer"
+                                >
+                                    Descartar
+                                </button>
+                                {job.retryPayload && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRetry(job.id)}
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-xs hover:shadow-sm cursor-pointer transition-all hover:scale-102 active:scale-98"
+                                        title="Volver a intentar con la misma configuración y prompt"
+                                    >
+                                        <RotateCwIcon size={13} />
+                                        <span>Volver a intentar</span>
+                                    </button>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Acciones ante Cancelación */}
+                        {job.estado === 'CANCELADO' && (
+                            <div className="pt-2 mt-2 border-t border-border/40 flex items-center justify-end">
+                                <button
+                                    type="button"
+                                    onClick={() => dismissAiGeneration(job.id)}
+                                    className="px-3 py-1 rounded-lg text-micro font-semibold text-neutral hover:text-heading hover:bg-tertiary transition-colors cursor-pointer"
+                                >
+                                    Cerrar
                                 </button>
                             </div>
                         )}

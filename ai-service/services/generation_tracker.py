@@ -16,6 +16,7 @@ class GenerationTracker:
     def __init__(self, max_history: int = 200):
         self._jobs: dict[str, dict[str, Any]] = {}
         self._listeners: dict[str, set[asyncio.Queue]] = {}
+        self._tasks: dict[str, asyncio.Task] = {}
         self.max_history = max_history
 
     def register_job(self, job_id: str, ref_evaluacion: str, tipo_generacion: str = "DOCUMENTO") -> None:
@@ -26,6 +27,7 @@ class GenerationTracker:
         if len(self._jobs) >= self.max_history:
             oldest_key = next(iter(self._jobs))
             del self._jobs[oldest_key]
+            self._tasks.pop(oldest_key, None)
 
         self._jobs[job_id] = {
             "job_id": job_id,
@@ -39,11 +41,62 @@ class GenerationTracker:
             "started_at": datetime.now(UTC).isoformat(),
             "completed_at": None,
             "failed_at": None,
+            "canceled_at": None,
             "archivo_id": None,
             "nombre_archivo": None,
             "error": None,
         }
         logger.info(f"[Tracker] Trabajo '{job_id}' registrado para evaluación '{ref_evaluacion}'.")
+
+    def register_task(self, job_id: str, task: asyncio.Task) -> None:
+        """Asocia la tarea asyncio en ejecución activa al job_id para posibilitar su cancelación."""
+        if job_id:
+            self._tasks[job_id] = task
+
+    def cancel_job(self, job_id: str) -> bool:
+        """
+        Cancela el trabajo activo: aborta la tarea asyncio, emite evento SSE 'canceled',
+        actualiza el estado a CANCELADO y cierra los canales de escucha.
+        Retorna True si el trabajo existía y fue cancelado.
+        """
+        if not job_id:
+            return False
+
+        job = self._jobs.get(job_id)
+        if not job:
+            return False
+
+        # Si ya está en un estado terminal, no procede nueva cancelación
+        if job.get("status") in ("COMPLETADO", "ERROR", "CANCELADO"):
+            return False
+
+        job["status"] = "CANCELADO"
+        job["descripcion"] = "Generación cancelada por el usuario."
+        job["canceled_at"] = datetime.now(UTC).isoformat()
+
+        # Cancelar la tarea asyncio si está activa
+        task = self._tasks.pop(job_id, None)
+        if task and not task.done():
+            task.cancel()
+            logger.info(f"[Tracker] Tarea asyncio para job '{job_id}' cancelada.")
+
+        canceled_data = {
+            "job_id": job_id,
+            "status": "CANCELADO",
+            "message": "Generación cancelada por el usuario.",
+        }
+        self.emit_event(job_id, "canceled", canceled_data)
+
+        # Enviar marcador de finalización a todas las colas suscritas
+        listeners = self._listeners.get(job_id, set())
+        for q in list(listeners):
+            try:
+                q.put_nowait(None)
+            except Exception:
+                pass
+
+        logger.info(f"[Tracker] Trabajo '{job_id}' cancelado exitosamente.")
+        return True
 
     def subscribe(self, job_id: str) -> asyncio.Queue:
         """
@@ -78,6 +131,14 @@ class GenerationTracker:
                     "error": job.get("error", "Error desconocido"),
                 }
                 queue.put_nowait(("error", error_data))
+                queue.put_nowait(None)  # Marcador de fin de stream
+            elif status == "CANCELADO":
+                canceled_data = {
+                    "job_id": job_id,
+                    "status": "CANCELADO",
+                    "message": "Generación cancelada por el usuario.",
+                }
+                queue.put_nowait(("canceled", canceled_data))
                 queue.put_nowait(None)  # Marcador de fin de stream
             else:
                 queue.put_nowait(("connected", {"job_id": job_id, "status": "CONECTADO"}))
@@ -267,6 +328,7 @@ class GenerationTracker:
     def clear(self) -> None:
         self._jobs.clear()
         self._listeners.clear()
+        self._tasks.clear()
 
 
 generation_tracker = GenerationTracker()

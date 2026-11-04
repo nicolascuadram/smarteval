@@ -237,7 +237,7 @@ export const DocenteNotificationsView: React.FC = () => {
                             </span>
                         )}
                     </div>
-                    <p className="text-xs text-neutral mt-0.5">
+                    <p className="text-sm text-neutral mt-0.5">
                         Alertas en tiempo real sobre generaciones de IA, actividad en evaluaciones y cursos.
                     </p>
                 </div>
@@ -261,8 +261,8 @@ export const DocenteNotificationsView: React.FC = () => {
                     type="button"
                     onClick={() => setFilter('TODAS')}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${filter === 'TODAS'
-                            ? 'bg-surface text-heading shadow-xs'
-                            : 'text-neutral hover:text-heading'
+                        ? 'bg-surface text-heading shadow-xs'
+                        : 'text-neutral hover:text-heading'
                         }`}
                 >
                     Todas (<span className="tabular-nums">{notifications.length}</span>)
@@ -271,8 +271,8 @@ export const DocenteNotificationsView: React.FC = () => {
                     type="button"
                     onClick={() => setFilter('NO_LEIDAS')}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${filter === 'NO_LEIDAS'
-                            ? 'bg-surface text-heading shadow-xs'
-                            : 'text-neutral hover:text-heading'
+                        ? 'bg-surface text-heading shadow-xs'
+                        : 'text-neutral hover:text-heading'
                         }`}
                 >
                     <span>No leídas</span>
@@ -319,8 +319,8 @@ export const DocenteNotificationsView: React.FC = () => {
                                     }
                                 }}
                                 className={`group p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-2xs hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${isUnread
-                                        ? 'bg-surface border-primary/30 ring-1 ring-primary/10 hover:border-primary/50'
-                                        : 'bg-surface/90 border-border hover:border-border/80 hover:bg-tertiary/20'
+                                    ? 'bg-surface border-primary/30 ring-1 ring-primary/10 hover:border-primary/50'
+                                    : 'bg-surface/90 border-border hover:border-border/80 hover:bg-tertiary/20'
                                     }`}
                             >
                                 {renderEventIcon(notif.tipo_evento)}

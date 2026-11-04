@@ -168,7 +168,7 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                         <SparklesIcon size={18} className="text-primary" />
                         Modelos Generativos para Docentes (LLMs)
                     </h3>
-                    <p className="text-xs text-neutral/70 mt-1">
+                    <p className="text-sm text-neutral mt-1">
                         Selecciona qué modelos podrán utilizar los docentes para la creación inteligente de evaluaciones e instrumentos, y establece el modelo recomendado por defecto.
                     </p>
                 </div>
@@ -204,33 +204,30 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                     <button
                         type="button"
                         onClick={() => setFilterCategory('enabled')}
-                        className={`px-3 py-1 rounded-lg transition ${
-                            filterCategory === 'enabled'
+                        className={`px-3 py-1 rounded-lg transition ${filterCategory === 'enabled'
                                 ? 'bg-primary text-white shadow-sm'
                                 : 'text-neutral/70 hover:text-neutral'
-                        }`}
+                            }`}
                     >
                         Habilitados ({availableModels.length})
                     </button>
                     <button
                         type="button"
                         onClick={() => setFilterCategory('free')}
-                        className={`px-3 py-1 rounded-lg transition ${
-                            filterCategory === 'free'
+                        className={`px-3 py-1 rounded-lg transition ${filterCategory === 'free'
                                 ? 'bg-primary text-white shadow-sm'
                                 : 'text-neutral/70 hover:text-neutral'
-                        }`}
+                            }`}
                     >
                         Solo Gratuitos
                     </button>
                     <button
                         type="button"
                         onClick={() => setFilterCategory('all')}
-                        className={`px-3 py-1 rounded-lg transition ${
-                            filterCategory === 'all'
+                        className={`px-3 py-1 rounded-lg transition ${filterCategory === 'all'
                                 ? 'bg-primary text-white shadow-sm'
                                 : 'text-neutral/70 hover:text-neutral'
-                        }`}
+                            }`}
                     >
                         Catálogo Completo
                     </button>
@@ -253,13 +250,12 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                         return (
                             <div
                                 key={m.id}
-                                className={`p-4 flex items-center justify-between gap-3 transition ${
-                                    m.isDefault
+                                className={`p-4 flex items-center justify-between gap-3 transition ${m.isDefault
                                         ? 'bg-primary/5'
                                         : m.isEnabled
-                                        ? 'bg-surface hover:bg-tertiary/60'
-                                        : 'bg-background/40 opacity-75 hover:opacity-100 hover:bg-tertiary/60'
-                                }`}
+                                            ? 'bg-surface hover:bg-tertiary/60'
+                                            : 'bg-background/40 opacity-75 hover:opacity-100 hover:bg-tertiary/60'
+                                    }`}
                             >
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
@@ -304,11 +300,10 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                                         <button
                                             type="button"
                                             onClick={() => onDefaultModelChange(m.id)}
-                                            className={`p-2 rounded-lg transition text-xs flex items-center gap-1 font-semibold ${
-                                                m.isDefault
+                                            className={`p-2 rounded-lg transition text-xs flex items-center gap-1 font-semibold ${m.isDefault
                                                     ? 'text-warning bg-warning-bg border border-warning-border cursor-default'
                                                     : 'text-neutral/50 hover:text-warning hover:bg-warning-bg'
-                                            }`}
+                                                }`}
                                             title={m.isDefault ? 'Modelo predeterminado actual' : 'Establecer como modelo por defecto'}
                                         >
                                             <StarIcon size={15} className={m.isDefault ? 'fill-warning text-warning' : ''} />
@@ -320,11 +315,10 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
                                     <button
                                         type="button"
                                         onClick={() => handleToggleModel(m)}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                                            m.isEnabled
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${m.isEnabled
                                                 ? 'bg-success text-white hover:opacity-90 shadow-sm'
                                                 : 'bg-tertiary text-neutral hover:bg-secondary/40'
-                                        }`}
+                                            }`}
                                     >
                                         {m.isEnabled ? (
                                             <>
