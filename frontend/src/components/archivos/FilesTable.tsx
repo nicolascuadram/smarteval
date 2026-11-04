@@ -27,6 +27,7 @@ interface FilesTableProps {
 
 export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     const { user } = useAuth();
+    const canManage = user?.rol === 'DOCENTE' || user?.rol === 'ADMIN';
     const {
         files,
         evaluation,
@@ -141,9 +142,22 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                             icon={<FileTextIcon size={32} className="text-placeholder mb-2" />}
                             title="No hay archivos en esta evaluación"
                             description={
-                                search || tipoFilter !== 'ALL' || estadoFilter !== 'ALL'
-                                    ? 'No coinciden archivos con los filtros actuales.'
-                                    : 'Sube tu primer archivo o enlace multimedia haciendo clic en "+ Nuevo Archivo".'
+                                search || tipoFilter !== 'ALL' || estadoFilter !== 'ALL' ? (
+                                    'No coinciden archivos con los filtros actuales.'
+                                ) : canManage ? (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsUploadOpen(true)}
+                                            className="text-primary font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded cursor-pointer"
+                                        >
+                                            Sube tu primer archivo o enlace multimedia
+                                        </button>{' '}
+                                        haciendo clic en "+ Nuevo Archivo".
+                                    </>
+                                ) : (
+                                    'Sube tu primer archivo o enlace multimedia haciendo clic en "+ Nuevo Archivo".'
+                                )
                             }
                         />
                     )}

@@ -150,8 +150,15 @@ export const DocenteInicioView: React.FC = () => {
 
                         {currentPeriodCourses.length === 0 ? (
                             <div className="bg-secondary/30 border border-border rounded-2xl p-6 text-center text-sm text-neutral">
-                                No tienes cursos registrados para el semestre en curso ({currentPeriod}).
-                                Puedes crear uno nuevo o consultar períodos anteriores abajo.
+                                No tienes cursos registrados para el semestre en curso ({currentPeriod}).{' '}
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCreateOpen(true)}
+                                    className="text-primary font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded cursor-pointer"
+                                >
+                                    Crea un nuevo curso
+                                </button>{' '}
+                                o consulta períodos anteriores abajo.
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

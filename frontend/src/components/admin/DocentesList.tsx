@@ -178,9 +178,20 @@ export const DocentesList: React.FC = () => {
                             icon={<UsersIcon size={32} className="text-placeholder mb-2" />}
                             title="No se encontraron docentes"
                             description={
-                                search
-                                    ? 'No hay docentes que coincidan con la búsqueda.'
-                                    : 'Autoriza al primer docente haciendo clic en "+ Autorizar Docente".'
+                                search ? (
+                                    'No hay docentes que coincidan con la búsqueda.'
+                                ) : (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsCreateOpen(true)}
+                                            className="text-primary font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 rounded cursor-pointer"
+                                        >
+                                            Autoriza al primer docente
+                                        </button>{' '}
+                                        haciendo clic en "+ Autorizar Docente".
+                                    </>
+                                )
                             }
                         />
                     )}
