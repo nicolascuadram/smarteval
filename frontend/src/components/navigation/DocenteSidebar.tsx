@@ -1,12 +1,14 @@
 import {
     HouseIcon,
-    LayoutGridIcon,
-    ChartColumnIcon,
+    FoldersIcon,
+    FolderBookmarkIcon,
+    FileBadgeIcon,
+    FilesIcon,
+    FileBracesIcon,
     FolderIcon,
     UsersIcon,
     GraduationCapIcon,
-    FileSlidersIcon,
-    FileTextIcon,
+    ChartColumnIcon,
     SparklesIcon,
 } from '@components/icons/react/Icons';
 import { Sidebar, type SidebarNavItem } from '@components/ui/Sidebar';
@@ -40,21 +42,21 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
             return [
                 {
                     id: 'inicio',
-                    label: 'Inicio',
+                    label: 'Mi Evaluación',
                     href: `/docente/curso/${courseId}/evaluacion/${evalId}`,
-                    icon: HouseIcon,
+                    icon: FileBadgeIcon,
                 },
                 {
                     id: 'archivos',
                     label: 'Archivos',
                     href: `/docente/curso/${courseId}/evaluacion/${evalId}/archivos`,
-                    icon: FileSlidersIcon,
+                    icon: FilesIcon,
                 },
                 {
                     id: 'plantillas',
                     label: 'Plantillas',
                     href: `/docente/curso/${courseId}/evaluacion/${evalId}/plantillas`,
-                    icon: FileTextIcon,
+                    icon: FileBracesIcon,
                 },
                 {
                     id: 'generar-ia',
@@ -69,9 +71,9 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
             return [
                 {
                     id: 'inicio',
-                    label: 'Inicio',
+                    label: 'Mi Curso',
                     href: `/docente/curso/${courseId}`,
-                    icon: HouseIcon,
+                    icon: FolderBookmarkIcon,
                 },
                 {
                     id: 'evaluaciones',
@@ -106,7 +108,7 @@ export const DocenteSidebar: React.FC<DocenteSidebarProps> = ({
                 id: 'cursos',
                 label: 'Cursos',
                 href: '/docente/cursos',
-                icon: LayoutGridIcon,
+                icon: FoldersIcon,
             },
             {
                 id: 'metricas',
