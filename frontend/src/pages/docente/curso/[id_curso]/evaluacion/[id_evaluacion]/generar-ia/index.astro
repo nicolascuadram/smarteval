@@ -22,7 +22,7 @@ try {
     const adminClient = getAdminClient();
     const [course, evaluation, evalFiles] = await Promise.all([
         CourseService.getCourseById(id_curso),
-        EvaluationService.getEvaluationById(id_evaluacion),
+        EvaluationService.getEvaluationById(id_evaluacion, adminClient),
         FileService.getFilesByEvaluation(id_evaluacion, adminClient),
     ]);
 

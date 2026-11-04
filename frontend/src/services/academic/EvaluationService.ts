@@ -1,4 +1,4 @@
-import { supabase } from '../../utils/supabase';
+import { supabase, getAdminClient } from '../../utils/supabase';
 import type { Evaluacion, CreateEvaluationDTO, UpdateEvaluationDTO, EstadoEvaluacion, UpdateFileDTO, Archivo } from '../../types/database.types';
 import { NotificationService } from '../NotificationService';
 import { FileService } from './FileService';
@@ -47,10 +47,24 @@ export class EvaluationService {
     }
 
     // Obtiene una evaluación específica por su ID
-    static async getEvaluationById(evalId: string, client = supabase): Promise<Evaluacion | null> {
+    static async getEvaluationById(evalId: string, client?: any): Promise<Evaluacion | null> {
         if (!evalId) return null;
 
-        const { data, error } = await client
+        let db = client;
+        if (!db) {
+            if (typeof window === 'undefined') {
+                try {
+                    const admin = getAdminClient();
+                    db = (admin && typeof admin.from === 'function') ? admin : supabase;
+                } catch {
+                    db = supabase;
+                }
+            } else {
+                db = supabase;
+            }
+        }
+
+        const { data, error } = await db
             .from('tabla_evaluacion')
             .select(`
                 *,
