@@ -1,0 +1,207 @@
+import React from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SelectorContextoApoyo } from '../components/ia/modals/SelectorContextoApoyo';
+import type { Archivo } from '../core/types/database.types';
+
+describe('SelectorContextoApoyo', () => {
+    const mockFiles: Archivo[] = [
+        {
+            id: 'apoyo-1',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Diapositivas_Semana_1.pdf',
+            tipo_mime: 'application/pdf',
+            storage_path: 'eval-1/apoyo-1.pdf',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: true,
+            estado_indexacion: 'SUCCESS',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'apoyo-2',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Guia_Ejercicios.pdf',
+            tipo_mime: 'application/pdf',
+            storage_path: 'eval-1/apoyo-2.pdf',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: true,
+            estado_indexacion: 'PROCESSING',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'apoyo-3',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Lectura_Complementaria.docx',
+            tipo_mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            storage_path: 'eval-1/apoyo-3.docx',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'video-youtube',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Video de Clases',
+            tipo_mime: 'video/youtube',
+            storage_path: 'https://youtube.com/...',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'doc-evaluacion',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Prueba_1.pdf',
+            tipo_mime: 'application/pdf',
+            storage_path: 'eval-1/doc-eval.pdf',
+            tipo_documento: 'DOCUMENTO',
+            origen: 'PLANTILLA',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'doc-rubrica',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Rubrica_Oficial.pdf',
+            tipo_mime: 'application/pdf',
+            storage_path: 'eval-1/rubrica.pdf',
+            tipo_documento: 'INSTRUMENTO',
+            origen: 'IA',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+    ];
+
+    it('debe filtrar estrictamente archivos de tipo APOYO y omitir DOCUMENTO, INSTRUMENTO y videos', () => {
+        const html = renderToStaticMarkup(
+            <SelectorContextoApoyo
+                files={mockFiles}
+                selectedIds={['apoyo-1']}
+                onToggle={vi.fn()}
+                onSelectAll={vi.fn()}
+                onDeselectAll={vi.fn()}
+            />
+        );
+
+        // Archivos de apoyo deben aparecer
+        expect(html).toContain('Diapositivas_Semana_1.pdf');
+        expect(html).toContain('Guia_Ejercicios.pdf');
+        expect(html).toContain('Lectura_Complementaria.docx');
+
+        // Documentos de evaluación, instrumentos y videos NO deben aparecer
+        expect(html).not.toContain('Prueba_1.pdf');
+        expect(html).not.toContain('Rubrica_Oficial.pdf');
+        expect(html).not.toContain('Video de Clases');
+    });
+
+    it('debe renderizar badges de indexación semánticos', () => {
+        const html = renderToStaticMarkup(
+            <SelectorContextoApoyo
+                files={mockFiles}
+                selectedIds={[]}
+                onToggle={vi.fn()}
+                onSelectAll={vi.fn()}
+                onDeselectAll={vi.fn()}
+            />
+        );
+
+        expect(html).toContain('Indexado');
+        expect(html).toContain('Indexando');
+        expect(html).toContain('Pendiente');
+    });
+
+    it('debe reflejar el modo autónomo cuando no hay documentos seleccionados', () => {
+        const html = renderToStaticMarkup(
+            <SelectorContextoApoyo
+                files={mockFiles}
+                selectedIds={[]}
+                onToggle={vi.fn()}
+                onSelectAll={vi.fn()}
+                onDeselectAll={vi.fn()}
+            />
+        );
+
+        expect(html).toContain('0 documentos de apoyo seleccionados');
+        expect(html).toContain('Modo autónomo general sin material complementario');
+    });
+
+    it('debe reflejar el conteo de documentos seleccionados', () => {
+        const html = renderToStaticMarkup(
+            <SelectorContextoApoyo
+                files={mockFiles}
+                selectedIds={['apoyo-1', 'apoyo-2']}
+                onToggle={vi.fn()}
+                onSelectAll={vi.fn()}
+                onDeselectAll={vi.fn()}
+            />
+        );
+
+        expect(html).toContain('2 documentos de apoyo seleccionados');
+        expect(html).not.toContain('Modo autónomo general sin material complementario');
+    });
+
+    it('debe mostrar la tarjeta de estado vacío cuando no hay archivos de apoyo', () => {
+        const html = renderToStaticMarkup(
+            <SelectorContextoApoyo
+                files={[]}
+                selectedIds={[]}
+                onToggle={vi.fn()}
+                onSelectAll={vi.fn()}
+                onDeselectAll={vi.fn()}
+            />
+        );
+
+        expect(html).toContain('No hay documentos de apoyo disponibles en esta evaluación');
+        expect(html).not.toContain('Seleccionar todos');
+    });
+});

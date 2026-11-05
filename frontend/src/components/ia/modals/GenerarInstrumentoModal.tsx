@@ -5,7 +5,6 @@ import {
     TableIcon,
     CheckSquareIcon,
     FileBadgeIcon,
-    PDFIcon,
     InfoIcon,
     AlertCircleIcon,
     ArrowRightIcon,
@@ -13,6 +12,7 @@ import {
 import type { Archivo } from '@core/types/database.types';
 import type { TipoInstrumentoGenerativo } from '@services/AiService';
 import { AiGenerationManager } from '@services/AiGenerationManager';
+import { SelectorContextoApoyo } from './SelectorContextoApoyo';
 
 interface GenerarInstrumentoModalProps {
     isOpen: boolean;
@@ -107,7 +107,10 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
             bloques: [],
         };
 
-        const selectedSupportFiles = supportFiles.filter((f) => selectedSupportIds.includes(f.id));
+        const selectedSupportFiles =
+            tipoInstrumento === 'SOLUCIONARIO'
+                ? supportFiles.filter((f) => selectedSupportIds.includes(f.id))
+                : [];
 
         AiGenerationManager.launchInstrument({
             courseId,
@@ -276,101 +279,24 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                     )}
                 </div>
 
-                {/* Paso Opcional: Material de Apoyo y Contexto Docente (RAG) */}
-                {supportFiles.length > 0 && (
-                    <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                            <div>
-                                <label className="text-xs font-bold uppercase tracking-wider text-heading">
-                                    3. Material de Apoyo y Contexto Docente (Opcional)
-                                </label>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={handleSelectAllSupport}
-                                    className="text-micro font-semibold text-primary hover:underline cursor-pointer"
-                                >
-                                    Seleccionar todos
-                                </button>
-                                <span className="text-neutral/30 text-xs">|</span>
-                                <button
-                                    type="button"
-                                    onClick={handleDeselectAllSupport}
-                                    className="text-micro font-semibold text-neutral hover:text-heading hover:underline cursor-pointer"
-                                >
-                                    Deseleccionar
-                                </button>
-                            </div>
-                        </div>
-
-                        <p className="text-micro text-neutral mb-2 leading-relaxed">
-                            Selecciona las diapositivas, apuntes o guías de apoyo de la asignatura para que las respuestas y criterios del solucionario utilicen la misma terminología, teoremas y métodos enseñados en clases. Si no seleccionas ninguno, el modelo responderá basándose en su conocimiento general.
-                        </p>
-
-                        <div className="border border-border/80 rounded-xl divide-y divide-border/60 max-h-44 overflow-y-auto bg-tertiary/20">
-                            {supportFiles.map((f) => {
-                                const isChecked = selectedSupportIds.includes(f.id);
-                                return (
-                                    <label
-                                        key={f.id}
-                                        className={`flex items-center justify-between p-2.5 hover:bg-tertiary/60 cursor-pointer transition-colors ${
-                                            isChecked ? 'bg-primary/5' : ''
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
-                                            <input
-                                                type="checkbox"
-                                                checked={isChecked}
-                                                onChange={() => handleToggleSupportFile(f.id)}
-                                                className="rounded border-border text-primary focus:ring-primary w-4 h-4 cursor-pointer shrink-0"
-                                            />
-                                            <div className="p-1.5 bg-secondary/50 text-primary rounded-lg shrink-0">
-                                                <PDFIcon size={14} />
-                                            </div>
-                                            <span className="text-xs font-medium text-heading truncate" title={f.nombre}>
-                                                {f.nombre}
-                                            </span>
-                                        </div>
-
-                                        <div className="shrink-0">
-                                            {f.estado_indexacion === 'SUCCESS' ? (
-                                                <span className="text-micro font-semibold px-2 py-0.5 rounded-md bg-success-bg text-success border border-success-border">
-                                                    Indexado
-                                                </span>
-                                            ) : f.estado_indexacion === 'PROCESSING' ? (
-                                                <span className="text-micro font-semibold px-2 py-0.5 rounded-md bg-warning-bg text-warning border border-warning-border">
-                                                    Indexando
-                                                </span>
-                                            ) : (
-                                                <span className="text-micro font-medium px-2 py-0.5 rounded-md bg-tertiary text-neutral border border-border/60">
-                                                    Pendiente
-                                                </span>
-                                            )}
-                                        </div>
-                                    </label>
-                                );
-                            })}
-                        </div>
-
-                        <div className="mt-1.5 flex items-center justify-between text-micro text-neutral px-1">
-                            <span>
-                                {selectedSupportIds.length} documento{selectedSupportIds.length === 1 ? '' : 's'} de apoyo seleccionado{selectedSupportIds.length === 1 ? '' : 's'}
-                            </span>
-                            {selectedSupportIds.length === 0 && (
-                                <span className="text-neutral/70 italic">
-                                    (Modo autónomo general sin material complementario)
-                                </span>
-                            )}
-                        </div>
-                    </div>
+                {/* Paso Opcional: Material de Apoyo y Contexto Docente (RAG) - Exclusivo para Solucionarios */}
+                {tipoInstrumento === 'SOLUCIONARIO' && (
+                    <SelectorContextoApoyo
+                        files={files}
+                        selectedIds={selectedSupportIds}
+                        onToggle={handleToggleSupportFile}
+                        onSelectAll={handleSelectAllSupport}
+                        onDeselectAll={handleDeselectAllSupport}
+                        tituloPaso="3. Material de Apoyo y Contexto Docente (Opcional)"
+                        descripcion="Selecciona las diapositivas, apuntes o guías de apoyo de la asignatura para que las respuestas y criterios del solucionario utilicen la misma terminología, teoremas y métodos enseñados en clases. Si no seleccionas ninguno, el modelo responderá basándose en su conocimiento general."
+                    />
                 )}
 
                 {/* Paso Instrucciones o Énfasis de Corrección */}
                 <div>
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1.5">
                         <label className="text-xs font-bold uppercase tracking-wider text-heading">
-                            {supportFiles.length > 0 ? '4' : '3'}. Énfasis Pedagógico y Criterios de Corrección (Opcional)
+                            {tipoInstrumento === 'SOLUCIONARIO' ? '4' : '3'}. Énfasis Pedagógico y Criterios de Corrección (Opcional)
                         </label>
                         <span className="text-micro text-neutral/80">
                             Ponderaciones, criterios clave y descriptores
