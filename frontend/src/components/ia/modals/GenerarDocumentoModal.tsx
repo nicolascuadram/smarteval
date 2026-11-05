@@ -6,13 +6,13 @@ import {
     FileCodeIcon,
     TableIcon,
     CheckSquareIcon,
-    PDFIcon,
     AlertCircleIcon,
     ArrowRightIcon,
 } from '@components/icons/react/Icons';
 import type { Archivo } from '@core/types/database.types';
 import type { TipoEvaluacionGenerativa } from '@services/AiService';
 import { AiGenerationManager } from '@services/AiGenerationManager';
+import { SelectorContextoApoyo } from './SelectorContextoApoyo';
 
 interface GenerarDocumentoModalProps {
     isOpen: boolean;
@@ -110,18 +110,18 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
     const [prompt, setPrompt] = useState('');
     const [localError, setLocalError] = useState<string | null>(null);
 
-    // Documentos evaluables que pueden utilizarse como contexto documental (excluyendo enlaces multimedia externos)
-    const evaluableFiles = files.filter(
-        (f) => !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
+    // Archivos de apoyo docente para contextualización conceptual con RAG (exclusivamente 'APOYO', sin videos)
+    const supportFiles = files.filter(
+        (f) => f.tipo_documento === 'APOYO' && !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
     );
 
     const [selectedFileIds, setSelectedFileIds] = useState<string[]>(() =>
-        evaluableFiles.map((f) => f.id)
+        supportFiles.map((f) => f.id)
     );
 
     useEffect(() => {
         if (isOpen) {
-            setSelectedFileIds(evaluableFiles.map((f) => f.id));
+            setSelectedFileIds(supportFiles.map((f) => f.id));
         }
     }, [isOpen, files]);
 
@@ -134,7 +134,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
     };
 
     const handleSelectAll = () => {
-        setSelectedFileIds(evaluableFiles.map((f) => f.id));
+        setSelectedFileIds(supportFiles.map((f) => f.id));
     };
 
     const handleDeselectAll = () => {
@@ -144,7 +144,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
     const handleStartGeneration = () => {
         setLocalError(null);
 
-        const selectedFiles = files.filter((f) => selectedFileIds.includes(f.id));
+        const selectedFiles = supportFiles.filter((f) => selectedFileIds.includes(f.id));
 
         AiGenerationManager.launchEvaluation({
             courseId,
@@ -228,85 +228,15 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                 </div>
 
                 {/* Paso 2: Selección de Documentos de Contexto */}
-                <div>
-                    <div className="flex items-center justify-between mb-2">
-                        <div>
-                            <label className="text-xs font-bold uppercase tracking-wider text-heading">
-                                2. Documentos de Contexto
-                            </label>
-                            <p className="text-micro text-neutral mt-0.5">
-                                Selecciona los documentos que la IA utilizará como referencia conceptual.
-                            </p>
-                        </div>
-                        {evaluableFiles.length > 0 && (
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={handleSelectAll}
-                                    className="text-micro font-semibold text-primary hover:underline cursor-pointer"
-                                >
-                                    Seleccionar todos
-                                </button>
-                                <span className="text-neutral/30 text-xs">|</span>
-                                <button
-                                    type="button"
-                                    onClick={handleDeselectAll}
-                                    className="text-micro font-semibold text-neutral hover:text-heading hover:underline cursor-pointer"
-                                >
-                                    Deseleccionar todos
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    {evaluableFiles.length > 0 ? (
-                        <div className="border border-border/80 rounded-xl divide-y divide-border/60 max-h-48 overflow-y-auto bg-tertiary/20">
-                            {evaluableFiles.map((f) => {
-                                const isChecked = selectedFileIds.includes(f.id);
-                                return (
-                                    <label
-                                        key={f.id}
-                                        className={`flex items-center justify-between p-2.5 hover:bg-tertiary/60 cursor-pointer transition-colors ${
-                                            isChecked ? 'bg-primary/5' : ''
-                                        }`}
-                                    >
-                                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                            <input
-                                                type="checkbox"
-                                                checked={isChecked}
-                                                onChange={() => handleToggleFile(f.id)}
-                                                className="rounded border-border text-primary focus:ring-primary w-4 h-4 cursor-pointer shrink-0"
-                                            />
-                                            <div className="p-1.5 bg-secondary/50 text-primary rounded-lg shrink-0">
-                                                <PDFIcon size={14} />
-                                            </div>
-                                            <span className="text-xs font-medium text-heading truncate" title={f.nombre}>
-                                                {f.nombre}
-                                            </span>
-                                        </div>
-                                    </label>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div className="p-3.5 rounded-xl bg-tertiary/40 border border-border/70 text-xs text-neutral">
-                            No hay documentos disponibles en esta evaluación. La IA generará el contenido basándose en directrices curriculares generales.
-                        </div>
-                    )}
-
-                    {evaluableFiles.length > 0 && (
-                        <div className="mt-1.5 flex items-center justify-between text-micro text-neutral px-1">
-                            <span>
-                                {selectedFileIds.length} documento{selectedFileIds.length === 1 ? '' : 's'} seleccionado{selectedFileIds.length === 1 ? '' : 's'} como contexto
-                            </span>
-                            {selectedFileIds.length === 0 && (
-                                <span className="text-warning font-medium">
-                                    (Se generará sin documentos de contexto)
-                                </span>
-                            )}
-                        </div>
-                    )}
-                </div>
+                <SelectorContextoApoyo
+                    files={files}
+                    selectedIds={selectedFileIds}
+                    onToggle={handleToggleFile}
+                    onSelectAll={handleSelectAll}
+                    onDeselectAll={handleDeselectAll}
+                    tituloPaso="2. Documentos de Contexto (Opcional)"
+                    descripcion="Selecciona los documentos que la IA utilizará como referencia conceptual para estructurar la evaluación."
+                />
 
                 {/* Paso 3: Enfoque Temático e Instrucciones Conceptuales */}
                 <div>
