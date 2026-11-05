@@ -277,11 +277,11 @@ El generador de scaffold y validador Pydantic del microservicio DEBE (SHALL) rec
 - **THEN** el bloque `DATOS_ESTUDIANTE` se instancia conforme al modelo Pydantic incluyendo `mostrar_matricula` con valor por defecto booleano.
 
 ### Requirement: Parametrización y Validación en Modales de Generación Asistida
-El sistema DEBE (SHALL) proveer modales de parametrización claros para la generación de evaluaciones e instrumentos, presentando instrucciones conceptuales precisas, omitiendo sugerencias numéricas prefabricadas y restringiendo los archivos de contexto seleccionables según el tipo de recurso solicitado.
+El sistema DEBE (SHALL) proveer modales de parametrización claros para la generación de evaluaciones e instrumentos, presentando instrucciones conceptuales precisas, omitiendo sugerencias numéricas prefabricadas y restringiendo los archivos seleccionables según su rol pedagógico.
 
 #### Scenario: Generación de Instrumento restringida a documentos oficiales
 - **WHEN** el docente abre el modal "Generar Instrumento de Evaluación" con IA
-- **THEN** el selector de archivos de referencia filtra estrictamente el material disponible mostrando únicamente archivos de tipo `DOCUMENTO` (pruebas, talleres, controles), impidiendo seleccionar otros instrumentos o archivos de apoyo.
+- **THEN** el selector de documento base filtra estrictamente archivos de tipo `DOCUMENTO` (pruebas, talleres, controles), impidiendo seleccionar otros instrumentos, e integra un selector opcional de material de apoyo restringido exclusivamente a archivos de tipo `APOYO` (diapositivas, apuntes o lecturas).
 
 #### Scenario: Instrucciones y placeholders orientados a conceptos pedagógicos
 - **WHEN** el docente interactúa con el campo de instrucciones de generación
@@ -312,7 +312,7 @@ El sistema DEBE (SHALL) permitir relanzar un trabajo de generación que haya ter
 - **THEN** el sistema recupera la configuración almacenada (`retryPayload`), inicia un nuevo ciclo de generación conservando el prompt y archivos originales, actualiza la tarjeta a estado `GENERANDO` con su contador reiniciado y suscribe los eventos en tiempo real.
 
 ### Requirement: Generación de Solucionarios y Restricción de Alcance Pedagógico
-El sistema DEBE (SHALL) generar solucionarios resolviendo exclusivamente preguntas de formato acotado (selección múltiple, V/F, desarrollo breve o funciones individuales de código) a partir del documento base, absteniéndose de resolver enunciados de proyectos integrales o sistemas de software de múltiples archivos.
+El sistema DEBE (SHALL) generar solucionarios resolviendo exclusivamente preguntas de formato acotado a partir del documento base, absteniéndose de resolver proyectos integrales de software y anclando opcionalmente sus respuestas al material docente recuperado con RAG.
 
 #### Scenario: Resolución de preguntas de examen delimitadas
 - **WHEN** el documento base contiene preguntas de desarrollo conceptual, alternativas de selección múltiple o funciones simples de programación
@@ -325,6 +325,14 @@ El sistema DEBE (SHALL) generar solucionarios resolviendo exclusivamente pregunt
 #### Scenario: Documento base proveniente de archivo subido
 - **WHEN** el docente selecciona un archivo adjunto (PDF o DOCX) como documento base en lugar de una plantilla JSON
 - **THEN** el sistema resuelve las preguntas mediante el analizador de documentos y genera las soluciones estructurándolas en bloques estándar de plantilla para permitir su posterior edición.
+
+#### Scenario: Anclaje de respuestas al material de apoyo del docente (RAG)
+- **WHEN** el docente selecciona uno o más archivos de tipo `APOYO` como contexto complementario
+- **THEN** el sistema recupera mediante RAG los fragmentos pertinentes y vincula al LLM para formular las respuestas modelo, notación y justificaciones conforme a las enseñanzas de dicho material.
+
+#### Scenario: Generación sin material de apoyo especificado (Fallback Autónomo)
+- **WHEN** el docente no selecciona ningún archivo de apoyo en la parametrización
+- **THEN** el sistema genera el solucionario resolviendo las preguntas a partir del documento base y el conocimiento general del modelo sin fallar ni bloquear el proceso.
 
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 

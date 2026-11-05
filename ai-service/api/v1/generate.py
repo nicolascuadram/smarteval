@@ -93,6 +93,10 @@ class GenerateInstrumentRequest(BaseModel):
     titulo_documento: str | None = Field(
         default=None, description="Título del instrumento generado asignado por el frontend con numeración incremental"
     )
+    archivos_ids: list[UUID] | None = Field(
+        default=None,
+        description="Lista opcional de UUIDs de archivos de apoyo docente para recuperación RAG",
+    )
 
 
 class GenerateQueuedResponse(BaseModel):
@@ -326,6 +330,25 @@ async def run_instrument_pipeline(payload: GenerateInstrumentRequest, job_id: st
             resumen_preguntas=base_doc_info["resumen_preguntas"],
         )
 
+        support_chunks: list[dict[str, Any]] | None = None
+        if payload.archivos_ids:
+            generation_tracker.emit_step(
+                job_id, 2, 5, "Recuperando bibliografía y contexto docente con RAG...", 25
+            )
+            archivos_filter_str = [str(fid) for fid in payload.archivos_ids]
+            rag_query = (
+                f"{payload.instrucciones or ''} {base_doc_info.get('resumen_preguntas', '')}".strip()[:500]
+                or "Solucionario de evaluación"
+            )
+            support_chunks = await retrieval_service.retrieve_context(
+                ref_evaluacion=eval_id_str,
+                query=rag_query,
+                top_k=6,
+                tracer=tracer,
+                contexto_adicional=payload.contexto_adicional,
+                archivos_ids=archivos_filter_str,
+            )
+
         # Paso 2 (30%): Generación dinámica del esquema y prompt In-Context
         generation_tracker.emit_step(
             job_id, 2, 5, f"Estructurando directrices y construyendo prompt para {payload.tipo_instrumento}...", 30
@@ -338,6 +361,7 @@ async def run_instrument_pipeline(payload: GenerateInstrumentRequest, job_id: st
             contexto_adicional=payload.contexto_adicional,
             dynamic_schema=dynamic_schema,
             resumen_preguntas=base_doc_info["resumen_preguntas"],
+            support_chunks=support_chunks,
         )
         schema_name = "DocumentoRubricaJSON" if payload.tipo_instrumento == "RUBRICA" else ("DocumentoSolucionarioJSON" if payload.tipo_instrumento == "SOLUCIONARIO" else "DocumentoPautaCotejoJSON")
         tracer.log_prompt_assembled(system_prompt, user_prompt, schema_name)
