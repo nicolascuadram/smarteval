@@ -180,6 +180,7 @@ Por favor, genera el documento de evaluación completo en formato JSON siguiendo
         contexto_adicional: dict[str, Any] | None = None,
         dynamic_schema: dict[str, Any] | None = None,
         resumen_preguntas: str | None = None,
+        support_chunks: list[dict[str, Any]] | None = None,
     ) -> tuple[str, str]:
         """
         Construye (System Prompt, User Prompt) para la Ruta 2 (Instrumento In-Context sin RAG).
@@ -352,6 +353,17 @@ Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bl
 --- PREGUNTAS Y CONTENIDO DE LA EVALUACIÓN BASE A EVALUAR ---
 {resumen_preguntas}
 --- FIN EVALUACIÓN BASE ---"""
+
+        if support_chunks:
+            context_text = _format_chunks_for_prompt(support_chunks)
+            user_prompt += f"""
+
+--- MATERIAL Y CONTEXTO ACADÉMICO DEL DOCENTE (RAG) ---
+{context_text}
+--- FIN CONTEXTO ACADÉMICO ---
+
+DIRECTIVA VINCULANTE DE CÁTEDRA:
+Fundamenta las respuestas canónicas, justificaciones y métodos de resolución en el material y bibliografía académica provista anteriormente. Utiliza las definiciones, fórmulas, notación y convenciones del docente."""
 
         if instrucciones:
             user_prompt += f"""

@@ -46,6 +46,7 @@ export interface LaunchInstrumentParams {
     baseJson: Record<string, unknown>;
     baseDocName?: string;
     baseFileId?: string;
+    selectedSupportFiles?: Archivo[];
     courseName?: string;
     courseCode?: string;
     coursePeriod?: string;
@@ -266,6 +267,19 @@ export class AiGenerationManager {
      * escucha eventos de pulso de inferencia LLM y finaliza reactivamente.
      */
     static launchInstrument(params: LaunchInstrumentParams): string {
+        const supportFiles = params.selectedSupportFiles || [];
+        const filesToProcess = supportFiles.filter(
+            (f) => f.estado_indexacion !== 'SUCCESS'
+        );
+        const requiresIndexing = filesToProcess.length > 0;
+        const totalSteps = requiresIndexing ? 6 : 5;
+
+        const initialStepDesc = requiresIndexing
+            ? `Indexando material de apoyo seleccionado (1 de ${filesToProcess.length})...`
+            : (supportFiles.length > 0
+                ? 'Consultando material de apoyo docente con RAG...'
+                : 'Iniciando generación de matriz de evaluación...');
+
         const existingFiles = params.existingFiles || [];
         let nombreInstrumento = generarNombrePorDefecto(params.tipo, existingFiles);
 
@@ -275,8 +289,8 @@ export class AiGenerationManager {
             tituloDocumento: nombreInstrumento,
             courseId: params.courseId,
             evalId: params.evalId,
-            totalPasos: 5,
-            descripcionPaso: 'Iniciando generación de matriz de evaluación...',
+            totalPasos: totalSteps,
+            descripcionPaso: initialStepDesc,
             porcentaje: 5,
             retryPayload: { ...params },
         });
@@ -385,6 +399,42 @@ export class AiGenerationManager {
                     },
                 });
 
+                // Paso previo: Indexación de archivos de apoyo pendientes si aplica
+                if (requiresIndexing) {
+                    for (let i = 0; i < filesToProcess.length; i++) {
+                        const file = filesToProcess[i];
+                        updateAiGenerationProgress(
+                            jobId,
+                            1,
+                            `Indexando material de apoyo (${i + 1} de ${filesToProcess.length}: "${file.nombre}")...`,
+                            totalSteps,
+                            Math.round(((i + 1) / filesToProcess.length) * 15)
+                        );
+
+                        try {
+                            await ContextService.indexFile(file.id, params.evalId);
+
+                            const startTime = Date.now();
+                            while (Date.now() - startTime < 60000) {
+                                await new Promise((r) => setTimeout(r, 1500));
+                                try {
+                                    const status = await ContextService.getStatus(file.id);
+                                    if (status.estado_indexacion === 'SUCCESS') {
+                                        break;
+                                    } else if (status.estado_indexacion === 'FAILED') {
+                                        console.warn(`[AiGenerationManager] Indexación falló para "${file.nombre}".`);
+                                        break;
+                                    }
+                                } catch {
+                                    // Ignorar error transitorio de sondeo
+                                }
+                            }
+                        } catch (idxErr: unknown) {
+                            console.warn(`[AiGenerationManager] Error al iniciar indexación de "${file.nombre}":`, idxErr);
+                        }
+                    }
+                }
+
                 // Iniciar trabajo asíncrono en FastAPI con el jobId pre-suscrito
                 await AiService.startInstrument({
                     ref_evaluacion: params.evalId,
@@ -396,6 +446,7 @@ export class AiGenerationManager {
                     ref_gestor: user.id,
                     nombre_docente: user.nombre_completo,
                     titulo_documento: nombreInstrumento,
+                    archivos_ids: supportFiles.length > 0 ? supportFiles.map((f) => f.id) : undefined,
                     contexto_adicional: {
                         titulo_evaluacion: params.evalTitle,
                         nombre_documento_base: params.baseDocName,

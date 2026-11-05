@@ -30,6 +30,7 @@ export interface GenerateInstrumentDTO {
     ref_gestor?: string;
     nombre_docente?: string;
     titulo_documento?: string;
+    archivos_ids?: string[];
 }
 
 export interface GenerateQueuedResponseDTO {
