@@ -63,7 +63,7 @@ class GenerateEvaluationRequest(BaseModel):
 
 class GenerateInstrumentRequest(BaseModel):
     ref_evaluacion: UUID = Field(..., description="UUID de la evaluación asociada")
-    tipo_instrumento: Literal["RUBRICA", "PAUTA_COTEJO"] = Field(
+    tipo_instrumento: Literal["RUBRICA", "PAUTA_COTEJO", "SOLUCIONARIO"] = Field(
         default="RUBRICA", description="Tipo de instrumento a generar"
     )
     prueba_json: dict[str, Any] = Field(
@@ -339,7 +339,7 @@ async def run_instrument_pipeline(payload: GenerateInstrumentRequest, job_id: st
             dynamic_schema=dynamic_schema,
             resumen_preguntas=base_doc_info["resumen_preguntas"],
         )
-        schema_name = "DocumentoRubricaJSON" if payload.tipo_instrumento == "RUBRICA" else "DocumentoPautaCotejoJSON"
+        schema_name = "DocumentoRubricaJSON" if payload.tipo_instrumento == "RUBRICA" else ("DocumentoSolucionarioJSON" if payload.tipo_instrumento == "SOLUCIONARIO" else "DocumentoPautaCotejoJSON")
         tracer.log_prompt_assembled(system_prompt, user_prompt, schema_name)
 
         # Paso 3 (50%): Redactando matriz y criterios con Modelo IA y pulsos activos

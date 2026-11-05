@@ -237,6 +237,13 @@ El sistema DEBE (SHALL) hacer cumplir las políticas de seguridad a nivel de fil
 
 ---
 
+### Requirement: Creación Rápida desde Estado Vacío de Evaluaciones
+La tabla de evaluaciones del curso DEBE (SHALL) proveer un disparador interactivo en su mensaje de estado vacío que permita a los docentes y gestores autorizados abrir el modal de creación de evaluación directamente.
+
+#### Scenario: Disparo de creación desde mensaje de tabla vacía
+- **WHEN** un docente o gestor visualiza la lista de evaluaciones de un curso y no existen evaluaciones creadas
+- **THEN** el componente de estado vacío presenta una llamada a la acción interactiva que, al ser activada, abre el modal de creación de evaluación sin requerir que el usuario busque el botón superior.
+
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
 - [ ] **DEBT-EVAL-01 (Estados de Evaluación Limitados):** El enumerado `estado_evaluacion` solo contempla `OCULTO` y `VISIBLE`. Se recomienda planificar una migración para soportar estados formales de ciclo académico como `EN_PROGRESO`, `FINALIZADA` y `CERRADA`.

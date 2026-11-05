@@ -1,6 +1,6 @@
 import type { QrCornerPosition } from './database.types';
 
-export type TipoPlantilla = 'PRUEBA' | 'RUBRICA' | 'PAUTA_COTEJO' | 'PERSONALIZADA';
+export type TipoPlantilla = 'PRUEBA' | 'RUBRICA' | 'PAUTA_COTEJO' | 'SOLUCIONARIO' | 'PERSONALIZADA';
 
 export type TipoBloque =
     | 'ENCABEZADO_INSTITUCIONAL'

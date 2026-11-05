@@ -112,6 +112,7 @@ export function formatTipoEvaluacion(tipo: TipoEvaluacion | string): string {
         QUIZ: 'Quiz',
         RUBRICA: 'Rúbrica',
         PAUTA_COTEJO: 'Pauta de Cotejo',
+        SOLUCIONARIO: 'Solucionario',
         OTRO: 'Otro',
     };
     return map[tipo] || tipo;

@@ -1,7 +1,7 @@
 import type { DocumentoPlantillaJSON } from '../../types/template.types';
 
 export type TipoEvaluacionGenerativa = 'PRUEBA' | 'LABORATORIO' | 'TAREA' | 'PROYECTO';
-export type TipoInstrumentoGenerativo = 'RUBRICA' | 'PAUTA_COTEJO';
+export type TipoInstrumentoGenerativo = 'RUBRICA' | 'PAUTA_COTEJO' | 'SOLUCIONARIO';
 
 export interface GenerateEvaluationDTO {
     ref_evaluacion: string;
