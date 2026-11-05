@@ -123,5 +123,10 @@ describe('fileViewerUtils - resolveFileType', () => {
         expect(getFormatBadgeInfo('audio').label).toBe('AUDIO');
         expect(getFormatBadgeInfo('external-video').label).toBe('VIDEO WEB');
         expect(getFormatBadgeInfo('fallback', 'application/zip').label).toBe('ZIP');
+        expect(getFormatBadgeInfo('fallback', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'guia.docx').label).toBe('WORD');
+        expect(getFormatBadgeInfo('fallback', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'clase.pptx').label).toBe('PPTX');
+        expect(getFormatBadgeInfo('fallback', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'datos.xlsx').label).toBe('EXCEL');
+        expect(getFormatBadgeInfo('fallback', 'text/x-python', 'script.py').label).toBe('CÓDIGO');
+        expect(getFormatBadgeInfo('fallback', 'text/plain', 'notas.txt').label).toBe('TEXTO');
     });
 });

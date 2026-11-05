@@ -1,6 +1,13 @@
 import React, { useMemo } from 'react';
-import { PDFIcon } from '@components/icons/react/Icons';
+import {
+    PDFIcon,
+    FileTextIcon,
+    TableIcon,
+    FileCodeIcon,
+    ImageIcon,
+} from '@components/icons/react/Icons';
 import type { Archivo } from '@core/types/database.types';
+import { getFileCategory, isIndexableFileType } from '@core/utils/fileClassification';
 
 export interface SelectorContextoApoyoProps {
     files: Archivo[];
@@ -21,10 +28,10 @@ export const SelectorContextoApoyo: React.FC<SelectorContextoApoyoProps> = ({
     tituloPaso = 'Documentos de Contexto (Opcional)',
     descripcion,
 }) => {
-    // Filtro estricto interno: Exclusivamente archivos tipo 'APOYO', sin enlaces externos de video
+    // Filtro estricto interno: Exclusivamente archivos tipo 'APOYO' que sean aptos para indexación RAG
     const supportFiles = useMemo(() => {
         return files.filter(
-            (f) => f.tipo_documento === 'APOYO' && !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
+            (f) => f.tipo_documento === 'APOYO' && isIndexableFileType(f)
         );
     }, [files]);
 
@@ -32,6 +39,25 @@ export const SelectorContextoApoyo: React.FC<SelectorContextoApoyoProps> = ({
         'Selecciona las diapositivas, apuntes o guías de apoyo de la asignatura para que la IA utilice la misma terminología, fórmulas y métodos enseñados en clases. Si no seleccionas ninguno, el modelo responderá basándose en su conocimiento general.';
 
     const selectedCount = supportFiles.filter((f) => selectedIds.includes(f.id)).length;
+
+    const renderFileIcon = (filename: string, mimeType?: string) => {
+        const category = getFileCategory(filename, mimeType);
+        switch (category) {
+            case 'pdf':
+                return <PDFIcon size={14} />;
+            case 'spreadsheet':
+                return <TableIcon size={14} />;
+            case 'code':
+                return <FileCodeIcon size={14} />;
+            case 'image':
+                return <ImageIcon size={14} />;
+            case 'document':
+            case 'presentation':
+            case 'text':
+            default:
+                return <FileTextIcon size={14} />;
+        }
+    };
 
     return (
         <div>
@@ -74,8 +100,9 @@ export const SelectorContextoApoyo: React.FC<SelectorContextoApoyoProps> = ({
                             return (
                                 <label
                                     key={f.id}
-                                    className={`flex items-center justify-between p-2.5 hover:bg-tertiary/60 cursor-pointer bg-white transition-colors ${isChecked ? 'bg-primary/5' : ''
-                                        }`}
+                                    className={`flex items-center justify-between p-2.5 hover:bg-tertiary/60 cursor-pointer bg-white transition-colors ${
+                                        isChecked ? 'bg-primary/5' : ''
+                                    }`}
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
                                         <input
@@ -85,7 +112,7 @@ export const SelectorContextoApoyo: React.FC<SelectorContextoApoyoProps> = ({
                                             className="rounded border-border text-primary focus:ring-primary w-4 h-4 cursor-pointer shrink-0"
                                         />
                                         <div className="p-1.5 bg-secondary/50 text-primary rounded-lg shrink-0">
-                                            <PDFIcon size={14} />
+                                            {renderFileIcon(f.nombre, f.tipo_mime)}
                                         </div>
                                         <span className="text-xs font-medium text-heading truncate" title={f.nombre}>
                                             {f.nombre}

@@ -277,11 +277,11 @@ El generador de scaffold y validador Pydantic del microservicio DEBE (SHALL) rec
 - **THEN** el bloque `DATOS_ESTUDIANTE` se instancia conforme al modelo Pydantic incluyendo `mostrar_matricula` con valor por defecto booleano.
 
 ### Requirement: Parametrización y Validación en Modales de Generación Asistida
-El sistema DEBE (SHALL) proveer modales de parametrización claros para la generación de evaluaciones e instrumentos, presentando instrucciones conceptuales precisas, omitiendo sugerencias numéricas prefabricadas y restringiendo los archivos seleccionables según su rol pedagógico.
+El sistema DEBE (SHALL) proveer modales de parametrización claros para la generación de evaluaciones e instrumentos, presentando instrucciones conceptuales precisas, omitiendo sugerencias numéricas prefabricadas y restringiendo los archivos seleccionables según su rol pedagógico y su compatibilidad técnica de indexación vectorial.
 
 #### Scenario: Generación de Instrumento restringida a documentos oficiales
 - **WHEN** el docente abre el modal "Generar Instrumento de Evaluación" con IA
-- **THEN** el selector de documento base filtra estrictamente archivos de tipo `DOCUMENTO`, e integra un selector opcional de material de apoyo restringido exclusivamente a archivos de tipo `APOYO` que se muestra únicamente cuando el tipo de instrumento seleccionado sea `'SOLUCIONARIO'` (ocultándose para rúbricas y pautas de cotejo).
+- **THEN** el selector de documento base filtra estrictamente archivos de tipo `DOCUMENTO`, e integra un selector opcional de material de apoyo restringido exclusivamente a archivos de tipo `APOYO` que cumplan la lista blanca de formatos indexables (`isIndexableFileType`) que se muestra únicamente cuando el tipo de instrumento seleccionado sea `'SOLUCIONARIO'` (ocultándose para rúbricas y pautas de cotejo).
 
 #### Scenario: Instrucciones y placeholders orientados a conceptos pedagógicos
 - **WHEN** el docente interactúa con el campo de instrucciones de generación
@@ -289,7 +289,7 @@ El sistema DEBE (SHALL) proveer modales de parametrización claros para la gener
 
 #### Scenario: Estandarización de selector de contexto de apoyo en documentos de evaluación
 - **WHEN** el docente abre el modal "Generar Documento de Evaluación" con IA
-- **THEN** el selector de documentos de contexto filtra estrictamente archivos con `tipo_documento = 'APOYO'`, utiliza el componente estandarizado con badges de estado de indexación y omite documentos de evaluación e instrumentos previos.
+- **THEN** el selector de documentos de contexto filtra estrictamente archivos con `tipo_documento = 'APOYO'` que pertenezcan a la lista blanca de formatos indexables (`isIndexableFileType`), utiliza el componente estandarizado con insignias de estado de indexación e iconografía dinámica según el formato, omitiendo documentos de evaluación, instrumentos previos y formatos no indexables (como audio, video local, video web o ejecutables).
 
 ### Requirement: Cancelación Interactiva de Generación desde el Widget
 El sistema DEBE (SHALL) permitir al usuario cancelar un proceso de generación en vuelo directamente desde `AiGenerationWidget`. Al accionar la cancelación, el frontend DEBE invocar el endpoint de aborto en el BFF/servicio de IA, interrumpir las suscripciones activas y actualizar el estado visual de la tarjeta.
