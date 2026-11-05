@@ -5,9 +5,11 @@ VALUES (
     'material-evaluaciones',
     false, -- Privado (requiere URLs firmadas)
     52428800, -- 50MB
-    ARRAY['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'audio/mpeg', 'audio/mp3', 'video/mp4']
+    NULL -- Permitir cualquier formato de archivo (allowed_mime_types = NULL)
 )
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE
+SET allowed_mime_types = NULL,
+    file_size_limit = 52428800;
 
 -- 2. Políticas RLS para storage.objects
 DROP POLICY IF EXISTS "Permitir subida a usuarios autenticados" ON storage.objects;

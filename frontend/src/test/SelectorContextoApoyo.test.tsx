@@ -7,7 +7,7 @@ import type { Archivo } from '../core/types/database.types';
 describe('SelectorContextoApoyo', () => {
     const mockFiles: Archivo[] = [
         {
-            id: 'apoyo-1',
+            id: 'apoyo-pdf',
             ref_evaluacion: 'eval-1',
             ref_gestor: 'prof-1',
             nombre: 'Diapositivas_Semana_1.pdf',
@@ -26,12 +26,12 @@ describe('SelectorContextoApoyo', () => {
             updated_at: '2026-11-01T00:00:00Z',
         },
         {
-            id: 'apoyo-2',
+            id: 'apoyo-docx',
             ref_evaluacion: 'eval-1',
             ref_gestor: 'prof-1',
-            nombre: 'Guia_Ejercicios.pdf',
-            tipo_mime: 'application/pdf',
-            storage_path: 'eval-1/apoyo-2.pdf',
+            nombre: 'Guia_Ejercicios.docx',
+            tipo_mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            storage_path: 'eval-1/apoyo-2.docx',
             tipo_documento: 'APOYO',
             origen: 'SUBIDO',
             qr_inyectado: false,
@@ -45,12 +45,127 @@ describe('SelectorContextoApoyo', () => {
             updated_at: '2026-11-01T00:00:00Z',
         },
         {
-            id: 'apoyo-3',
+            id: 'apoyo-pptx',
             ref_evaluacion: 'eval-1',
             ref_gestor: 'prof-1',
-            nombre: 'Lectura_Complementaria.docx',
-            tipo_mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            storage_path: 'eval-1/apoyo-3.docx',
+            nombre: 'Clase_Arboles.pptx',
+            tipo_mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            storage_path: 'eval-1/apoyo-3.pptx',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'apoyo-xlsx',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Pauta_Puntajes.xlsx',
+            tipo_mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            storage_path: 'eval-1/apoyo-4.xlsx',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'apoyo-code',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Solucion_Base.py',
+            tipo_mime: 'text/x-python',
+            storage_path: 'eval-1/apoyo-5.py',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'apoyo-md',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Teoremas.md',
+            tipo_mime: 'text/markdown',
+            storage_path: 'eval-1/apoyo-6.md',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        // Archivos no indexables (deben ser omitidos)
+        {
+            id: 'apoyo-audio',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Grabacion_Catedra.mp3',
+            tipo_mime: 'audio/mpeg',
+            storage_path: 'eval-1/audio.mp3',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'apoyo-video',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Explicacion.mp4',
+            tipo_mime: 'video/mp4',
+            storage_path: 'eval-1/video.mp4',
+            tipo_documento: 'APOYO',
+            origen: 'SUBIDO',
+            qr_inyectado: false,
+            fecha_disponibilidad: null,
+            estado_visibilidad: 'VISIBLE',
+            es_destacado: false,
+            datos_plantilla: null,
+            es_contexto_ia: false,
+            estado_indexacion: 'NOT_INDEXED',
+            created_at: '2026-11-01T00:00:00Z',
+            updated_at: '2026-11-01T00:00:00Z',
+        },
+        {
+            id: 'apoyo-zip',
+            ref_evaluacion: 'eval-1',
+            ref_gestor: 'prof-1',
+            nombre: 'Librerias.zip',
+            tipo_mime: 'application/zip',
+            storage_path: 'eval-1/lib.zip',
             tipo_documento: 'APOYO',
             origen: 'SUBIDO',
             qr_inyectado: false,
@@ -82,6 +197,7 @@ describe('SelectorContextoApoyo', () => {
             created_at: '2026-11-01T00:00:00Z',
             updated_at: '2026-11-01T00:00:00Z',
         },
+        // Archivos que no son APOYO
         {
             id: 'doc-evaluacion',
             ref_evaluacion: 'eval-1',
@@ -122,25 +238,31 @@ describe('SelectorContextoApoyo', () => {
         },
     ];
 
-    it('debe filtrar estrictamente archivos de tipo APOYO y omitir DOCUMENTO, INSTRUMENTO y videos', () => {
+    it('debe listar archivos indexables de tipo APOYO (PDF, DOCX, PPTX, XLSX, Código, MD)', () => {
         const html = renderToStaticMarkup(
             <SelectorContextoApoyo
                 files={mockFiles}
-                selectedIds={['apoyo-1']}
+                selectedIds={['apoyo-pdf']}
                 onToggle={vi.fn()}
                 onSelectAll={vi.fn()}
                 onDeselectAll={vi.fn()}
             />
         );
 
-        // Archivos de apoyo deben aparecer
+        // Archivos de apoyo indexables deben aparecer
         expect(html).toContain('Diapositivas_Semana_1.pdf');
-        expect(html).toContain('Guia_Ejercicios.pdf');
-        expect(html).toContain('Lectura_Complementaria.docx');
+        expect(html).toContain('Guia_Ejercicios.docx');
+        expect(html).toContain('Clase_Arboles.pptx');
+        expect(html).toContain('Pauta_Puntajes.xlsx');
+        expect(html).toContain('Solucion_Base.py');
+        expect(html).toContain('Teoremas.md');
 
-        // Documentos de evaluación, instrumentos y videos NO deben aparecer
+        // Documentos de evaluación, instrumentos, audios, videos y comprimidos NO deben aparecer
         expect(html).not.toContain('Prueba_1.pdf');
         expect(html).not.toContain('Rubrica_Oficial.pdf');
+        expect(html).not.toContain('Grabacion_Catedra.mp3');
+        expect(html).not.toContain('Explicacion.mp4');
+        expect(html).not.toContain('Librerias.zip');
         expect(html).not.toContain('Video de Clases');
     });
 
@@ -179,7 +301,7 @@ describe('SelectorContextoApoyo', () => {
         const html = renderToStaticMarkup(
             <SelectorContextoApoyo
                 files={mockFiles}
-                selectedIds={['apoyo-1', 'apoyo-2']}
+                selectedIds={['apoyo-pdf', 'apoyo-docx']}
                 onToggle={vi.fn()}
                 onSelectAll={vi.fn()}
                 onDeselectAll={vi.fn()}

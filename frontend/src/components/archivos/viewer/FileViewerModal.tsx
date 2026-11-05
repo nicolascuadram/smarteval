@@ -103,7 +103,7 @@ export const FileViewerModal: React.FC<FileViewerProps> = ({
     }
 
     const resolution = resolveFileType(file, apiEndpoint);
-    const badgeInfo = getFormatBadgeInfo(resolution.type, resolution.mime);
+    const badgeInfo = getFormatBadgeInfo(resolution.type, resolution.mime, file.nombre);
     const isExternalVideo = resolution.type === 'external-video';
     const downloadUrl = file.storage_path.startsWith('http')
         ? file.storage_path

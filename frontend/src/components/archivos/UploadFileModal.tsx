@@ -274,7 +274,6 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                             </label>
                             <input
                                 type="file"
-                                accept=".pdf,.png,.jpg,.jpeg,.mp3,.mp4"
                                 onChange={(e) => {
                                     const f = e.target.files?.[0] || null;
                                     setSelectedFile(f);
@@ -287,7 +286,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                 disabled={loading}
                             />
                             <span className="text-micro text-placeholder">
-                                Formatos admitidos: PDF, imágenes JPG/PNG, audio MP3 o video MP4 (Máx 50MB).
+                                Se admite cualquier formato de archivo (documentos, presentaciones, hojas de cálculo, código, multimedia, comprimidos, etc. Máx 50MB).
                             </span>
                         </div>
 

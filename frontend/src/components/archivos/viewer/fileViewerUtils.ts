@@ -137,7 +137,11 @@ export function resolveFileType(file: Archivo, apiEndpoint = '/api/archivos'): F
 /**
  * Obtiene la etiqueta y estilo semántico para el badge de formato
  */
-export function getFormatBadgeInfo(type: FileViewerType, mime?: string): { label: string; className: string } {
+export function getFormatBadgeInfo(
+    type: FileViewerType,
+    mime?: string,
+    filename?: string
+): { label: string; className: string } {
     switch (type) {
         case 'pdf':
             return {
@@ -165,10 +169,54 @@ export function getFormatBadgeInfo(type: FileViewerType, mime?: string): { label
                 className: 'bg-secondary/40 text-heading border border-secondary/60',
             };
         case 'fallback':
-        default:
+        default: {
+            const rawMime = (mime || '').toLowerCase();
+            const rawName = (filename || '').toLowerCase();
+
+            let label = 'ARCHIVO';
+            if (rawMime.includes('word') || rawName.endsWith('.docx') || rawName.endsWith('.doc')) {
+                label = 'WORD';
+            } else if (
+                rawMime.includes('presentation') ||
+                rawMime.includes('powerpoint') ||
+                rawName.endsWith('.pptx') ||
+                rawName.endsWith('.ppt')
+            ) {
+                label = 'PPTX';
+            } else if (
+                rawMime.includes('spreadsheet') ||
+                rawMime.includes('excel') ||
+                rawName.endsWith('.xlsx') ||
+                rawName.endsWith('.xls')
+            ) {
+                label = 'EXCEL';
+            } else if (rawMime.includes('zip') || rawName.endsWith('.zip')) {
+                label = 'ZIP';
+            } else if (rawMime.includes('rar') || rawName.endsWith('.rar')) {
+                label = 'RAR';
+            } else if (rawMime.includes('tar') || rawName.endsWith('.tar') || rawName.endsWith('.gz')) {
+                label = 'TAR';
+            } else if (
+                /\.(py|java|c|cpp|cs|js|ts|jsx|tsx|sql|html|css|r|sh)$/.test(rawName) ||
+                rawMime.includes('javascript') ||
+                rawMime.includes('typescript') ||
+                rawMime.includes('sql')
+            ) {
+                label = 'CÓDIGO';
+            } else if (rawMime.includes('text') || /\.(txt|md|csv)$/.test(rawName)) {
+                label = 'TEXTO';
+            } else if (mime && mime.includes('/')) {
+                const sub = mime.split('/')[1] || '';
+                label = sub.toUpperCase().slice(0, 8);
+            } else if (filename && filename.includes('.')) {
+                const ext = filename.split('.').pop() || '';
+                label = ext.toUpperCase().slice(0, 8);
+            }
+
             return {
-                label: (mime?.split('/')[1] || 'ARCHIVO').toUpperCase().slice(0, 8),
+                label,
                 className: 'bg-surface/80 text-neutral border border-border',
             };
+        }
     }
 }
