@@ -332,7 +332,7 @@ export class AiGenerationManager {
                             unsubscribeSse = null;
                         }
 
-                        const urlTipo = params.tipo === 'RUBRICA' ? 'RUBRICA' : 'PAUTA_COTEJO';
+                        const urlTipo = params.tipo;
                         const urlEditor = data.url_editor || `/docente/curso/${params.courseId}/evaluacion/${params.evalId}/plantilla?tipo=${urlTipo}&archivoId=${data.archivo_id}`;
                         const nombreFinal = data.nombre_archivo || nombreInstrumento;
 

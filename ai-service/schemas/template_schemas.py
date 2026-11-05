@@ -1,5 +1,5 @@
 import uuid
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Union
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -11,7 +11,7 @@ def generate_block_id() -> str:
 # =========================================================================
 # TIPOS BÁSICOS Y ENUMS
 # =========================================================================
-TipoPlantilla = Literal["PRUEBA", "RUBRICA", "PAUTA_COTEJO", "PERSONALIZADA"]
+TipoPlantilla = Literal["PRUEBA", "RUBRICA", "PAUTA_COTEJO", "SOLUCIONARIO", "PERSONALIZADA"]
 
 TipoBloque = Literal[
     "ENCABEZADO_INSTITUCIONAL",
@@ -221,8 +221,17 @@ class TablaListaCotejoPayload(BaseModel):
 
 
 class TextoLibrePayload(BaseModel):
-    contenido: str
+    contenido: str = ""
     estilo: EstiloTextoLibre = "NORMAL"
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            if not data.get("contenido") and data.get("texto"):
+                data["contenido"] = str(data["texto"])
+        return data
+
 
 
 # =========================================================================
@@ -254,6 +263,9 @@ class BloqueInstrucciones(BaseModel):
     tipo: Literal["INSTRUCCIONES_GENERALES"] = "INSTRUCCIONES_GENERALES"
     salto_pagina_antes: bool = False
     contenido: InstruccionesPayload
+
+
+BloqueInstruccionesGenerales = BloqueInstrucciones
 
 
 class BloqueSeccionTitulo(BaseModel):
@@ -334,6 +346,18 @@ BloquePautaCotejo = Annotated[
 # =========================================================================
 # CONFIGURACIÓN GLOBAL Y ESTRUCTURA RAÍZ
 # =========================================================================
+BloqueSolucionario = Annotated[
+    Union[
+        BloqueSeccionTitulo,
+        BloqueItemPregunta,
+        BloqueCodigoFuente,
+        BloqueTextoLibre,
+        BloqueInstruccionesGenerales,
+    ],
+    Field(discriminator="tipo"),
+]
+
+
 class ConfiguracionGlobal(BaseModel):
     tamano_hoja: TamanoHoja = "LETTER"
     margenes: Margenes = "NORMAL"
@@ -429,6 +453,14 @@ class DocumentoPautaCotejoJSON(BaseModel):
 # =========================================================================
 # MODELOS DE RESPUESTA ACOTADOS PARA GENERACIÓN LLM (SOLO BLOQUES PEDAGÓGICOS)
 # =========================================================================
+class DocumentoSolucionarioJSON(BaseModel):
+    version: Literal[1] = 1
+    tipo_plantilla: Literal["SOLUCIONARIO"] = "SOLUCIONARIO"
+    titulo_documento: str
+    configuracion_global: ConfiguracionGlobal = Field(default_factory=ConfiguracionGlobal)
+    bloques: list[BloqueSolucionario] = Field(default_factory=list)
+
+
 class RespuestaBloquesPruebaJSON(BaseModel):
     """
     Estructura simplificada requerida al LLM para evaluaciones (Prueba, Laboratorio, Tarea, Proyecto).
@@ -460,6 +492,16 @@ class RespuestaBloquesPautaCotejoJSON(BaseModel):
     )
 
 
+class RespuestaBloquesSolucionarioJSON(BaseModel):
+    """
+    Estructura simplificada requerida al LLM para Solucionarios y Pautas de Corrección.
+    """
+    bloques: list[BloqueSolucionario] = Field(
+        default_factory=list,
+        description="Lista de bloques con preguntas, respuestas modelo y criterios de corrección",
+    )
+
+
 class RespuestaBloquesGenericaJSON(BaseModel):
     """
     Contenedor genérico y flexible de bloques devueltos por el LLM.
@@ -485,6 +527,8 @@ def get_dynamic_json_schema(tipo: TipoPlantilla = "PRUEBA") -> dict:
         return RespuestaBloquesRubricaJSON.model_json_schema()
     elif tipo == "PAUTA_COTEJO":
         return RespuestaBloquesPautaCotejoJSON.model_json_schema()
+    elif tipo == "SOLUCIONARIO":
+        return RespuestaBloquesSolucionarioJSON.model_json_schema()
     else:
         return RespuestaBloquesGenericaJSON.model_json_schema()
 

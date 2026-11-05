@@ -157,7 +157,9 @@ El sistema DEBE (SHALL) permitir inicializar un nuevo instrumento evaluativo sel
 - **WHEN** el docente selecciona el preset de rúbrica
 - **THEN** el lienzo se inicializa con una matriz estructurada de 4 niveles de desempeño y criterios base que totalizan el 100% de ponderación.
 
----
+#### Scenario: Creación desde Preset de Solucionario
+- **WHEN** el docente selecciona el preset de solucionario
+- **THEN** el lienzo se inicializa con un `DocumentoPlantillaJSON` con `tipo_plantilla = 'SOLUCIONARIO'`, encabezado institucional con título "Solucionario y Pauta de Corrección", y bloques modelo de preguntas con sus respuestas esperadas.
 
 ### Requirement: Manipulación Polimórfica de Bloques en el Lienzo
 El sistema DEBE (SHALL) permitir añadir, editar, clonar, reordenar y eliminar bloques de cualquiera de los 11 tipos soportados manteniendo la inmutabilidad del estado, incluyendo la personalización de campos de identificación formal del estudiante.
@@ -222,6 +224,13 @@ El sistema DEBE (SHALL) interceptar los intentos de navegación cuando existan d
 - **THEN** se despliega el modal `UnsavedChangesModal` bloqueando la navegación hasta que el usuario decida explícitamente guardar o descartar.
 
 ---
+
+### Requirement: Soporte y Renderizado de Plantillas de Tipo Solucionario
+El sistema DEBE (SHALL) reconocer `'SOLUCIONARIO'` como tipo válido de plantilla en `DocumentoPlantillaJSON`, permitiendo su edición visual mediante bloques pedagógicos estándar (`ITEM_PREGUNTA`, `CODIGO_FUENTE`, `TEXTO_LIBRE`) y su compilación fiel a PDF vectorial.
+
+#### Scenario: Carga y edición de documento de tipo Solucionario
+- **WHEN** el docente abre en `TemplateEditor` un documento generado con `tipo_plantilla = 'SOLUCIONARIO'`
+- **THEN** el editor carga los bloques de preguntas y soluciones, permitiendo su modificación e inserción de nuevos bloques sin errores de validación de esquema.
 
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 

@@ -4,6 +4,8 @@ import {
     SparklesIcon,
     TableIcon,
     CheckSquareIcon,
+    FileBadgeIcon,
+    InfoIcon,
     AlertCircleIcon,
     ArrowRightIcon,
 } from '@components/icons/react/Icons';
@@ -72,7 +74,12 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
 
         setLocalError(null);
 
-        const nombreInstrumentoTitulo = tipoInstrumento === 'RUBRICA' ? 'Rúbrica Analítica' : 'Pauta de Cotejo';
+        let nombreInstrumentoTitulo = 'Rúbrica Analítica';
+        if (tipoInstrumento === 'PAUTA_COTEJO') {
+            nombreInstrumentoTitulo = 'Pauta de Cotejo';
+        } else if (tipoInstrumento === 'SOLUCIONARIO') {
+            nombreInstrumentoTitulo = `Solucionario - ${evalTitle}`;
+        }
         const baseJson = preselectedDocJson || selectedFile?.datos_plantilla || {
             titulo_documento: selectedFile?.nombre || evalTitle,
             tipo_documento: 'DOCUMENTO',
@@ -112,7 +119,11 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                     <span>Generar Instrumento de Evaluación</span>
                 </div>
             }
-            subtitle="El motor analizará las preguntas del documento base para formular criterios ponderados correlacionados."
+            subtitle={
+                tipoInstrumento === 'SOLUCIONARIO'
+                    ? 'El motor analizará las preguntas del documento base para redactar respuestas modelo y criterios de corrección.'
+                    : 'El motor analizará las preguntas del documento base para formular criterios ponderados correlacionados.'
+            }
         >
             <div className="space-y-5 p-6">
                 {localError && (
@@ -127,7 +138,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                     <label className="block text-xs font-bold uppercase tracking-wider text-heading mb-2.5">
                         1. Tipo de Instrumento
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <button
                             type="button"
                             onClick={() => setTipoInstrumento('RUBRICA')}
@@ -172,6 +183,30 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                                 </div>
                                 <div className="text-micro text-neutral mt-0.5 leading-relaxed">
                                     Lista de verificación de cumplimiento con indicadores observables y puntajes.
+                                </div>
+                            </div>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setTipoInstrumento('SOLUCIONARIO')}
+                            className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                                tipoInstrumento === 'SOLUCIONARIO'
+                                    ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
+                                    : 'border-border/80 hover:border-border hover:bg-tertiary/20'
+                            }`}
+                        >
+                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                tipoInstrumento === 'SOLUCIONARIO' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
+                            }`}>
+                                <FileBadgeIcon size={18} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <div className={`text-sm font-bold ${tipoInstrumento === 'SOLUCIONARIO' ? 'text-primary' : 'text-heading'}`}>
+                                    Solucionario Oficial
+                                </div>
+                                <div className="text-micro text-neutral mt-0.5 leading-relaxed">
+                                    Respuestas canónicas, justificación de alternativas y criterios de corrección.
                                 </div>
                             </div>
                         </button>
@@ -233,10 +268,20 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                     <textarea
                         value={prompt}
                         onChange={(e) => setPrompt(e.target.value)}
-                        placeholder="Ej: Ponderar con mayor peso el análisis crítico, la justificación técnica de soluciones y el rigor conceptual; definir descriptores claros para niveles en desarrollo y competente..."
+                        placeholder={
+                            tipoInstrumento === 'SOLUCIONARIO'
+                                ? 'Ej: Resolver las preguntas de selección múltiple justificando la alternativa correcta, detallar el paso a paso en el desarrollo del ejercicio 3 y dar pautas de puntaje parcial.'
+                                : 'Ej: Ponderar con mayor peso el análisis crítico, la justificación técnica de soluciones y el rigor conceptual; definir descriptores claros para niveles en desarrollo y competente...'
+                        }
                         rows={3}
                         className="w-full bg-surface rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
                     />
+                    {tipoInstrumento === 'SOLUCIONARIO' && (
+                        <div className="mt-2 p-2.5 rounded-xl bg-tertiary border border-border/60 text-micro text-neutral flex items-center gap-2">
+                            <InfoIcon size={14} className="text-primary shrink-0" />
+                            <span>Diseñado para preguntas concretas. Proyectos extensos se delimitan a funciones clave.</span>
+                        </div>
+                    )}
                 </div>
 
                 {/* Footer de Acciones */}
@@ -255,7 +300,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                         className="btn btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all hover:scale-102"
                     >
                         <SparklesIcon size={15} />
-                        <span>Generar {tipoInstrumento === 'RUBRICA' ? 'Rúbrica' : 'Pauta de Cotejo'}</span>
+                        <span>Generar {tipoInstrumento === 'RUBRICA' ? 'Rúbrica' : tipoInstrumento === 'SOLUCIONARIO' ? 'Solucionario' : 'Pauta de Cotejo'}</span>
                         <ArrowRightIcon size={13} />
                     </button>
                 </div>

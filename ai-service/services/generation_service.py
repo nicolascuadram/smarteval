@@ -30,6 +30,7 @@ from schemas.template_schemas import (
     RespuestaBloquesPautaCotejoJSON,
     RespuestaBloquesPruebaJSON,
     RespuestaBloquesRubricaJSON,
+    RespuestaBloquesSolucionarioJSON,
     TablaListaCotejoPayload,
     TipoPlantilla,
     generate_block_id,
@@ -73,6 +74,7 @@ NOMBRES_BASE_PLANTILLA: dict[str, str] = {
     "PRUEBA": "Nueva Prueba",
     "RUBRICA": "Nueva Rúbrica",
     "PAUTA_COTEJO": "Nueva Pauta",
+    "SOLUCIONARIO": "Nuevo Solucionario",
     "CONTROL": "Nuevo Control",
     "LABORATORIO": "Nuevo Laboratorio",
     "PROYECTO": "Nuevo Proyecto",
@@ -379,6 +381,19 @@ def _auto_fix_common_block_anomalies(data: Any, tipo_plantilla: TipoPlantilla) -
                     contenido.setdefault("mostrar_observaciones", True)
                     contenido.setdefault("mostrar_firma_evaluador", True)
 
+                # Normalización de Texto Libre (para Solucionarios y notas explicativas)
+                if b.get("tipo") == "TEXTO_LIBRE":
+                    if not contenido.get("texto"):
+                        contenido["texto"] = str(
+                            contenido.get("contenido")
+                            or contenido.get("respuesta")
+                            or contenido.get("explicacion")
+                            or ""
+                        )
+                    estilo = str(contenido.get("estilo") or "NORMAL").upper()
+                    if estilo not in ("NORMAL", "DESTACADO", "CONSIDERACIONES", "ANEXO"):
+                        contenido["estilo"] = "DESTACADO" if "DESTACAD" in estilo else "NORMAL"
+
     return data
 
 
@@ -430,7 +445,10 @@ def _assemble_document_with_scaffold(
     unidad_academica = ctx.get("facultad") or ctx.get("unidad_academica") or ""
     carrera = ctx.get("carrera") or ""
 
-    titulo_eval = (ctx.get("titulo_evaluacion") or doc.titulo_documento or f"{tipo_plantilla}").upper()
+    if tipo_plantilla == "SOLUCIONARIO":
+        titulo_eval = "SOLUCIONARIO Y PAUTA DE CORRECCIÓN"
+    else:
+        titulo_eval = (ctx.get("titulo_evaluacion") or doc.titulo_documento or f"{tipo_plantilla}").upper()
 
     # 1. Separar bloques pedagógicos (preguntas, secciones, rúbricas o cotejos)
     # excluyendo cualquier intento del LLM de generar encabezados o datos de estudiante
@@ -532,7 +550,7 @@ def _assemble_document_with_scaffold(
 
     # 2. Calcular puntaje total sumando reactivos o ítems
     total_pts = 0.0
-    if tipo_plantilla in ("PRUEBA", "LABORATORIO", "TAREA", "PROYECTO"):
+    if tipo_plantilla in ("PRUEBA", "LABORATORIO", "TAREA", "PROYECTO", "SOLUCIONARIO"):
         for b in pedagogical_blocks:
             if b.tipo == "ITEM_PREGUNTA":
                 cnt = getattr(b, "contenido", None)
@@ -545,8 +563,12 @@ def _assemble_document_with_scaffold(
                         except ValueError:
                             pass
         puntaje_total_str = f"{total_pts:.1f} puntos" if total_pts > 0 else "10.0 puntos"
-        exigencia_str = "60% para Nota 4.0"
-        tiempo_str = "90 minutos"
+        if tipo_plantilla == "SOLUCIONARIO":
+            exigencia_str = "Pauta de corrección oficial"
+            tiempo_str = "Uso docente y ayudantes"
+        else:
+            exigencia_str = "60% para Nota 4.0"
+            tiempo_str = "90 minutos"
     elif tipo_plantilla == "PAUTA_COTEJO":
         for b in pedagogical_blocks:
             if b.tipo == "TABLA_LISTA_COTEJO":
@@ -590,7 +612,7 @@ def _assemble_document_with_scaffold(
     scaffold_blocks: list[Any] = [encabezado_bloque]
 
     # 4. DATOS DEL ESTUDIANTE (para pruebas, laboratorios, tareas y cotejos)
-    if tipo_plantilla != "RUBRICA":
+    if tipo_plantilla not in ("RUBRICA", "SOLUCIONARIO"):
         datos_estudiante_bloque = BloqueDatosEstudiante(
             id=generate_block_id(),
             tipo="DATOS_ESTUDIANTE",
@@ -635,6 +657,12 @@ def _assemble_document_with_scaffold(
             "El presente instrumento establece los criterios y descriptores con los que se calificará el trabajo entregado.",
             "La calificación final se calculará según la escala de 1.0 a 7.0 con un 60% de exigencia para la nota mínima de aprobación (4.0).",
             "Cada criterio se evalúa en los 5 niveles canónicos de desempeño institucional."
+        ],
+        "SOLUCIONARIO": [
+            "El presente documento contiene las soluciones modelo y pauta de corrección oficial para la evaluación.",
+            "Para preguntas de alternativas, se indica la opción correcta y su debida justificación conceptual.",
+            "Para preguntas de desarrollo y código, se detallan los pasos de resolución y criterios para asignación de puntaje parcial.",
+            "Material de uso exclusivo para el equipo docente y ayudantes de cátedra."
         ],
         "PAUTA_COTEJO": [
             "Marque el cumplimiento de cada indicador observable según la evidencia presentada.",
@@ -792,6 +820,8 @@ class GenerationService:
             target_model_cls = RespuestaBloquesRubricaJSON
         elif tipo_plantilla == "PAUTA_COTEJO":
             target_model_cls = RespuestaBloquesPautaCotejoJSON
+        elif tipo_plantilla == "SOLUCIONARIO":
+            target_model_cls = RespuestaBloquesSolucionarioJSON
 
         try:
             doc_instance = target_model_cls.model_validate(repaired_data)

@@ -112,6 +112,7 @@ describe('Formatters Utility Module', () => {
             expect(formatTipoEvaluacion('QUIZ')).toBe('Quiz');
             expect(formatTipoEvaluacion('RUBRICA')).toBe('Rúbrica');
             expect(formatTipoEvaluacion('PAUTA_COTEJO')).toBe('Pauta de Cotejo');
+            expect(formatTipoEvaluacion('SOLUCIONARIO')).toBe('Solucionario');
             expect(formatTipoEvaluacion('OTRO')).toBe('Otro');
         });
 

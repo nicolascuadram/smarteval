@@ -333,6 +333,13 @@ El sistema DEBE (SHALL) optimizar el espacio visual de la tabla de archivos medi
 - **WHEN** el docente pulsa el botón de configuración de un archivo
 - **THEN** el modal de configuración ofrece controles integrados para alternar la condición de material oficial destacado, descargar directamente el archivo original y ejecutar la eliminación segura mediante diálogo de confirmación.
 
+### Requirement: Carga Rápida desde Estado Vacío de Archivos
+La tabla de archivos y recursos de evaluación DEBE (SHALL) ofrecer una llamada a la acción interactiva en su mensaje de estado vacío que permita a los gestores abrir directamente el modal de subida de material.
+
+#### Scenario: Disparo de subida desde mensaje de tabla vacía
+- **WHEN** un docente o gestor accede a la pestaña de archivos de una evaluación sin recursos registrados
+- **THEN** el componente de estado vacío incluye un enlace o botón interactivo resaltado que al ser pulsado abre el modal de subida o nuevo archivo.
+
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
 - [ ] **DEBT-FILE-01 (Validación Temprana de Tamaño de Archivo):** Aunque Supabase Storage impone un límite de 50 MB, la interfaz de usuario en `UploadFileModal.tsx` debe validar tempranamente `file.size <= 52428800` antes de iniciar la lectura del buffer en memoria para prevenir congelamientos en dispositivos con poca RAM.

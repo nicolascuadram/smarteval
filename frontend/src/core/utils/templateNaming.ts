@@ -7,6 +7,7 @@ export const NOMBRES_BASE_PLANTILLA: Record<string, string> = {
     PRUEBA: 'Nueva Prueba',
     RUBRICA: 'Nueva Rúbrica',
     PAUTA_COTEJO: 'Nueva Pauta',
+    SOLUCIONARIO: 'Nuevo Solucionario',
     CONTROL: 'Nuevo Control',
     LABORATORIO: 'Nuevo Laboratorio',
     PROYECTO: 'Nuevo Proyecto',

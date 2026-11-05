@@ -342,6 +342,117 @@ export const crearPresetPautaCotejo = (ctx: ContextoPlantilla): DocumentoPlantil
     };
 };
 
+export const crearPresetSolucionario = (ctx: ContextoPlantilla): DocumentoPlantillaJSON => {
+    const encabezado: EncabezadoInstitucionalPayload = {
+        institucion: 'UNIVERSIDAD DE TALCA',
+        facultad: 'Facultad de Ingeniería',
+        carrera: 'Escuela de Ingeniería Civil en Computación',
+        asignatura: ctx.cursoNombre || 'Asignatura',
+        codigo_asignatura: ctx.cursoCodigo || '',
+        docente: ctx.docenteNombre ? `Profesor: ${ctx.docenteNombre}` : 'Profesor Titular',
+        periodo: ctx.cursoPeriodo || '2026',
+        titulo_evaluacion: 'SOLUCIONARIO Y PAUTA DE CORRECCIÓN',
+        fecha: formatDate(ctx.fechaInicio),
+        puntaje_total: '10.0 puntos',
+        exigencia: 'Pauta de corrección oficial',
+        tiempo_estimado: 'Uso docente y ayudantes',
+        mostrar_logo: true,
+        logo_url: '/img/logos/utalca-logo.png',
+        alineacion_logo: 'centro',
+    };
+
+    const instrucciones: InstruccionesPayload = {
+        items: [
+            'El presente documento contiene las soluciones modelo y pauta de corrección oficial para la evaluación.',
+            'Para preguntas de alternativas, se indica la opción correcta y su debida justificación conceptual.',
+            'Para preguntas de desarrollo y código, se detallan los pasos de resolución y criterios para asignación de puntaje parcial.',
+            'Material de uso exclusivo para el equipo docente y ayudantes de cátedra.',
+        ],
+        mostrar_alerta_copia: false,
+        texto_alerta_copia: 'Material confidencial para uso exclusivo del cuerpo docente.',
+    };
+
+    const seccion1: SeccionTituloPayload = {
+        numero_seccion: '1',
+        titulo: 'Solución de Preguntas Conceptuales y Desarrollo',
+        puntaje_seccion: '5.0 puntos',
+        descripcion: 'Respuestas modelo y desglose de criterios para asignación de puntaje parcial.',
+    };
+
+    const pregunta1: ItemPreguntaPayload = {
+        numero: '1',
+        enunciado: 'Explique la diferencia entre cohesión y acoplamiento en el diseño de software y su impacto en la mantenibilidad.',
+        puntaje: '5.0 puntos',
+        modalidad: 'DESARROLLO',
+        tipo_respuesta: 'LINEAS_PUNTEADAS',
+        cantidad_lineas: 0,
+        opciones_alternativas: [],
+        sub_incisos: [],
+    };
+
+    const respuesta1 = {
+        contenido:
+            '**Respuesta Modelo:**\nLa cohesión representa el grado de relación y enfoque que tienen las responsabilidades de un módulo hacia un único objetivo bien definido. El acoplamiento mide el nivel de interdependencia entre distintos módulos.\n\n**Criterios de Corrección y Puntaje Parcial:**\n- Definición precisa de cohesión: 2.0 ptos.\n- Definición precisa de acoplamiento: 2.0 ptos.\n- Explicación del impacto en mantenibilidad: 1.0 pto.',
+        estilo: 'DESTACADO' as const,
+    };
+
+    const seccion2: SeccionTituloPayload = {
+        numero_seccion: '2',
+        titulo: 'Solución de Implementación y Algoritmos',
+        puntaje_seccion: '5.0 puntos',
+        descripcion: 'Solución en código fuente de referencia y casos de prueba.',
+    };
+
+    const pregunta2: ItemPreguntaPayload = {
+        numero: '2',
+        enunciado: 'Implemente una función en Python para verificar si un árbol binario cumple con la propiedad de Árbol Binario de Búsqueda (BST).',
+        puntaje: '5.0 puntos',
+        modalidad: 'DESARROLLO',
+        tipo_respuesta: 'LINEAS_PUNTEADAS',
+        cantidad_lineas: 0,
+        opciones_alternativas: [],
+        sub_incisos: [],
+    };
+
+    const codigo2 = {
+        lenguaje: 'python',
+        titulo_archivo: 'es_bst_valido.py',
+        codigo:
+            'def es_bst_valido(raiz, minimo=float("-inf"), maximo=float("inf")):\n    if raiz is None:\n        return True\n    if not (minimo < raiz.val < maximo):\n        return False\n    return (\n        es_bst_valido(raiz.izq, minimo, raiz.val) and\n        es_bst_valido(raiz.der, raiz.val, maximo)\n    )',
+    };
+
+    const respuesta2 = {
+        contenido:
+            '**Criterios de Corrección y Puntaje Parcial:**\n- Caso base correcto (nodo nulo): 1.0 pto.\n- Validación estricta de límites mínimo y máximo: 2.0 ptos.\n- Llamadas recursivas actualizando cotas superior e inferior: 1.5 ptos.\n- Eficiencia O(N) en tiempo y claridad de sintaxis: 0.5 ptos.',
+        estilo: 'DESTACADO' as const,
+    };
+
+    return {
+        version: 1,
+        tipo_plantilla: 'SOLUCIONARIO',
+        titulo_documento: ctx.tituloDocumento || 'Solucionario Oficial y Pauta de Corrección',
+        configuracion_global: {
+            tamano_hoja: 'A4',
+            margenes: 'NORMAL',
+            tamano_fuente_base: 10,
+            mostrar_numeracion_pagina: true,
+            incluir_qr_evaluacion: false,
+            posicion_qr: 'TOP_RIGHT',
+        },
+        bloques: [
+            { id: generateId(), tipo: 'ENCABEZADO_INSTITUCIONAL', contenido: encabezado },
+            { id: generateId(), tipo: 'INSTRUCCIONES_GENERALES', contenido: instrucciones },
+            { id: generateId(), tipo: 'SECCION_TITULO', contenido: seccion1 },
+            { id: generateId(), tipo: 'ITEM_PREGUNTA', contenido: pregunta1 },
+            { id: generateId(), tipo: 'TEXTO_LIBRE', contenido: respuesta1 },
+            { id: generateId(), tipo: 'SECCION_TITULO', contenido: seccion2 },
+            { id: generateId(), tipo: 'ITEM_PREGUNTA', contenido: pregunta2 },
+            { id: generateId(), tipo: 'CODIGO_FUENTE', contenido: codigo2 },
+            { id: generateId(), tipo: 'TEXTO_LIBRE', contenido: respuesta2 },
+        ],
+    };
+};
+
 export const crearDocumentoPorTipo = (
     tipo: TipoPlantilla,
     contexto: ContextoPlantilla,
@@ -359,6 +470,8 @@ export const crearDocumentoPorTipo = (
             return crearPresetRubrica(ctxFinal);
         case 'PAUTA_COTEJO':
             return crearPresetPautaCotejo(ctxFinal);
+        case 'SOLUCIONARIO':
+            return crearPresetSolucionario(ctxFinal);
         default:
             return crearPresetPrueba(ctxFinal);
     }

@@ -4,6 +4,7 @@ import {
     FileTextIcon,
     TableIcon,
     CheckSquareIcon,
+    FileBadgeIcon,
 } from '@components/icons/react/Icons';
 
 interface PlantillasViewProps {
@@ -13,7 +14,7 @@ interface PlantillasViewProps {
 
 interface PlantillaCardItem {
     id: string;
-    tipo: 'PRUEBA' | 'RUBRICA' | 'PAUTA_COTEJO';
+    tipo: 'PRUEBA' | 'RUBRICA' | 'PAUTA_COTEJO' | 'SOLUCIONARIO';
     titulo: string;
     icono: React.FC<{ size?: number; className?: string }>;
     iconoBg: string;
@@ -55,6 +56,16 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
                 'Lista de verificación binaria con indicadores observables concretos, puntajes máximos por ítem, campo de observaciones técnicas y recuadro de firma para evaluadores.',
             tags: ['Indicadores Observables', 'Puntajes Máximos', 'Observaciones', 'Firma Evaluador'],
         },
+        {
+            id: 'solucionario',
+            tipo: 'SOLUCIONARIO',
+            titulo: 'Plantilla de Solucionario Oficial',
+            icono: FileBadgeIcon,
+            iconoBg: 'bg-secondary/60 text-primary group-hover:bg-primary group-hover:text-white',
+            descripcion:
+                'Pauta de corrección oficial con respuestas modelo, justificación conceptual de alternativas, criterios de puntaje parcial y código estructurado.',
+            tags: ['Respuestas Modelo', 'Puntaje Parcial', 'Justificación', 'Uso Docente'],
+        },
     ];
 
     const handleSelectPlantilla = (tipo: string) => {
@@ -62,7 +73,7 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
     };
 
     return (
-        <div className="flex flex-col gap-6 max-w-6xl">
+        <div className="flex flex-col gap-6 max-w-7xl">
             {/* Cabecera */}
             <div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-heading tracking-tight">
@@ -74,7 +85,7 @@ export const PlantillasView: React.FC<PlantillasViewProps> = ({ courseId, evalId
             </div>
 
             {/* Grid de Plantillas */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {plantillas.map((item) => {
                     const IconComponent = item.icono;
                     return (

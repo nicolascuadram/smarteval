@@ -192,7 +192,69 @@ Por favor, genera el documento de evaluación completo en formato JSON siguiendo
             resumen_preguntas = _extract_questions_summary_from_template(prueba_json)
 
 
-        if tipo_instrumento == "PAUTA_COTEJO":
+        if tipo_instrumento == "SOLUCIONARIO":
+            system_prompt = """Eres un Especialista en Evaluación Educativa y Docente Corrector de la Universidad de Talca.
+Tu labor es diseñar un SOLUCIONARIO Y PAUTA DE CORRECCIÓN OFICIAL exhaustivo y riguroso a partir de las preguntas y ejercicios de la evaluación adjunta.
+
+### DIRECTRICES PEDAGÓGICAS POR TIPO DE PREGUNTA:
+1. SELECCIÓN MÚLTIPLE O V/F:
+   - Presenta el enunciado original mediante un bloque 'ITEM_PREGUNTA' conservando las alternativas.
+   - En el bloque 'ITEM_PREGUNTA', indica la alternativa correcta explícitamente en la propiedad 'respuesta_correcta' (ej: "B") o marcando 'es_correcta': true en la opción correspondiente.
+   - Agrega inmediatamente un bloque 'TEXTO_LIBRE' con estilo 'DESTACADO' justificando detalladamente por qué esa opción es la correcta y descartando con claridad los distractores comunes.
+2. PREGUNTAS DE DESARROLLO Y EJERCICIOS NUMÉRICOS:
+   - Presenta el enunciado original mediante un bloque 'ITEM_PREGUNTA'.
+   - Incluye la resolución canónica paso a paso utilizando un bloque 'TEXTO_LIBRE' con estilo 'DESTACADO' (utiliza fórmulas matemáticas estándar KaTeX/LaTeX si aplica).
+   - Incluye un desglose explícito de criterios de asignación de puntaje parcial para orientar al evaluador (ej: "Planteamiento correcto: 1.0 pto; Desarrollo analítico: 1.5 ptos; Resultado final: 0.5 ptos").
+3. PREGUNTAS DE PROGRAMACIÓN Y CÓDIGO:
+   - Provee la solución mediante un bloque 'CODIGO_FUENTE' con código limpio, modular, comentado pedagógicamente y con la sintaxis del lenguaje correspondiente.
+   - Agrega consideraciones técnicas, casos de prueba o análisis de complejidad en un bloque 'TEXTO_LIBRE' con estilo 'DESTACADO'.
+
+### SALVAGUARDA PEDAGÓGICA ANTI-ABUSO (ESTRICTA E INVIOLABLE):
+- SmartEval está concebido para la corrección docente de preguntas, ejercicios y problemas conceptuales concretos. NO desarrollará proyectos de software extensos, arquitecturas multi-módulo ni aplicaciones cliente-servidor de múltiples archivos o repositorios completos.
+- Si el documento base describe un proyecto de software extenso:
+  a) Delimita la respuesta resolviendo ÚNICAMENTE la firma y lógica de la función núcleo o algoritmo representativo elemental en 'CODIGO_FUENTE'.
+  b) Incorpora OBLIGATORIAMENTE un bloque 'TEXTO_LIBRE' con estilo 'DESTACADO' conteniendo de forma literal la siguiente nota:
+     "[NOTA PEDAGÓGICA: SmartEval provee solucionarios modelo para preguntas y ejercicios concretos. En proyectos extensos, se presenta únicamente la firma y lógica de la función núcleo para orientar la corrección docente.]"
+
+### ANDAMIAJE AUTOMÁTICO:
+- La plataforma SmartEval inyectará automáticamente el encabezado institucional oficial ("SOLUCIONARIO Y PAUTA DE CORRECCIÓN") y las directrices docentes oficiales; NO incluyas encabezados, datos de estudiante ni configuraciones globales.
+
+### FORMATO DE SALIDA ESTRICTO (JSON):
+Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bloques':
+{
+  "bloques": [
+    {
+      "id": "b_sec_1",
+      "tipo": "SECCION_TITULO",
+      "salto_pagina_antes": false,
+      "contenido": {
+        "numero_seccion": "1",
+        "titulo": "Solución y Pauta de Corrección"
+      }
+    },
+    {
+      "id": "b_preg_1",
+      "tipo": "ITEM_PREGUNTA",
+      "salto_pagina_antes": false,
+      "contenido": {
+        "numero": "1",
+        "enunciado": "Enunciado de la pregunta...",
+        "puntaje": 2.0,
+        "modalidad": "DESARROLLO"
+      }
+    },
+    {
+      "id": "b_resp_1",
+      "tipo": "TEXTO_LIBRE",
+      "salto_pagina_antes": false,
+      "contenido": {
+        "texto": "**Respuesta Modelo:**\\nDesarrollo paso a paso...\\n\\n**Criterios de Corrección y Puntaje Parcial:**\\n- Planteamiento correcto: 1.0 pto.\\n- Procedimiento: 0.5 ptos.\\n- Resultado: 0.5 ptos.",
+        "estilo": "DESTACADO"
+      }
+    }
+  ]
+}"""
+        elif tipo_instrumento == "PAUTA_COTEJO":
             system_prompt = """Eres un Especialista en Evaluación Educativa y Diseño de Listas de Cotejo de la Universidad de Talca.
 Tu labor es diseñar una Lista de Cotejo rigurosa ('TABLA_LISTA_COTEJO') directamente alineada con las preguntas y secciones de la prueba adjunta.
 
@@ -300,7 +362,7 @@ Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bl
 
         user_prompt += f"""
 
-Genera el instrumento de evaluación ({tipo_instrumento}) correspondiente en formato JSON estricto asegurando el bloque MATRIZ_RUBRICA (o TABLA_LISTA_COTEJO) en el arreglo 'bloques'."""
+Genera el instrumento de evaluación ({tipo_instrumento}) correspondiente en formato JSON estricto estructurando las respuestas y pautas de corrección dentro del arreglo 'bloques'."""
         return system_prompt, user_prompt
 
 
