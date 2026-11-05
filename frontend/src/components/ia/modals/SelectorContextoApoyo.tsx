@@ -74,9 +74,8 @@ export const SelectorContextoApoyo: React.FC<SelectorContextoApoyoProps> = ({
                             return (
                                 <label
                                     key={f.id}
-                                    className={`flex items-center justify-between p-2.5 hover:bg-tertiary/60 cursor-pointer transition-colors ${
-                                        isChecked ? 'bg-primary/5' : ''
-                                    }`}
+                                    className={`flex items-center justify-between p-2.5 hover:bg-tertiary/60 cursor-pointer bg-white transition-colors ${isChecked ? 'bg-primary/5' : ''
+                                        }`}
                                 >
                                     <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
                                         <input

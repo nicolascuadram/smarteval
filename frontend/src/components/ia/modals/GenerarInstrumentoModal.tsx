@@ -169,15 +169,13 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                         <button
                             type="button"
                             onClick={() => setTipoInstrumento('RUBRICA')}
-                            className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                tipoInstrumento === 'RUBRICA'
-                                    ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
-                                    : 'border-border/80 hover:border-border hover:bg-tertiary/20'
-                            }`}
+                            className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left bg-white transition-all cursor-pointer ${tipoInstrumento === 'RUBRICA'
+                                ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
+                                : 'border-border/80 hover:border-border hover:bg-tertiary/20'
+                                }`}
                         >
-                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                                tipoInstrumento === 'RUBRICA' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
-                            }`}>
+                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${tipoInstrumento === 'RUBRICA' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
+                                }`}>
                                 <TableIcon size={18} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -193,15 +191,13 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                         <button
                             type="button"
                             onClick={() => setTipoInstrumento('PAUTA_COTEJO')}
-                            className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                tipoInstrumento === 'PAUTA_COTEJO'
-                                    ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
-                                    : 'border-border/80 hover:border-border hover:bg-tertiary/20'
-                            }`}
+                            className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left bg-white transition-all cursor-pointer ${tipoInstrumento === 'PAUTA_COTEJO'
+                                ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
+                                : 'border-border/80 hover:border-border hover:bg-tertiary/20'
+                                }`}
                         >
-                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                                tipoInstrumento === 'PAUTA_COTEJO' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
-                            }`}>
+                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${tipoInstrumento === 'PAUTA_COTEJO' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
+                                }`}>
                                 <CheckSquareIcon size={18} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -217,15 +213,13 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                         <button
                             type="button"
                             onClick={() => setTipoInstrumento('SOLUCIONARIO')}
-                            className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                tipoInstrumento === 'SOLUCIONARIO'
-                                    ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
-                                    : 'border-border/80 hover:border-border hover:bg-tertiary/20'
-                            }`}
+                            className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left bg-white transition-all cursor-pointer ${tipoInstrumento === 'SOLUCIONARIO'
+                                ? 'border-primary ring-2 ring-primary/20 bg-tertiary/60'
+                                : 'border-border/80 hover:border-border hover:bg-tertiary/20'
+                                }`}
                         >
-                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                                tipoInstrumento === 'SOLUCIONARIO' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
-                            }`}>
+                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${tipoInstrumento === 'SOLUCIONARIO' ? 'bg-secondary text-primary' : 'bg-tertiary text-neutral'
+                                }`}>
                                 <FileBadgeIcon size={18} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -264,7 +258,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                             <select
                                 value={selectedFileId}
                                 onChange={(e) => setSelectedFileId(e.target.value)}
-                                className="w-full appearance-none rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 bg-surface p-3 pr-10 text-xs font-semibold text-heading outline-none cursor-pointer"
+                                className="w-full appearance-none rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white p-3 pr-10 text-xs font-semibold text-heading outline-none cursor-pointer"
                             >
                                 {docFiles.map((f) => (
                                     <option key={f.id} value={f.id}>
@@ -314,7 +308,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                                 : 'Ej: Ponderar con mayor peso el análisis crítico, la justificación técnica de soluciones y el rigor conceptual; definir descriptores claros para niveles en desarrollo y competente...'
                         }
                         rows={3}
-                        className="w-full bg-surface rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
+                        className="w-full bg-white rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
                     />
                     {tipoInstrumento === 'SOLUCIONARIO' && (
                         <div className="mt-2 p-2.5 rounded-xl bg-tertiary border border-border/60 text-micro text-neutral flex items-center gap-2">

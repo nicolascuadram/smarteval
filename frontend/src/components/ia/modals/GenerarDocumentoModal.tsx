@@ -40,59 +40,59 @@ const TIPOS_EVALUACION: Array<{
     };
     placeholder: string;
 }> = [
-    {
-        tipo: 'PRUEBA',
-        titulo: 'Prueba / Control',
-        subtitulo: 'Certamen formal con preguntas de desarrollo, casos o alternativas.',
-        icono: FileTextIcon,
-        colorClasses: {
-            borderActive: 'border-primary ring-2 ring-primary/20',
-            bgActive: 'bg-tertiary/60',
-            textActive: 'text-primary',
-            iconBg: 'bg-secondary text-primary',
+        {
+            tipo: 'PRUEBA',
+            titulo: 'Prueba / Control',
+            subtitulo: 'Certamen formal con preguntas de desarrollo, casos o alternativas.',
+            icono: FileTextIcon,
+            colorClasses: {
+                borderActive: 'border-primary ring-2 ring-primary/20',
+                bgActive: 'bg-tertiary/60',
+                textActive: 'text-primary',
+                iconBg: 'bg-secondary text-primary',
+            },
+            placeholder: 'Ej: Enfocar en análisis de algoritmos, complejidad asintótica y comparación de estructuras de datos no lineales (árboles binarios y grafos), basándose en los contenidos de la Unidad 2...',
         },
-        placeholder: 'Ej: Enfocar en análisis de algoritmos, complejidad asintótica y comparación de estructuras de datos no lineales (árboles binarios y grafos), basándose en los contenidos de la Unidad 2...',
-    },
-    {
-        tipo: 'PROYECTO',
-        titulo: 'Proyecto Práctico',
-        subtitulo: 'Desafío integrador en fases con hitos de entrega y especificaciones.',
-        icono: FileCodeIcon,
-        colorClasses: {
-            borderActive: 'border-primary ring-2 ring-primary/20',
-            bgActive: 'bg-tertiary/60',
-            textActive: 'text-primary',
-            iconBg: 'bg-secondary text-primary',
+        {
+            tipo: 'PROYECTO',
+            titulo: 'Proyecto Práctico',
+            subtitulo: 'Desafío integrador en fases con hitos de entrega y especificaciones.',
+            icono: FileCodeIcon,
+            colorClasses: {
+                borderActive: 'border-primary ring-2 ring-primary/20',
+                bgActive: 'bg-tertiary/60',
+                textActive: 'text-primary',
+                iconBg: 'bg-secondary text-primary',
+            },
+            placeholder: 'Ej: Caso de estudio centrado en el diseño e implementación de una API RESTful con arquitectura limpia, enfatizando modularidad, patrones de diseño y persistencia relacional...',
         },
-        placeholder: 'Ej: Caso de estudio centrado en el diseño e implementación de una API RESTful con arquitectura limpia, enfatizando modularidad, patrones de diseño y persistencia relacional...',
-    },
-    {
-        tipo: 'LABORATORIO',
-        titulo: 'Guía de Laboratorio',
-        subtitulo: 'Práctica experimental con procedimiento guiado y preguntas de informe.',
-        icono: TableIcon,
-        colorClasses: {
-            borderActive: 'border-primary ring-2 ring-primary/20',
-            bgActive: 'bg-tertiary/60',
-            textActive: 'text-heading',
-            iconBg: 'bg-tertiary text-heading border border-border',
+        {
+            tipo: 'LABORATORIO',
+            titulo: 'Guía de Laboratorio',
+            subtitulo: 'Práctica experimental con procedimiento guiado y preguntas de informe.',
+            icono: TableIcon,
+            colorClasses: {
+                borderActive: 'border-primary ring-2 ring-primary/20',
+                bgActive: 'bg-tertiary/60',
+                textActive: 'text-heading',
+                iconBg: 'bg-tertiary text-heading border border-border',
+            },
+            placeholder: 'Ej: Experimento guiado para medir y contrastar empíricamente los tiempos de ejecución y consumo de memoria de diversos algoritmos de ordenamiento bajo distintos volúmenes de datos...',
         },
-        placeholder: 'Ej: Experimento guiado para medir y contrastar empíricamente los tiempos de ejecución y consumo de memoria de diversos algoritmos de ordenamiento bajo distintos volúmenes de datos...',
-    },
-    {
-        tipo: 'TAREA',
-        titulo: 'Tarea / Taller',
-        subtitulo: 'Consignas y ejercicios aplicados de resolución autónoma.',
-        icono: CheckSquareIcon,
-        colorClasses: {
-            borderActive: 'border-primary ring-2 ring-primary/20',
-            bgActive: 'bg-tertiary/60',
-            textActive: 'text-heading',
-            iconBg: 'bg-tertiary text-heading border border-border',
+        {
+            tipo: 'TAREA',
+            titulo: 'Tarea / Taller',
+            subtitulo: 'Consignas y ejercicios aplicados de resolución autónoma.',
+            icono: CheckSquareIcon,
+            colorClasses: {
+                borderActive: 'border-primary ring-2 ring-primary/20',
+                bgActive: 'bg-tertiary/60',
+                textActive: 'text-heading',
+                iconBg: 'bg-tertiary text-heading border border-border',
+            },
+            placeholder: 'Ej: Ejercicios aplicados sobre optimización combinatoria y formulación de soluciones mediante programación dinámica y algoritmos voraces, con análisis de casos límite...',
         },
-        placeholder: 'Ej: Ejercicios aplicados sobre optimización combinatoria y formulación de soluciones mediante programación dinámica y algoritmos voraces, con análisis de casos límite...',
-    },
-];
+    ];
 
 export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
     isOpen,
@@ -202,15 +202,13 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                                     key={item.tipo}
                                     type="button"
                                     onClick={() => setTipoSeleccionado(item.tipo)}
-                                    className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                        isSelected
-                                            ? `${item.colorClasses.borderActive} ${item.colorClasses.bgActive}`
-                                            : 'border-border/80 hover:border-border hover:bg-tertiary/20'
-                                    }`}
+                                    className={`flex items-start gap-3 p-3.5 rounded-xl border-2 text-left bg-white transition-all cursor-pointer ${isSelected
+                                        ? `${item.colorClasses.borderActive} ${item.colorClasses.bgActive}`
+                                        : 'border-border/80 hover:border-border hover:bg-tertiary/20'
+                                        }`}
                                 >
-                                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                                        isSelected ? item.colorClasses.iconBg : 'bg-tertiary text-neutral'
-                                    }`}>
+                                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${isSelected ? item.colorClasses.iconBg : 'bg-tertiary text-neutral'
+                                        }`}>
                                         <IconComponent size={18} />
                                     </div>
                                     <div className="min-w-0 flex-1">
@@ -257,7 +255,7 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
                         onChange={(e) => setPrompt(e.target.value)}
                         placeholder={configActual.placeholder}
                         rows={4}
-                        className="w-full bg-surface rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
+                        className="w-full bg-white rounded-xl border-2 border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 p-3 text-xs text-heading placeholder:text-placeholder transition-all outline-none resize-y"
                     />
                 </div>
 
