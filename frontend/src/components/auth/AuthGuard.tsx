@@ -47,9 +47,6 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, ch
         setIsCourseGestor(false);
     }, [user, loading, allowedRoles, courseId]);
 
-    const isAuthorized = user && (allowedRoles.includes(user.rol) || isCourseGestor === true);
-    const isVerifying = loading || (user && !allowedRoles.includes(user.rol) && isCourseGestor === null);
-
     useEffect(() => {
         if (loading) return;
 
@@ -67,8 +64,24 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, ch
         }
     }, [user, status, loading, allowedRoles, isCourseGestor]);
 
-    // Mientras se verifica la sesión inicial o los permisos de ayudante
-    if (isVerifying || !isAuthorized) {
+    // Durante SSR, siempre renderizar children para emitir el árbol completo al HTML del servidor
+    // y evitar discrepancias de hidratación (error #418) al navegar con Astro ClientRouter
+    if (typeof window === 'undefined') {
+        return <>{children}</>;
+    }
+
+    // Si el usuario no está autenticado o no tiene permisos, mostrar pantalla de redirección
+    if (status === 'UNAUTHENTICATED' || (isCourseGestor === false && user && !allowedRoles.includes(user.rol))) {
+        return (
+            <div className="w-full h-full min-h-[60vh] flex flex-col items-center justify-center gap-3">
+                <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
+                <span className="text-xs font-semibold text-neutral/70">Redirigiendo...</span>
+            </div>
+        );
+    }
+
+    // Mientras se verifican permisos específicos de ayudante en base de datos
+    if (user && !allowedRoles.includes(user.rol) && isCourseGestor === null) {
         return (
             <div className="w-full h-full min-h-[60vh] flex flex-col items-center justify-center gap-3">
                 <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
