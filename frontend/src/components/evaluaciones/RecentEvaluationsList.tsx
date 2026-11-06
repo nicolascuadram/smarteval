@@ -42,6 +42,9 @@ export const RecentEvaluationsList: React.FC = () => {
         };
     }, [authLoading, user?.id]);
 
+    const visibleRecentItems = recentItems.filter((item) => item.evaluacion?.estado === 'VISIBLE');
+    const pagination = usePagination(visibleRecentItems, 4);
+
     // Estado de Carga (Skeletons)
     if (loading) {
         return (
@@ -69,9 +72,6 @@ export const RecentEvaluationsList: React.FC = () => {
             </div>
         );
     }
-
-    const visibleRecentItems = recentItems.filter((item) => item.evaluacion?.estado === 'VISIBLE');
-    const pagination = usePagination(visibleRecentItems, 4);
 
     // Estado Vacío (Sin historial previo)
     if (visibleRecentItems.length === 0) {

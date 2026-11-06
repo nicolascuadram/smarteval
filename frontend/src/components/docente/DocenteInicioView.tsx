@@ -23,6 +23,11 @@ export const DocenteInicioView: React.FC = () => {
     const [courses, setCourses] = useState<Curso[]>([]);
     const [loading, setLoading] = useState(true);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [isMounted, setIsMounted] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
 
     const currentPeriod = getCurrentPeriod();
 
@@ -70,8 +75,11 @@ export const DocenteInicioView: React.FC = () => {
                             Período Activo {currentPeriod}
                         </span>
                     </div>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-heading tracking-tight">
-                        Hola, {user?.nombre_completo || 'Docente'}
+                    <h1
+                        className="text-2xl sm:text-3xl font-extrabold text-heading tracking-tight"
+                        suppressHydrationWarning
+                    >
+                        Hola, {isMounted && user?.nombre_completo ? user.nombre_completo : 'Docente'}
                     </h1>
                     <p className="text-sm text-neutral max-w-xl">
                         Este es tu centro de operaciones pedagógicas. Gestiona tus asignaturas activas, publica evaluaciones con códigos QR e impulsa instrumentos de evaluación con inteligencia artificial.

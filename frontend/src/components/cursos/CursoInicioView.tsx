@@ -82,6 +82,9 @@ export const CursoInicioView: React.FC<CursoInicioViewProps> = ({ courseId }) =>
         window.location.href = `/docente/curso/${courseId}/evaluacion/${newEval.id}`;
     };
 
+    const visibleEvals = metrics?.evaluationsWithAccess.filter((e) => e.estado === 'VISIBLE') || [];
+    const evalPagination = usePagination(visibleEvals, 4, [courseId]);
+
     if (loading) {
         return (
             <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto animate-pulse">
@@ -108,9 +111,6 @@ export const CursoInicioView: React.FC<CursoInicioViewProps> = ({ courseId }) =>
             </div>
         );
     }
-
-    const visibleEvals = metrics?.evaluationsWithAccess.filter((e) => e.estado === 'VISIBLE') || [];
-    const evalPagination = usePagination(visibleEvals, 4);
 
     return (
         <div className="flex flex-col gap-8 w-full max-w-7xl mx-auto">

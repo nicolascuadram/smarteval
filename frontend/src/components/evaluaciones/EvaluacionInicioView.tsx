@@ -68,6 +68,9 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
         setIsViewerOpen(true);
     };
 
+    const supportFiles = files.filter((f) => f.tipo_documento === 'APOYO');
+    const supportPagination = usePagination(supportFiles, 6, [evalId]);
+
     if (loading) {
         return (
             <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto animate-pulse">
@@ -97,8 +100,6 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
     // Identificar archivos destacados oficiales
     const documents = files.filter((f) => f.tipo_documento === 'DOCUMENTO');
     const instruments = files.filter((f) => f.tipo_documento === 'INSTRUMENTO');
-    const supportFiles = files.filter((f) => f.tipo_documento === 'APOYO');
-    const supportPagination = usePagination(supportFiles, 6, [evalId]);
 
     // El destacado oficial es el que tiene es_destacado = true, o el primero de la lista como fallback
     const officialDocument = documents.find((f) => f.es_destacado) || (documents.length === 1 ? documents[0] : null);
