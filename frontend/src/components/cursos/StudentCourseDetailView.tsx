@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { StudentService, type StudentCourseDetail } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
+import { ListPagination } from '@components/ui';
 import {
     CalendarIcon,
     UserRoundIcon,
@@ -90,6 +92,7 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
 
     const { curso, isAyudante, evaluaciones } = detail;
     const visibleEvaluaciones = evaluaciones.filter((ev) => ev.estado === 'VISIBLE');
+    const pagination = usePagination(visibleEvaluaciones, 5, [courseId]);
     const docente = curso.docente;
 
     return (
@@ -204,54 +207,68 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
                         <span>Este curso aún no tiene evaluaciones publicadas.</span>
                     </div>
                 ) : (
-                    <div className="flex flex-col gap-2.5">
-                        {visibleEvaluaciones.map((ev) => {
-                            const targetUrl = `/e/${ev.slug_url || ev.id}`;
+                    <>
+                        <div className="flex flex-col gap-2.5">
+                            {pagination.paginatedItems.map((ev) => {
+                                const targetUrl = `/e/${ev.slug_url || ev.id}`;
 
-                            return (
-                                <article
-                                    key={ev.id}
-                                    className="bg-surface border border-border hover:border-primary/40 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
-                                >
-                                    <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-badge font-bold text-neutral uppercase tracking-wider bg-tertiary px-2 py-0.5 rounded">
-                                                {ev.tipo || 'EVALUACIÓN'}
-                                            </span>
+                                return (
+                                    <article
+                                        key={ev.id}
+                                        className="bg-surface border border-border hover:border-primary/40 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
+                                    >
+                                        <div className="flex flex-col gap-1.5 flex-1 min-w-0">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-badge font-bold text-neutral uppercase tracking-wider bg-tertiary px-2 py-0.5 rounded">
+                                                    {ev.tipo || 'EVALUACIÓN'}
+                                                </span>
 
-                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-badge font-bold bg-success-bg text-success border border-success-border">
-                                                <CircleCheckIcon size={11} className="stroke-[2.5]" />
-                                                Disponible
-                                            </span>
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-badge font-bold bg-success-bg text-success border border-success-border">
+                                                    <CircleCheckIcon size={11} className="stroke-[2.5]" />
+                                                    Disponible
+                                                </span>
+                                            </div>
+
+                                            <h3 className="text-sm sm:text-base font-bold text-heading group-hover:text-primary transition-colors truncate">
+                                                <a href={targetUrl} className="hover:underline focus:outline-none">
+                                                    {ev.titulo}
+                                                </a>
+                                            </h3>
                                         </div>
 
-                                        <h3 className="text-sm sm:text-base font-bold text-heading group-hover:text-primary transition-colors truncate">
-                                            <a href={targetUrl} className="hover:underline focus:outline-none">
-                                                {ev.titulo}
-                                            </a>
-                                        </h3>
-                                    </div>
-
-                                    <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-0 border-border/40 shrink-0">
-                                        <span className="text-micro text-placeholder flex items-center gap-1">
-                                            <FileTextIcon size={13} />
-                                            <span>
-                                                {(ev as any).archivos_count ?? 0} archivo(s)
+                                        <div className="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-0 border-border/40 shrink-0">
+                                            <span className="text-micro text-placeholder flex items-center gap-1">
+                                                <FileTextIcon size={13} />
+                                                <span>
+                                                    {(ev as any).archivos_count ?? 0} archivo(s)
+                                                </span>
                                             </span>
-                                        </span>
 
-                                        <a
-                                            href={targetUrl}
-                                            className="btn btn-sm btn-primary py-1.5 px-3.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold no-underline active:scale-95 transition-transform shadow-2xs"
-                                        >
-                                            <span>Ver Material</span>
-                                            <ArrowRightIcon size={13} />
-                                        </a>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
+                                            <a
+                                                href={targetUrl}
+                                                className="btn btn-sm btn-primary py-1.5 px-3.5 rounded-xl flex items-center gap-1.5 text-xs font-semibold no-underline active:scale-95 transition-transform shadow-2xs"
+                                            >
+                                                <span>Ver Material</span>
+                                                <ArrowRightIcon size={13} />
+                                            </a>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                        <ListPagination
+                            currentPage={pagination.currentPage}
+                            totalPages={pagination.totalPages}
+                            startIndex={pagination.startIndex}
+                            endIndex={pagination.endIndex}
+                            totalItems={pagination.totalItems}
+                            hasPrevPage={pagination.hasPrevPage}
+                            hasNextPage={pagination.hasNextPage}
+                            onPrevPage={pagination.prevPage}
+                            onNextPage={pagination.nextPage}
+                            label="evaluaciones"
+                        />
+                    </>
                 )}
             </section>
         </div>

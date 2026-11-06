@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '@services/EvaluationService';
 import { FileService } from '@services/FileService';
 import { FileViewerModal } from '@components/archivos/viewer';
+import { ListPagination } from '@components/ui';
+import { usePagination } from '@core/hooks/usePagination';
 import { EvaluationQrModal } from './EvaluationQrModal';
 import { formatTipoDoc, formatFecha } from '@core/utils/formatters';
 import {
@@ -96,6 +98,7 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
     const documents = files.filter((f) => f.tipo_documento === 'DOCUMENTO');
     const instruments = files.filter((f) => f.tipo_documento === 'INSTRUMENTO');
     const supportFiles = files.filter((f) => f.tipo_documento === 'APOYO');
+    const supportPagination = usePagination(supportFiles, 6, [evalId]);
 
     // El destacado oficial es el que tiene es_destacado = true, o el primero de la lista como fallback
     const officialDocument = documents.find((f) => f.es_destacado) || (documents.length === 1 ? documents[0] : null);
@@ -382,31 +385,45 @@ export const EvaluacionInicioView: React.FC<EvaluacionInicioViewProps> = ({
                         No has adjuntado guías de ejercicios, enlaces multimedia ni lecturas complementarias.
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {supportFiles.slice(0, 6).map((file) => (
-                            <button
-                                key={file.id}
-                                type="button"
-                                onClick={() => handleOpenFile(file)}
-                                className="bg-secondary/30 hover:bg-secondary border border-border/80 rounded-xl p-3 text-left transition-colors flex items-center justify-between gap-3 group cursor-pointer"
-                            >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center text-primary shrink-0">
-                                        <BookOpenIcon size={14} />
+                    <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            {supportPagination.paginatedItems.map((file) => (
+                                <button
+                                    key={file.id}
+                                    type="button"
+                                    onClick={() => handleOpenFile(file)}
+                                    className="bg-secondary/30 hover:bg-secondary border border-border/80 rounded-xl p-3 text-left transition-colors flex items-center justify-between gap-3 group cursor-pointer"
+                                >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className="w-8 h-8 rounded-lg bg-surface border border-border flex items-center justify-center text-primary shrink-0">
+                                            <BookOpenIcon size={14} />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <span className="text-xs font-bold text-heading block truncate group-hover:text-primary transition-colors">
+                                                {file.nombre}
+                                            </span>
+                                            <span className="text-[11px] text-neutral block">
+                                                {file.tipo_mime.split('/')[1] || 'ARCHIVO'}
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div className="min-w-0">
-                                        <span className="text-xs font-bold text-heading block truncate group-hover:text-primary transition-colors">
-                                            {file.nombre}
-                                        </span>
-                                        <span className="text-[11px] text-neutral block">
-                                            {file.tipo_mime.split('/')[1] || 'ARCHIVO'}
-                                        </span>
-                                    </div>
-                                </div>
-                                <ArrowRightIcon size={14} className="text-neutral group-hover:text-primary transition-colors shrink-0" />
-                            </button>
-                        ))}
-                    </div>
+                                    <ArrowRightIcon size={14} className="text-neutral group-hover:text-primary transition-colors shrink-0" />
+                                </button>
+                            ))}
+                        </div>
+                        <ListPagination
+                            currentPage={supportPagination.currentPage}
+                            totalPages={supportPagination.totalPages}
+                            startIndex={supportPagination.startIndex}
+                            endIndex={supportPagination.endIndex}
+                            totalItems={supportPagination.totalItems}
+                            hasPrevPage={supportPagination.hasPrevPage}
+                            hasNextPage={supportPagination.hasNextPage}
+                            onPrevPage={supportPagination.prevPage}
+                            onNextPage={supportPagination.nextPage}
+                            label="materiales de apoyo"
+                        />
+                    </>
                 )}
             </div>
 

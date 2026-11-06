@@ -109,7 +109,7 @@ El sistema DEBE (SHALL) restringir el acceso a todas las rutas `/admin/*`, vista
 ---
 
 ### Requirement: Alta Segura y Aprovisionamiento de Cuentas Docentes
-El servicio de administración DEBE (SHALL) permitir al administrador gestionar la lista blanca de correos docentes `@utalca.cl` autorizados (`tabla_docente_autorizado`), validando el dominio institucional y permitiendo auditar el estado de registro de los docentes sin manipular contraseñas iniciales.
+El servicio de administración DEBE (SHALL) permitir al administrador gestionar la lista blanca de correos docentes `@utalca.cl` autorizados (`tabla_docente_autorizado`), validando el dominio institucional y permitiendo auditar la nómina de forma paginada sin manipular contraseñas iniciales.
 
 #### Scenario: Creación exitosa de un nuevo docente institucional
 - **WHEN** un administrador envía los datos de autorización para un nuevo docente institucional con correo `@utalca.cl`
@@ -130,6 +130,10 @@ El servicio de administración DEBE (SHALL) permitir al administrador gestionar 
 #### Scenario: Auditoría de estado de registro docente
 - **WHEN** el administrador consulta el listado de docentes autorizados en `/admin/docentes`
 - **THEN** el sistema retorna la nómina identificando para cada correo si se encuentra registrado (con cuenta activa y estadísticas de asignaturas) o en espera de registro por parte del profesor.
+
+#### Scenario: Paginación de la tabla de docentes autorizados
+- **WHEN** el administrador visualiza la nómina de docentes con más de 10 registros en `/admin/docentes`
+- **THEN** la tabla segmenta a 10 docentes por página integrando controles de navegación interactivos en `TableFooter` sin alterar el desplazamiento vertical.
 
 ### Requirement: Baja Protegida de Cuentas Docentes
 El sistema DEBE (SHALL) impedir la eliminación de cualquier docente que mantenga cursos asignados como titular, y permitir la eliminación coordinada de credenciales (`auth.users`) y perfil (`tabla_usuario`) únicamente cuando el docente no tenga asignaturas a cargo.

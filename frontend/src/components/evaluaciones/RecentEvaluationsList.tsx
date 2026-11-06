@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { StudentService } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
+import { ListPagination } from '@components/ui';
 import type { RecentEvaluationItem } from '@core/types/database.types';
 import { formatRelativeTime } from '@core/utils/formatters';
 import {
@@ -24,7 +26,7 @@ export const RecentEvaluationsList: React.FC = () => {
         }
 
         let isMounted = true;
-        StudentService.getRecentEvaluations(user.id, 6)
+        StudentService.getRecentEvaluations(user.id, 24)
             .then((data) => {
                 if (isMounted) setRecentItems(data);
             })
@@ -69,6 +71,7 @@ export const RecentEvaluationsList: React.FC = () => {
     }
 
     const visibleRecentItems = recentItems.filter((item) => item.evaluacion?.estado === 'VISIBLE');
+    const pagination = usePagination(visibleRecentItems, 4);
 
     // Estado Vacío (Sin historial previo)
     if (visibleRecentItems.length === 0) {
@@ -121,7 +124,7 @@ export const RecentEvaluationsList: React.FC = () => {
 
             {/* Listado de evaluaciones a todo el ancho */}
             <div className="flex flex-col gap-3 w-full">
-                {visibleRecentItems.map((item) => {
+                {pagination.paginatedItems.map((item) => {
                     const evalObj = item.evaluacion;
                     const curso = (evalObj as any)?.curso;
                     const evalSlug = evalObj.slug_url || evalObj.id;
@@ -191,6 +194,19 @@ export const RecentEvaluationsList: React.FC = () => {
                     );
                 })}
             </div>
+
+            <ListPagination
+                currentPage={pagination.currentPage}
+                totalPages={pagination.totalPages}
+                startIndex={pagination.startIndex}
+                endIndex={pagination.endIndex}
+                totalItems={pagination.totalItems}
+                hasPrevPage={pagination.hasPrevPage}
+                hasNextPage={pagination.hasNextPage}
+                onPrevPage={pagination.prevPage}
+                onNextPage={pagination.nextPage}
+                label="evaluaciones recientes"
+            />
         </section>
     );
 };

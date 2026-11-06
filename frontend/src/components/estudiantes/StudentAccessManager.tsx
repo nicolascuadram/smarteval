@@ -3,8 +3,10 @@ import { StudentAccessService } from '@services/StudentAccessService';
 import { GestorService, type UserCoursePermissions } from '@services/GestorService';
 import { CourseService } from '@services/CourseService';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
 import { AddStudentsModal } from './AddStudentsModal';
 import { ConfirmDialog } from '@components/ui/ConfirmDialog';
+import { TableFooter } from '@components/ui';
 import { feedback } from '@core/utils/feedback';
 import {
     GraduationCapIcon,
@@ -79,6 +81,8 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
             return emailMatch || nameMatch;
         });
     }, [students, searchQuery]);
+
+    const pagination = usePagination(filteredStudents, 10, [searchQuery]);
 
     // Eliminar estudiante individual
     const handleConfirmRemove = async () => {
@@ -278,7 +282,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-border/60">
-                                        {filteredStudents.map((item) => {
+                                        {pagination.paginatedItems.map((item) => {
                                             const u = item.usuario;
                                             const isRegistered = !!u;
                                             const displayName = u?.nombre_completo || item.correo_autorizado.split('@')[0];
@@ -366,6 +370,18 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                                     </tbody>
                                 </table>
                             </div>
+                            <TableFooter
+                                currentPage={pagination.currentPage}
+                                totalPages={pagination.totalPages}
+                                startIndex={pagination.startIndex}
+                                endIndex={pagination.endIndex}
+                                totalItems={pagination.totalItems}
+                                hasPrevPage={pagination.hasPrevPage}
+                                hasNextPage={pagination.hasNextPage}
+                                onPrevPage={pagination.prevPage}
+                                onNextPage={pagination.nextPage}
+                                label="estudiantes"
+                            />
                         </div>
                     ) : (
                         <div className="bg-surface border border-dashed border-border rounded-2xl p-10 text-center flex flex-col items-center justify-center gap-2">

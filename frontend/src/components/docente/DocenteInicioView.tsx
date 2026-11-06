@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
+import { ListPagination } from '@components/ui/ListPagination';
 import { CourseService } from '@services/CourseService';
 import { getCurrentPeriod, comparePeriods } from '@core/utils/period';
 import { CreateCourseModal } from '@components/cursos/CreateCourseModal';
@@ -55,6 +57,7 @@ export const DocenteInicioView: React.FC = () => {
 
     const currentPeriodCourses = courses.filter((c) => c.periodo === currentPeriod);
     const otherPeriodCourses = courses.filter((c) => c.periodo !== currentPeriod);
+    const currentCoursesPagination = usePagination(currentPeriodCourses, 6);
 
     return (
         <div className="flex flex-col gap-8 w-full max-w-7xl mx-auto">
@@ -161,11 +164,25 @@ export const DocenteInicioView: React.FC = () => {
                                 o consulta períodos anteriores abajo.
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                                {currentPeriodCourses.map((c) => (
-                                    <CourseCockpitCard key={c.id} course={c} isCurrentPeriod={true} />
-                                ))}
-                            </div>
+                            <>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                    {currentCoursesPagination.paginatedItems.map((c) => (
+                                        <CourseCockpitCard key={c.id} course={c} isCurrentPeriod={true} />
+                                    ))}
+                                </div>
+                                <ListPagination
+                                    currentPage={currentCoursesPagination.currentPage}
+                                    totalPages={currentCoursesPagination.totalPages}
+                                    startIndex={currentCoursesPagination.startIndex}
+                                    endIndex={currentCoursesPagination.endIndex}
+                                    totalItems={currentCoursesPagination.totalItems}
+                                    hasPrevPage={currentCoursesPagination.hasPrevPage}
+                                    hasNextPage={currentCoursesPagination.hasNextPage}
+                                    onPrevPage={currentCoursesPagination.prevPage}
+                                    onNextPage={currentCoursesPagination.nextPage}
+                                    label="asignaturas"
+                                />
+                            </>
                         )}
                     </div>
 
