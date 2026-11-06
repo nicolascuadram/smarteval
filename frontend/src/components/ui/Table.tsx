@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronLeftIcon, ChevronRightIcon } from '../icons/react/Icons';
 
 export const Table: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', children, ...props }) => {
     let footerNode: React.ReactNode = null;
@@ -110,6 +111,16 @@ export interface TableFooterProps extends React.HTMLAttributes<HTMLDivElement> {
     filtered?: number;
     label?: string;
     children?: React.ReactNode;
+    // Props de paginación interactiva
+    currentPage?: number;
+    totalPages?: number;
+    startIndex?: number;
+    endIndex?: number;
+    totalItems?: number;
+    hasPrevPage?: boolean;
+    hasNextPage?: boolean;
+    onPrevPage?: () => void;
+    onNextPage?: () => void;
 }
 
 export const TableFooter: React.FC<TableFooterProps> = ({
@@ -118,23 +129,78 @@ export const TableFooter: React.FC<TableFooterProps> = ({
     label = 'elementos',
     children,
     className = '',
+    currentPage,
+    totalPages,
+    startIndex,
+    endIndex,
+    totalItems,
+    hasPrevPage,
+    hasNextPage,
+    onPrevPage,
+    onNextPage,
     ...props
-}) => (
-    <div
-        className={`px-6 py-3.5 bg-surface border-t border-border flex items-center justify-between text-xs text-neutral ${className}`}
-        {...props}
-    >
-        {children ? (
-            children
-        ) : (
-            <span>
-                {filtered !== undefined && total !== undefined && filtered !== total
-                    ? `Mostrando ${filtered} de ${total} ${label}`
-                    : total !== undefined
-                    ? `Total: ${total} ${label}`
-                    : ''}
-            </span>
-        )}
-    </div>
-);
+}) => {
+    const isInteractive = currentPage !== undefined && totalPages !== undefined;
+    const effectiveTotal = totalItems !== undefined ? totalItems : total;
+
+    return (
+        <div
+            className={`px-6 py-3.5 bg-surface border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral ${className}`}
+            {...props}
+        >
+            {isInteractive ? (
+                <>
+                    <p className="text-xs font-medium text-neutral tabular-nums">
+                        {effectiveTotal === 0 ? (
+                            <>Mostrando <span className="font-bold text-heading tabular-nums">0</span> de <span className="font-bold text-heading tabular-nums">0</span> {label}</>
+                        ) : (
+                            <>Mostrando <span className="font-bold text-heading tabular-nums">{startIndex}–{endIndex}</span> de <span className="font-bold text-heading tabular-nums">{effectiveTotal}</span> {label}</>
+                        )}
+                    </p>
+                    <div className="flex items-center gap-2">
+                        {children}
+                        {totalPages > 1 && (
+                            <div className="inline-flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    onClick={onPrevPage}
+                                    disabled={!hasPrevPage}
+                                    aria-label="Página anterior"
+                                    className="h-8 px-2.5 rounded-lg border border-border bg-surface text-xs font-semibold text-neutral hover:bg-tertiary hover:text-heading disabled:opacity-40 disabled:pointer-events-none transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                    <ChevronLeftIcon size={16} className="w-4 h-4" />
+                                    <span>Anterior</span>
+                                </button>
+                                <span className="text-xs font-semibold text-neutral tabular-nums px-2 min-w-[6.5rem] text-center">
+                                    Página {currentPage} de {totalPages}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={onNextPage}
+                                    disabled={!hasNextPage}
+                                    aria-label="Página siguiente"
+                                    className="h-8 px-2.5 rounded-lg border border-border bg-surface text-xs font-semibold text-neutral hover:bg-tertiary hover:text-heading disabled:opacity-40 disabled:pointer-events-none transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                    <span>Siguiente</span>
+                                    <ChevronRightIcon size={16} className="w-4 h-4" />
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </>
+            ) : children ? (
+                children
+            ) : (
+                <span>
+                    {filtered !== undefined && total !== undefined && filtered !== total
+                        ? `Mostrando ${filtered} de ${total} ${label}`
+                        : total !== undefined
+                        ? `Total: ${total} ${label}`
+                        : ''}
+                </span>
+            )}
+        </div>
+    );
+};
 TableFooter.displayName = 'TableFooter';
+

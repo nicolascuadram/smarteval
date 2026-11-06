@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '@services/EvaluationService';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
 import { feedback } from '@core/utils/feedback';
 import { formatTipoEvaluacion } from '@core/utils/formatters';
 import type { Evaluacion, EstadoEvaluacion } from '@core/types/database.types';
@@ -147,6 +148,8 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
         return matchesSearch && matchesTipo && matchesEstado;
     });
 
+    const pagination = usePagination(filteredEvaluations, 10, [search, tipoFilter, estadoFilter]);
+
     const handleCreated = (newEval: Evaluacion) => {
         setEvaluations((prev) => [newEval, ...prev]);
     };
@@ -244,8 +247,8 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                 <TableBody>
                     {loading ? (
                         <TableLoadingRow colSpan={6} message="Cargando evaluaciones..." />
-                    ) : filteredEvaluations.length > 0 ? (
-                        filteredEvaluations.map((ev) => {
+                    ) : pagination.paginatedItems.length > 0 ? (
+                        pagination.paginatedItems.map((ev) => {
                             const creatorName = ev.gestor?.nombre_completo || 'Docente';
                             const isCopied = copiedId === ev.id;
                             const isVisible = ev.estado === 'VISIBLE';
@@ -382,12 +385,18 @@ export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) 
                         />
                     )}
                 </TableBody>
-                <TableFooter>
-                    <span>
-                        Mostrando <strong className="tabular-nums font-semibold text-heading">{filteredEvaluations.length}</strong> de{' '}
-                        <strong className="tabular-nums font-semibold text-heading">{evaluations.length}</strong> evaluaciones
-                    </span>
-                </TableFooter>
+                <TableFooter
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    startIndex={pagination.startIndex}
+                    endIndex={pagination.endIndex}
+                    totalItems={pagination.totalItems}
+                    hasPrevPage={pagination.hasPrevPage}
+                    hasNextPage={pagination.hasNextPage}
+                    onPrevPage={pagination.prevPage}
+                    onNextPage={pagination.nextPage}
+                    label="evaluaciones"
+                />
             </Table>
 
             {/* Modales */}

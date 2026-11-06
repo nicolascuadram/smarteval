@@ -22,8 +22,8 @@ export const HeroFileCard: React.FC<HeroFileCardProps> = ({
     onOpen,
 }) => {
     const isDoc = category === 'DOCUMENTO';
-    const titleLabel = isDoc ? 'Documento Oficial' : 'Instrumento de Corrección';
-    const subLabel = isDoc ? 'Enunciado de la evaluación' : 'Pauta oficial o rúbrica';
+    const titleLabel = isDoc ? 'Documento Oficial' : 'Instrumento Oficial';
+    const subLabel = isDoc ? 'Enunciado de la evaluación' : 'Pauta o rúbrica oficial';
     const Icon = isDoc ? FileTextIcon : FileSlidersIcon;
 
     if (!file) {

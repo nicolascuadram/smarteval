@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AdminService, type DocenteWithStats } from '@services/AdminService';
+import { usePagination } from '@core/hooks/usePagination';
 import { feedback } from '@core/utils/feedback';
 import { formatFecha } from '@core/utils/formatters';
 import { CreateDocenteModal } from './CreateDocenteModal';
@@ -67,6 +68,8 @@ export const DocentesList: React.FC = () => {
         (d.correo || '').toLowerCase().includes(search.toLowerCase())
     );
 
+    const pagination = usePagination(filteredDocentes, 10, [search]);
+
     return (
         <div className="flex flex-col gap-6">
             {/* Header */}
@@ -109,8 +112,8 @@ export const DocentesList: React.FC = () => {
                 <TableBody>
                     {loading ? (
                         <TableLoadingRow colSpan={6} text="Cargando docentes autorizados..." />
-                    ) : filteredDocentes.length > 0 ? (
-                        filteredDocentes.map((doc) => (
+                    ) : pagination.paginatedItems.length > 0 ? (
+                        pagination.paginatedItems.map((doc) => (
                             <TableRow key={doc.id}>
                                 {/* Docente */}
                                 <TableCell>
@@ -196,9 +199,18 @@ export const DocentesList: React.FC = () => {
                         />
                     )}
                 </TableBody>
-                <TableFooter>
-                    <span>Mostrando {filteredDocentes.length} de {docentes.length} docentes</span>
-                </TableFooter>
+                <TableFooter
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    startIndex={pagination.startIndex}
+                    endIndex={pagination.endIndex}
+                    totalItems={pagination.totalItems}
+                    hasPrevPage={pagination.hasPrevPage}
+                    hasNextPage={pagination.hasNextPage}
+                    onPrevPage={pagination.prevPage}
+                    onNextPage={pagination.nextPage}
+                    label="docentes"
+                />
             </Table>
 
             {/* Modal de Creación / Autorización */}

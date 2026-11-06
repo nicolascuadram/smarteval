@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
+import { ListPagination } from '@components/ui';
 import { StudentAccessService } from '@services/StudentAccessService';
 import { StudentService } from '@services/StudentService';
 import { FileService } from '@services/FileService';
@@ -175,6 +177,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
     const secondaryFiles = visibleFiles.filter(
         (f) => f.id !== officialDoc?.id && f.id !== officialInst?.id
     );
+    const secondaryPagination = usePagination(secondaryFiles, 5, [evaluacion.id]);
 
     // 1. Estado de carga / comprobación
     if (!isPublic && (authLoading || checkingAccess)) {
@@ -417,7 +420,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                                     Materiales Complementarios y de Apoyo ({secondaryFiles.length})
                                 </h3>
                                 <div className="grid grid-cols-1 gap-3">
-                                    {secondaryFiles.map((file) => {
+                                    {secondaryPagination.paginatedItems.map((file) => {
                                         const isExternalVideo =
                                             file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
                                         return (
@@ -474,6 +477,18 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                                         );
                                     })}
                                 </div>
+                                <ListPagination
+                                    currentPage={secondaryPagination.currentPage}
+                                    totalPages={secondaryPagination.totalPages}
+                                    startIndex={secondaryPagination.startIndex}
+                                    endIndex={secondaryPagination.endIndex}
+                                    totalItems={secondaryPagination.totalItems}
+                                    hasPrevPage={secondaryPagination.hasPrevPage}
+                                    hasNextPage={secondaryPagination.hasNextPage}
+                                    onPrevPage={secondaryPagination.prevPage}
+                                    onNextPage={secondaryPagination.nextPage}
+                                    label="materiales complementarios"
+                                />
                             </div>
                         )}
                     </div>

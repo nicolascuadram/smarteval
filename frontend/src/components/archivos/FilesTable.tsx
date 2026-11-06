@@ -1,10 +1,11 @@
 import React from 'react';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
 import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
 import { FileViewerModal } from './viewer';
-import { FileTextIcon, ChevronLeftIcon, ChevronRightIcon } from '@components/icons/react/Icons';
+import { FileTextIcon } from '@components/icons/react/Icons';
 import {
     Table,
     TableHeader,
@@ -75,6 +76,8 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
         renderFileIcon,
     } = useFilesTable(evalId);
 
+    const pagination = usePagination(filteredFiles, 10, [search, tipoFilter, estadoFilter]);
+
     return (
         <div className="flex flex-col gap-6">
             <FilesTableHeader
@@ -113,8 +116,8 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 <TableBody>
                     {loading ? (
                         <TableLoadingRow colSpan={5} text="Cargando material académico..." />
-                    ) : filteredFiles.length > 0 ? (
-                        filteredFiles.map((file) => (
+                    ) : pagination.paginatedItems.length > 0 ? (
+                        pagination.paginatedItems.map((file) => (
                             <FileRowItem
                                 key={file.id}
                                 file={file}
@@ -162,30 +165,18 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                         />
                     )}
                 </TableBody>
-                <TableFooter>
-                    <span>
-                        Mostrando <strong className="tabular-nums font-semibold text-heading">{filteredFiles.length}</strong> de{' '}
-                        <strong className="tabular-nums font-semibold text-heading">{files.length}</strong> archivos
-                    </span>
-                    <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            aria-label="Página anterior"
-                            className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40"
-                            disabled
-                        >
-                            <ChevronLeftIcon size={16} />
-                        </button>
-                        <button
-                            type="button"
-                            aria-label="Página siguiente"
-                            className="p-1 rounded text-placeholder hover:text-heading disabled:opacity-40"
-                            disabled
-                        >
-                            <ChevronRightIcon size={16} />
-                        </button>
-                    </div>
-                </TableFooter>
+                <TableFooter
+                    currentPage={pagination.currentPage}
+                    totalPages={pagination.totalPages}
+                    startIndex={pagination.startIndex}
+                    endIndex={pagination.endIndex}
+                    totalItems={pagination.totalItems}
+                    hasPrevPage={pagination.hasPrevPage}
+                    hasNextPage={pagination.hasNextPage}
+                    onPrevPage={pagination.prevPage}
+                    onNextPage={pagination.nextPage}
+                    label="archivos"
+                />
             </Table>
 
             {/* Modales */}

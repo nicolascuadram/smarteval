@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { NotificationService } from '@services/NotificationService';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
+import { ListPagination } from '@components/ui';
 import { NotificationRealtimeClient } from '@services/NotificationRealtimeClient';
 import type { Notificacion } from '@core/types/database.types';
 import {
@@ -126,6 +128,7 @@ export const StudentNotificationsView: React.FC = () => {
         filter === 'NO_LEIDAS'
             ? notifications.filter((n) => !n.leido)
             : notifications;
+    const pagination = usePagination(displayedNotifications, 8, [filter]);
 
     if (loading) {
         return (
@@ -237,82 +240,96 @@ export const StudentNotificationsView: React.FC = () => {
                     </div>
                 </div>
             ) : (
-                <div className="flex flex-col gap-2.5">
-                    {displayedNotifications.map((notif) => {
-                        const curso = (notif.evaluacion as any)?.curso || (notif as any)?.curso;
-                        const isUnread = !notif.leido;
+                <>
+                    <div className="flex flex-col gap-2.5">
+                        {pagination.paginatedItems.map((notif) => {
+                            const curso = (notif.evaluacion as any)?.curso || (notif as any)?.curso;
+                            const isUnread = !notif.leido;
 
-                        return (
-                            <article
-                                key={notif.id}
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => handleNotificationClick(notif)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        handleNotificationClick(notif);
-                                    }
-                                }}
-                                className={`rounded-2xl p-4 shadow-2xs transition-all cursor-pointer flex flex-col gap-2 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                                    isUnread
-                                        ? 'bg-surface border-2 border-primary/40 ring-1 ring-primary/20 hover:border-primary shadow-xs'
-                                        : 'bg-surface/80 border border-border hover:border-primary/30 opacity-90'
-                                }`}
-                            >
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="flex items-center gap-2">
-                                        {isUnread && (
-                                            <span className="w-2 h-2 rounded-full bg-primary shrink-0 animate-pulse" />
-                                        )}
-                                        {curso?.codigo && (
-                                            <span className="bg-secondary/60 text-primary text-badge font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
-                                                {curso.codigo}
+                            return (
+                                <article
+                                    key={notif.id}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => handleNotificationClick(notif)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            handleNotificationClick(notif);
+                                        }
+                                    }}
+                                    className={`rounded-2xl p-4 shadow-2xs transition-all cursor-pointer flex flex-col gap-2 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                                        isUnread
+                                            ? 'bg-surface border-2 border-primary/40 ring-1 ring-primary/20 hover:border-primary shadow-xs'
+                                            : 'bg-surface/80 border border-border hover:border-primary/30 opacity-90'
+                                    }`}
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            {isUnread && (
+                                                <span className="w-2 h-2 rounded-full bg-primary shrink-0 animate-pulse" />
+                                            )}
+                                            {curso?.codigo && (
+                                                <span className="bg-secondary/60 text-primary text-badge font-bold px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0">
+                                                    {curso.codigo}
+                                                </span>
+                                            )}
+                                            <span className="text-xs text-neutral font-medium truncate">
+                                                {notif.evaluacion?.titulo ||
+                                                    curso?.nombre ||
+                                                    (notif.tipo_evento === 'GESTOR_ASIGNADO' ? 'Equipo Docente' : 'Aviso')}
                                             </span>
-                                        )}
-                                        <span className="text-xs text-neutral font-medium truncate">
-                                            {notif.evaluacion?.titulo ||
-                                                curso?.nombre ||
-                                                (notif.tipo_evento === 'GESTOR_ASIGNADO' ? 'Equipo Docente' : 'Aviso')}
+                                        </div>
+
+                                        <span className="text-micro text-placeholder flex items-center gap-1 shrink-0">
+                                            <ClockIcon size={12} />
+                                            <span>{formatRelativeTime(notif.created_at)}</span>
                                         </span>
                                     </div>
 
-                                    <span className="text-micro text-placeholder flex items-center gap-1 shrink-0">
-                                        <ClockIcon size={12} />
-                                        <span>{formatRelativeTime(notif.created_at)}</span>
-                                    </span>
-                                </div>
+                                    <div className="flex flex-col gap-0.5">
+                                        <h2 className="text-sm sm:text-base font-bold text-heading group-hover:text-primary transition-colors">
+                                            {notif.titulo}
+                                        </h2>
+                                        <p className="text-xs text-neutral leading-relaxed">
+                                            {notif.mensaje}
+                                        </p>
+                                    </div>
 
-                                <div className="flex flex-col gap-0.5">
-                                    <h2 className="text-sm sm:text-base font-bold text-heading group-hover:text-primary transition-colors">
-                                        {notif.titulo}
-                                    </h2>
-                                    <p className="text-xs text-neutral leading-relaxed">
-                                        {notif.mensaje}
-                                    </p>
-                                </div>
-
-                                <div className="flex items-center justify-between pt-2 border-t border-border/40 text-micro">
-                                    <span className="text-primary font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                                        <span>
-                                            {notif.tipo_evento === 'GESTOR_ASIGNADO'
-                                                ? 'Ir al panel del curso'
-                                                : 'Ver evaluación'}
+                                    <div className="flex items-center justify-between pt-2 border-t border-border/40 text-micro">
+                                        <span className="text-primary font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                                            <span>
+                                                {notif.tipo_evento === 'GESTOR_ASIGNADO'
+                                                    ? 'Ir al panel del curso'
+                                                    : 'Ver evaluación'}
+                                            </span>
+                                            <ArrowRightIcon size={12} />
                                         </span>
-                                        <ArrowRightIcon size={12} />
-                                    </span>
 
-                                    {!isUnread && (
-                                        <span className="text-placeholder flex items-center gap-1 text-badge">
-                                            <CircleCheckIcon size={12} />
-                                            <span>Leída</span>
-                                        </span>
-                                    )}
-                                </div>
-                            </article>
-                        );
-                    })}
-                </div>
+                                        {!isUnread && (
+                                            <span className="text-placeholder flex items-center gap-1 text-badge">
+                                                <CircleCheckIcon size={12} />
+                                                <span>Leída</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                    <ListPagination
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.totalPages}
+                        startIndex={pagination.startIndex}
+                        endIndex={pagination.endIndex}
+                        totalItems={pagination.totalItems}
+                        hasPrevPage={pagination.hasPrevPage}
+                        hasNextPage={pagination.hasNextPage}
+                        onPrevPage={pagination.prevPage}
+                        onNextPage={pagination.nextPage}
+                        label="notificaciones"
+                    />
+                </>
             )}
         </div>
     );

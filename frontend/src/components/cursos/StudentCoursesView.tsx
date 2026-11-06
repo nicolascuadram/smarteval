@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { StudentService } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
+import { ListPagination } from '@components/ui';
 import type { StudentCourseItem } from '@core/types/database.types';
 import {
     BookOpenIcon,
@@ -53,6 +55,8 @@ export const StudentCoursesView: React.FC = () => {
             c.docente?.nombre_completo?.toLowerCase().includes(query)
         );
     });
+
+    const pagination = usePagination(filteredCourses, 6, [searchQuery]);
 
     if (loading) {
         return (
@@ -147,8 +151,9 @@ export const StudentCoursesView: React.FC = () => {
                     No se encontraron asignaturas que coincidan con "{searchQuery}".
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredCourses.map((course) => {
+                <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {pagination.paginatedItems.map((course) => {
                         const docenteName =
                             course.docente?.nombre_completo || 'Profesor Titular';
                         const isAyudante = !!course.is_ayudante;
@@ -243,7 +248,20 @@ export const StudentCoursesView: React.FC = () => {
                             </article>
                         );
                     })}
-                </div>
+                    </div>
+                    <ListPagination
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.totalPages}
+                        startIndex={pagination.startIndex}
+                        endIndex={pagination.endIndex}
+                        totalItems={pagination.totalItems}
+                        hasPrevPage={pagination.hasPrevPage}
+                        hasNextPage={pagination.hasNextPage}
+                        onPrevPage={pagination.prevPage}
+                        onNextPage={pagination.nextPage}
+                        label="asignaturas"
+                    />
+                </>
             )}
         </div>
     );

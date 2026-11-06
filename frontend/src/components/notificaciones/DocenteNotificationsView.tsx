@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { NotificationService } from '@services/NotificationService';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
+import { ListPagination } from '@components/ui';
 import { NotificationRealtimeClient } from '@services/NotificationRealtimeClient';
 import type { Notificacion } from '@core/types/database.types';
 import {
@@ -124,6 +126,7 @@ export const DocenteNotificationsView: React.FC = () => {
         filter === 'NO_LEIDAS'
             ? notifications.filter((n) => !n.leido)
             : notifications;
+    const pagination = usePagination(displayedNotifications, 8, [filter]);
 
     const renderEventIcon = (tipoEvento: string) => {
         switch (tipoEvento) {
@@ -302,59 +305,73 @@ export const DocenteNotificationsView: React.FC = () => {
                     </div>
                 </div>
             ) : (
-                <div className="flex flex-col gap-3">
-                    {displayedNotifications.map((notif) => {
-                        const isUnread = !notif.leido;
+                <>
+                    <div className="flex flex-col gap-3">
+                        {pagination.paginatedItems.map((notif) => {
+                            const isUnread = !notif.leido;
 
-                        return (
-                            <div
-                                key={notif.id}
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => handleNotificationClick(notif)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        handleNotificationClick(notif);
-                                    }
-                                }}
-                                className={`group p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-2xs hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${isUnread
-                                    ? 'bg-surface border-primary/30 ring-1 ring-primary/10 hover:border-primary/50'
-                                    : 'bg-surface/90 border-border hover:border-border/80 hover:bg-tertiary/20'
-                                    }`}
-                            >
-                                {renderEventIcon(notif.tipo_evento)}
+                            return (
+                                <div
+                                    key={notif.id}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => handleNotificationClick(notif)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            handleNotificationClick(notif);
+                                        }
+                                    }}
+                                    className={`group p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-start gap-4 shadow-2xs hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${isUnread
+                                        ? 'bg-surface border-primary/30 ring-1 ring-primary/10 hover:border-primary/50'
+                                        : 'bg-surface/90 border-border hover:border-border/80 hover:bg-tertiary/20'
+                                        }`}
+                                >
+                                    {renderEventIcon(notif.tipo_evento)}
 
-                                <div className="flex flex-col gap-1 flex-1 min-w-0">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <h3 className="text-sm font-bold text-heading group-hover:text-primary transition-colors">
-                                                {notif.titulo}
-                                            </h3>
-                                            {renderEventBadge(notif.tipo_evento)}
+                                    <div className="flex flex-col gap-1 flex-1 min-w-0">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <h3 className="text-sm font-bold text-heading group-hover:text-primary transition-colors">
+                                                    {notif.titulo}
+                                                </h3>
+                                                {renderEventBadge(notif.tipo_evento)}
+                                            </div>
+
+                                            <div className="flex items-center gap-1 text-micro text-placeholder shrink-0">
+                                                <ClockIcon size={12} />
+                                                <span>{formatRelativeTime(notif.created_at)}</span>
+                                                {isUnread && (
+                                                    <span className="w-2 h-2 rounded-full bg-primary ml-1 shrink-0" />
+                                                )}
+                                            </div>
                                         </div>
 
-                                        <div className="flex items-center gap-1 text-micro text-placeholder shrink-0">
-                                            <ClockIcon size={12} />
-                                            <span>{formatRelativeTime(notif.created_at)}</span>
-                                            {isUnread && (
-                                                <span className="w-2 h-2 rounded-full bg-primary ml-1 shrink-0" />
-                                            )}
-                                        </div>
+                                        <p className="text-xs text-neutral leading-relaxed line-clamp-2">
+                                            {notif.mensaje}
+                                        </p>
                                     </div>
 
-                                    <p className="text-xs text-neutral leading-relaxed line-clamp-2">
-                                        {notif.mensaje}
-                                    </p>
+                                    <div className="text-placeholder group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 self-center hidden sm:block">
+                                        <ArrowRightIcon size={16} />
+                                    </div>
                                 </div>
-
-                                <div className="text-placeholder group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 self-center hidden sm:block">
-                                    <ArrowRightIcon size={16} />
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
+                            );
+                        })}
+                    </div>
+                    <ListPagination
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.totalPages}
+                        startIndex={pagination.startIndex}
+                        endIndex={pagination.endIndex}
+                        totalItems={pagination.totalItems}
+                        hasPrevPage={pagination.hasPrevPage}
+                        hasNextPage={pagination.hasNextPage}
+                        onPrevPage={pagination.prevPage}
+                        onNextPage={pagination.nextPage}
+                        label="notificaciones"
+                    />
+                </>
             )}
         </div>
     );

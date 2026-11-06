@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
+import { ListPagination } from '@components/ui';
 import { CourseService } from '@services/CourseService';
 import { CourseQrModal } from '@components/cursos/CourseQrModal';
 import { CreateEvalModal } from '@components/evaluaciones/CreateEvalModal';
@@ -108,6 +110,7 @@ export const CursoInicioView: React.FC<CursoInicioViewProps> = ({ courseId }) =>
     }
 
     const visibleEvals = metrics?.evaluationsWithAccess.filter((e) => e.estado === 'VISIBLE') || [];
+    const evalPagination = usePagination(visibleEvals, 4);
 
     return (
         <div className="flex flex-col gap-8 w-full max-w-7xl mx-auto">
@@ -379,77 +382,91 @@ export const CursoInicioView: React.FC<CursoInicioViewProps> = ({ courseId }) =>
                         para ver sus métricas de interacción aquí.
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {visibleEvals.map((ev) => (
-                            <div
-                                key={ev.id}
-                                className="bg-surface border border-border rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-4 hover:shadow-sm transition-all group"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                                            <FolderIcon size={18} />
+                    <>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {evalPagination.paginatedItems.map((ev) => (
+                                <div
+                                    key={ev.id}
+                                    className="bg-surface border border-border rounded-2xl p-5 shadow-xs flex flex-col justify-between gap-4 hover:shadow-sm transition-all group"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex items-center gap-2.5">
+                                            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                                <FolderIcon size={18} />
+                                            </div>
+                                            <div>
+                                                <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
+                                                    {formatTipoDoc(ev.tipo)}
+                                                </span>
+                                                <a
+                                                    href={`/docente/curso/${courseId}/evaluacion/${ev.id}`}
+                                                    className="text-base font-bold text-heading group-hover:text-primary transition-colors block line-clamp-1"
+                                                >
+                                                    {ev.titulo}
+                                                </a>
+                                            </div>
+                                        </div>
+                                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-success-bg text-success border border-success-border shrink-0">
+                                            Visible
+                                        </span>
+                                    </div>
+
+                                    <div className="bg-secondary/30 rounded-xl p-3 grid grid-cols-3 text-center gap-2">
+                                        <div>
+                                            <span className="text-xs text-neutral block">Total</span>
+                                            <span className="text-base font-bold text-heading tabular-nums">
+                                                {ev.totalAccesses}
+                                            </span>
+                                        </div>
+                                        <div className="border-x border-border/80">
+                                            <span className="text-xs text-neutral block">QR</span>
+                                            <span className="text-base font-bold text-primary tabular-nums">
+                                                {ev.qrAccesses}
+                                            </span>
                                         </div>
                                         <div>
-                                            <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
-                                                {formatTipoDoc(ev.tipo)}
+                                            <span className="text-xs text-neutral block">Directo</span>
+                                            <span className="text-base font-bold text-heading tabular-nums">
+                                                {ev.directAccesses}
                                             </span>
-                                            <a
-                                                href={`/docente/curso/${courseId}/evaluacion/${ev.id}`}
-                                                className="text-base font-bold text-heading group-hover:text-primary transition-colors block line-clamp-1"
-                                            >
-                                                {ev.titulo}
-                                            </a>
                                         </div>
                                     </div>
-                                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-success-bg text-success border border-success-border shrink-0">
-                                        Visible
-                                    </span>
-                                </div>
 
-                                <div className="bg-secondary/30 rounded-xl p-3 grid grid-cols-3 text-center gap-2">
-                                    <div>
-                                        <span className="text-xs text-neutral block">Total</span>
-                                        <span className="text-base font-bold text-heading tabular-nums">
-                                            {ev.totalAccesses}
-                                        </span>
-                                    </div>
-                                    <div className="border-x border-border/80">
-                                        <span className="text-xs text-neutral block">QR</span>
-                                        <span className="text-base font-bold text-primary tabular-nums">
-                                            {ev.qrAccesses}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <span className="text-xs text-neutral block">Directo</span>
-                                        <span className="text-base font-bold text-heading tabular-nums">
-                                            {ev.directAccesses}
-                                        </span>
+                                    <div className="flex items-center justify-between pt-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedEvalQr(ev)}
+                                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:bg-primary/10 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer min-h-[36px]"
+                                            title="Ver, descargar o proyectar código QR de la evaluación"
+                                            aria-label={`Código QR de la evaluación ${ev.titulo}`}
+                                        >
+                                            <ScanQrCodeIcon size={14} />
+                                            <span>Código QR</span>
+                                        </button>
+                                        <a
+                                            href={`/docente/curso/${courseId}/evaluacion/${ev.id}`}
+                                            className="inline-flex items-center gap-1 text-xs font-bold text-primary group-hover:translate-x-0.5 transition-transform"
+                                        >
+                                            <span>Abrir Evaluación</span>
+                                            <ArrowRightIcon size={14} />
+                                        </a>
                                     </div>
                                 </div>
-
-                                <div className="flex items-center justify-between pt-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => setSelectedEvalQr(ev)}
-                                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:bg-primary/10 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer min-h-[36px]"
-                                        title="Ver, descargar o proyectar código QR de la evaluación"
-                                        aria-label={`Código QR de la evaluación ${ev.titulo}`}
-                                    >
-                                        <ScanQrCodeIcon size={14} />
-                                        <span>Código QR</span>
-                                    </button>
-                                    <a
-                                        href={`/docente/curso/${courseId}/evaluacion/${ev.id}`}
-                                        className="inline-flex items-center gap-1 text-xs font-bold text-primary group-hover:translate-x-0.5 transition-transform"
-                                    >
-                                        <span>Abrir Evaluación</span>
-                                        <ArrowRightIcon size={14} />
-                                    </a>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                        <ListPagination
+                            currentPage={evalPagination.currentPage}
+                            totalPages={evalPagination.totalPages}
+                            startIndex={evalPagination.startIndex}
+                            endIndex={evalPagination.endIndex}
+                            totalItems={evalPagination.totalItems}
+                            hasPrevPage={evalPagination.hasPrevPage}
+                            hasNextPage={evalPagination.hasNextPage}
+                            onPrevPage={evalPagination.prevPage}
+                            onNextPage={evalPagination.nextPage}
+                            label="evaluaciones visibles"
+                        />
+                    </>
                 )}
             </div>
 

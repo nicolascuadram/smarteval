@@ -230,11 +230,15 @@ El sistema DEBE (SHALL) permitir al titular o administrador revocar la asignaci�
 ---
 
 ### Requirement: Gestión de la Lista Blanca de Estudiantes
-El sistema DEBE (SHALL) proveer capacidades para enrolar listas de estudiantes tanto por ingreso manual como mediante la importación de archivos CSV y texto delimitado, aplicando una extracción resiliente de correos institucionales de alumnos (`@alumnos.utalca.cl`) agnóstica a la estructura de columnas o encabezados, sanitizando el formato y omitiendo duplicados.
+El sistema DEBE (SHALL) proveer capacidades para enrolar listas de estudiantes tanto por ingreso manual como mediante la importación de archivos CSV y texto delimitado, aplicando una extracción resiliente de correos institucionales de alumnos (`@alumnos.utalca.cl`) y desplegando la nómina en una tabla paginada.
 
 #### Scenario: Carga masiva con correos válidos y repetidos
 - **WHEN** el docente envía una lista de correos con espacios, mayúsculas y algunos correos previamente existentes
 - **THEN** el sistema normaliza cada correo a minúsculas, inserta exclusivamente los nuevos registros en `tabla_control_acceso` y devuelve el resumen `{ added, ignored, errors }`.
+
+#### Scenario: Paginación de la tabla de estudiantes autorizados
+- **WHEN** el curso posee más de 10 estudiantes autorizados en su lista de acceso
+- **THEN** la tabla segmenta a 10 estudiantes por página e integra controles de paginación en `TableFooter` que permiten navegar sin alterar el scroll.
 
 #### Scenario: Importación resiliente desde archivo CSV con columnas heterogéneas
 - **WHEN** el docente carga un archivo CSV que contiene múltiples columnas (tales como RUT, nombres, matrículas, notas) y delimitadores variados (comas o puntos y comas)
@@ -262,13 +266,15 @@ El sistema DEBE (SHALL) resolver el acceso al curso evaluando si la asignatura o
 ---
 
 ### Requirement: Visualización de Cursos y Ayudantías para Estudiantes
-El sistema DEBE (SHALL) presentar a cada estudiante sus asignaturas ordenadas, destacando en primer lugar los cursos donde actúa como Ayudante de cátedra.
+El sistema DEBE (SHALL) presentar a cada estudiante sus asignaturas ordenadas, destacando en primer lugar los cursos donde actúa como Ayudante de cátedra y paginando la cuadrícula para evitar scrolls extensos.
 
 #### Scenario: Consulta de asignaturas del estudiante
 - **WHEN** un estudiante carga su panel de cursos en `/estudiante/cursos`
 - **THEN** el sistema lista las ayudantías con indicador prioritario `is_ayudante = true` seguidas por los cursos regulares en los que está matriculado o ha interactuado.
 
----
+#### Scenario: Paginación de tarjetas de cursos del estudiante
+- **WHEN** el estudiante está enrolado o participa en más de 6 asignaturas
+- **THEN** la cuadrícula de cursos se pagina a 6 tarjetas por página utilizando el componente `ListPagination`.
 
 ### Requirement: Acceso y Auditoría de Asignaturas mediante Código QR
 El sistema DEBE (SHALL) resolver el acceso de estudiantes mediante códigos QR y enlaces `/c/[id_curso]`, aplicando las reglas de visibilidad pública o restringida y auditando el ingreso.

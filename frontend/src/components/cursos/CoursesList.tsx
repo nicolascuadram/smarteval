@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { CourseService } from '@services/CourseService';
 import { useAuth } from '@core/hooks/useAuth';
+import { usePagination } from '@core/hooks/usePagination';
 import type { Curso } from '@core/types/database.types';
 import { CourseCard } from './CourseCard';
 import { CreateCourseModal } from './CreateCourseModal';
 import { EditCourseModal } from './EditCourseModal';
 import { ListFilterIcon, PlusIcon, LayoutGridIcon } from '@components/icons/react/Icons';
-import { SearchInput } from '@components/ui';
+import { SearchInput, ListPagination } from '@components/ui';
 
 export const CoursesList: React.FC = () => {
     const { user, loading: authLoading } = useAuth();
@@ -52,6 +53,8 @@ export const CoursesList: React.FC = () => {
 
         return matchesSearch && matchesPeriod;
     });
+
+    const pagination = usePagination(filteredCourses, 6, [search, selectedPeriod]);
 
     const handleCourseCreated = (newCourse: Curso) => {
         setCourses((prev) => [newCourse, ...prev]);
@@ -147,18 +150,32 @@ export const CoursesList: React.FC = () => {
                     ))}
                 </div>
             ) : filteredCourses.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    {filteredCourses.map((course, index) => (
-                        <CourseCard
-                            key={course.id}
-                            course={course}
-                            index={index}
-                            currentUserId={user?.id}
-                            currentUserRole={user?.rol}
-                            onEdit={(c) => setEditingCourse(c)}
-                        />
-                    ))}
-                </div>
+                <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        {pagination.paginatedItems.map((course, index) => (
+                            <CourseCard
+                                key={course.id}
+                                course={course}
+                                index={(pagination.currentPage - 1) * pagination.pageSize + index}
+                                currentUserId={user?.id}
+                                currentUserRole={user?.rol}
+                                onEdit={(c) => setEditingCourse(c)}
+                            />
+                        ))}
+                    </div>
+                    <ListPagination
+                        currentPage={pagination.currentPage}
+                        totalPages={pagination.totalPages}
+                        startIndex={pagination.startIndex}
+                        endIndex={pagination.endIndex}
+                        totalItems={pagination.totalItems}
+                        hasPrevPage={pagination.hasPrevPage}
+                        hasNextPage={pagination.hasNextPage}
+                        onPrevPage={pagination.prevPage}
+                        onNextPage={pagination.nextPage}
+                        label="asignaturas"
+                    />
+                </>
             ) : (
                 <div className="bg-surface rounded-2xl border border-dashed border-border p-12 text-center flex flex-col items-center justify-center">
                     <div className="p-3 bg-tertiary rounded-full text-neutral mb-3">
