@@ -7,7 +7,7 @@ import type { RolUsuario } from '@core/types/database.types';
 interface AuthGuardProps {
     allowedRoles: RolUsuario[];
     courseId?: string;
-    children: React.ReactNode;
+    children?: React.ReactNode;
 }
 
 export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, children }) => {
@@ -64,16 +64,16 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, ch
         }
     }, [user, status, loading, allowedRoles, isCourseGestor]);
 
-    // Durante SSR, siempre renderizar children para emitir el árbol completo al HTML del servidor
-    // y evitar discrepancias de hidratación (error #418) al navegar con Astro ClientRouter
+    // Durante SSR, siempre renderizar children (o null si es componente independiente)
+    // para concordar 100% con la hidratación de Astro ClientRouter
     if (typeof window === 'undefined') {
-        return <>{children}</>;
+        return children ? <>{children}</> : null;
     }
 
     // Si el usuario no está autenticado o no tiene permisos, mostrar pantalla de redirección
     if (status === 'UNAUTHENTICATED' || (isCourseGestor === false && user && !allowedRoles.includes(user.rol))) {
         return (
-            <div className="w-full h-full min-h-[60vh] flex flex-col items-center justify-center gap-3">
+            <div className="fixed inset-0 z-50 bg-background flex flex-col items-center justify-center gap-3">
                 <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
                 <span className="text-xs font-semibold text-neutral/70">Redirigiendo...</span>
             </div>
@@ -83,12 +83,12 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, ch
     // Mientras se verifican permisos específicos de ayudante en base de datos
     if (user && !allowedRoles.includes(user.rol) && isCourseGestor === null) {
         return (
-            <div className="w-full h-full min-h-[60vh] flex flex-col items-center justify-center gap-3">
+            <div className="fixed inset-0 z-50 bg-background flex flex-col items-center justify-center gap-3">
                 <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />
                 <span className="text-xs font-semibold text-neutral/70">Verificando permisos de acceso...</span>
             </div>
         );
     }
 
-    return <>{children}</>;
+    return children ? <>{children}</> : null;
 };
