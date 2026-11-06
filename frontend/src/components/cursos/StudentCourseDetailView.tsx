@@ -47,6 +47,9 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
         };
     }, [authLoading, courseId, user?.id]);
 
+    const visibleEvaluaciones = detail?.evaluaciones?.filter((ev) => ev.estado === 'VISIBLE') || [];
+    const pagination = usePagination(visibleEvaluaciones, 5, [courseId]);
+
     if (loading) {
         return (
             <div className="flex flex-col gap-5">
@@ -90,9 +93,7 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
         );
     }
 
-    const { curso, isAyudante, evaluaciones } = detail;
-    const visibleEvaluaciones = evaluaciones.filter((ev) => ev.estado === 'VISIBLE');
-    const pagination = usePagination(visibleEvaluaciones, 5, [courseId]);
+    const { curso, isAyudante } = detail;
     const docente = curso.docente;
 
     return (
