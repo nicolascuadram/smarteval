@@ -1,6 +1,6 @@
 import io
 import logging
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET
 import zipfile
 
 try:

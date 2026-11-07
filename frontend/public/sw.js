@@ -1,6 +1,3 @@
-// Keep Workbox injection placeholder exactly once
-self.__SMARTEVAL_PRECACHES = self.__WB_MANIFEST;
-
 self.addEventListener('install', () => {
   self.skipWaiting();
 });

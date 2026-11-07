@@ -51,7 +51,7 @@ try {
     // Contexto precargado para fábricas de plantillas
     const contexto: ContextoPlantilla = {
         cursoNombre: course?.nombre,
-        cursoCodigo: course?.codigo,
+        cursoCodigo: course?.codigo ?? undefined,
         cursoPeriodo: course?.periodo,
         docenteNombre: course?.docente?.nombre_completo || "Docente",
         evaluacionTitulo: evaluation?.titulo,

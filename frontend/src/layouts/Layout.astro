@@ -3,7 +3,6 @@ import Navbar from '@components/navigation/Navbar.astro';
 import Footer from '@components/navigation/Footer.astro';
 import { FeedbackContainer } from '@components/ui/FeedbackContainer';
 import { AiGenerationWidget } from '@components/ia/AiGenerationWidget';
-import { pwaInfo } from "virtual:pwa-info";
 import { ClientRouter } from "astro:transitions";
 import "../assets/styles/global.css";
 
@@ -31,13 +30,7 @@ const {
 		<meta name="description" content={description} />
 		<title>{title}</title>
 		<ClientRouter />
-		{
-			pwaInfo ? (
-				<Fragment set:html={pwaInfo.webManifest.linkTag} />
-			) : (
-				<link rel="manifest" href="/manifest.webmanifest" />
-			)
-		}
+		<link rel="manifest" href="/manifest.webmanifest" />
 		<script is:inline>
 			window.__deferredPwaPrompt = null;
 			window.addEventListener("beforeinstallprompt", (e) => {
@@ -61,9 +54,12 @@ const {
 		<Footer />
 		<FeedbackContainer client:idle transition:persist="smarteval-feedback" />
 		<AiGenerationWidget client:idle transition:persist="smarteval-ai-widget" />
-		<script>
-			import { registerSW } from "virtual:pwa-register";
-			registerSW({ immediate: true });
+		<script is:inline>
+			if ("serviceWorker" in navigator) {
+				window.addEventListener("load", () => {
+					navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+				});
+			}
 		</script>
 	</body>
 </html>

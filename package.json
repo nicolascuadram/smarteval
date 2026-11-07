@@ -32,7 +32,13 @@
     "impeccable": "node scripts/impeccable.mjs",
     "icons:generate": "node scripts/generate-brand-icons.mjs",
     "design:detect": "node scripts/impeccable.mjs detect --no-advisory frontend/src",
-    "design:audit": "node scripts/impeccable.mjs detect frontend/src"
+    "design:audit": "node scripts/impeccable.mjs detect frontend/src",
+    "audit": "node scripts/audit-all.mjs",
+    "audit:db": "node scripts/audit-db-security.mjs",
+    "audit:secrets": "node scripts/audit-secrets.mjs",
+    "audit:python": "python -m bandit -r ai-service -ll",
+    "audit:pip": "python -m pip_audit -r ai-service/requirements.txt",
+    "audit:deps": "pnpm audit"
   },
   "devDependencies": {
     "@fission-ai/openspec": "^1.15.0"
