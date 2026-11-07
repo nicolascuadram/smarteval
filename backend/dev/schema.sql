@@ -239,12 +239,16 @@ CREATE TABLE IF NOT EXISTS public.tabla_archivo (
         ON DELETE CASCADE
 );
 
+-- Garantizar idempotencia si tabla_archivo ya existía en entornos previos
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS estado_visibilidad public.estado_visibilidad_archivo NOT NULL DEFAULT 'OCULTO'::public.estado_visibilidad_archivo;
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS datos_plantilla JSONB;
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS es_contexto_ia BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS estado_indexacion public.estado_indexacion DEFAULT 'NOT_INDEXED' NOT NULL;
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS es_destacado BOOLEAN NOT NULL DEFAULT false;
+
 COMMENT ON TABLE public.tabla_archivo IS 'Almacena los metadatos, etiquetas técnicas y restricciones horarias de los archivos subidos a una evaluación.';
 COMMENT ON COLUMN public.tabla_archivo.datos_plantilla IS 'Estructura JSON con los bloques, configuración y contenido editable cuando origen = ''PLANTILLA'' o ''IA''. NULL para archivos subidos manualmente.';
 COMMENT ON COLUMN public.tabla_archivo.es_destacado IS 'Indica si el archivo es el material oficial destacado de la evaluación (máximo 1 DOCUMENTO y 1 INSTRUMENTO por evaluación).';
-
--- Garantizar idempotencia si tabla_archivo ya existía en entornos previos
-ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS es_destacado BOOLEAN NOT NULL DEFAULT false;
 
 -- =========================================================================
 -- TABLA ACCESO
@@ -314,6 +318,14 @@ CREATE TABLE IF NOT EXISTS public.tabla_notificacion (
         REFERENCES public.tabla_usuario(id) 
         ON DELETE SET NULL
 );
+
+-- Garantizar idempotencia en tabla_notificacion si fue creada en revisiones iniciales
+ALTER TABLE public.tabla_notificacion ALTER COLUMN ref_evaluacion DROP NOT NULL;
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS ref_curso UUID REFERENCES public.tabla_curso(id) ON DELETE CASCADE;
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS ref_emisor UUID REFERENCES public.tabla_usuario(id) ON DELETE SET NULL;
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS tipo_evento VARCHAR(50) NOT NULL DEFAULT 'AVISO_DOCENTE';
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS url_destino TEXT NOT NULL DEFAULT '/';
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 COMMENT ON TABLE public.tabla_notificacion IS 'Almacena el historial de alertas generadas para los usuarios registrados en el sistema.';
 
@@ -405,6 +417,9 @@ CREATE TABLE IF NOT EXISTS public.tabla_vector (
         REFERENCES public.tabla_archivo(id) 
         ON DELETE CASCADE
 );
+
+-- Garantizar idempotencia en tabla_vector
+ALTER TABLE public.tabla_vector ADD COLUMN IF NOT EXISTS tsv TSVECTOR GENERATED ALWAYS AS (to_tsvector('spanish', content)) STORED;
 
 COMMENT ON TABLE public.tabla_vector IS 'Fila por fragmento vectorizado. Estructura compatible con LangChain SupabaseVectorStore.';
 
@@ -1061,4 +1076,4 @@ GRANT EXECUTE ON FUNCTION public.fn_asignar_archivo_destacado(UUID) TO authentic
 
 
 
-
+
