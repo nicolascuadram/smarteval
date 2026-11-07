@@ -2,36 +2,38 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
-describe('Auditoría y Validación de Especificaciones PWA', () => {
+describe('Auditoría y Validación de Especificaciones PWA Nativa', () => {
     const frontendRoot = path.resolve(__dirname, '../..');
-    const astroConfigPath = path.join(frontendRoot, 'astro.config.mjs');
-    const swPath = path.join(frontendRoot, 'src/sw.js');
     const publicDir = path.join(frontendRoot, 'public');
+    const manifestPath = path.join(publicDir, 'manifest.webmanifest');
+    const swPath = path.join(publicDir, 'sw.js');
+    const layoutPath = path.join(frontendRoot, 'src/layouts/Layout.astro');
 
-    describe('1. Web App Manifest y Configuración de AstroPWA', () => {
-        it('debe definir AstroPWA con estrategia injectManifest apuntando a src/sw.js', () => {
-            expect(fs.existsSync(astroConfigPath)).toBe(true);
-            const content = fs.readFileSync(astroConfigPath, 'utf-8');
+    describe('1. Web App Manifest Estático (public/manifest.webmanifest)', () => {
+        it('debe existir y ser un archivo JSON válido con metadatos institucionales', () => {
+            expect(fs.existsSync(manifestPath)).toBe(true);
+            const raw = fs.readFileSync(manifestPath, 'utf-8');
+            const manifest = JSON.parse(raw);
 
-            expect(content).toContain("strategies: 'injectManifest'");
-            expect(content).toContain("srcDir: 'src'");
-            expect(content).toContain("filename: 'sw.js'");
-            expect(content).toContain("display: 'standalone'");
-            expect(content).toContain("theme_color: '#004AC6'");
-            expect(content).toContain("background_color: '#F9F9FF'");
-            expect(content).toContain("name: 'SmartEval'");
-            expect(content).toContain("short_name: 'SmartEval'");
+            expect(manifest.name).toBe('SmartEval');
+            expect(manifest.short_name).toBe('SmartEval');
+            expect(manifest.display).toBe('standalone');
+            expect(manifest.theme_color).toBe('#004AC6');
+            expect(manifest.background_color).toBe('#F9F9FF');
         });
 
         it('debe registrar íconos 192x192, 512x512 y 512-maskable en el manifiesto', () => {
-            const content = fs.readFileSync(astroConfigPath, 'utf-8');
+            const raw = fs.readFileSync(manifestPath, 'utf-8');
+            const manifest = JSON.parse(raw);
 
-            expect(content).toContain("src: '/pwa-192x192.png'");
-            expect(content).toContain("sizes: '192x192'");
-            expect(content).toContain("src: '/pwa-512x512.png'");
-            expect(content).toContain("sizes: '512x512'");
-            expect(content).toContain("src: '/pwa-512-maskable.png'");
-            expect(content).toContain("purpose: 'maskable'");
+            expect(Array.isArray(manifest.icons)).toBe(true);
+            expect(manifest.icons).toEqual(
+                expect.arrayContaining([
+                    expect.objectContaining({ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }),
+                    expect.objectContaining({ src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' }),
+                    expect.objectContaining({ src: '/pwa-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' })
+                ])
+            );
         });
 
         it('debe contar con los archivos de imagen de los íconos PWA en frontend/public', () => {
@@ -48,14 +50,24 @@ describe('Auditoría y Validación de Especificaciones PWA', () => {
             expect(fs.existsSync(iconMaskable)).toBe(true);
             expect(fs.statSync(iconMaskable).size).toBeGreaterThan(1000);
         });
+
+        it('debe enlazar /manifest.webmanifest y registrar /sw.js de forma nativa en Layout.astro', () => {
+            expect(fs.existsSync(layoutPath)).toBe(true);
+            const layoutContent = fs.readFileSync(layoutPath, 'utf-8');
+
+            expect(layoutContent).toContain('href="/manifest.webmanifest"');
+            expect(layoutContent).toContain('navigator.serviceWorker.register("/sw.js"');
+            expect(layoutContent).not.toContain('virtual:pwa-info');
+            expect(layoutContent).not.toContain('virtual:pwa-register');
+        });
     });
 
-    describe('2. Estructura y Manejadores del Service Worker (sw.js)', () => {
-        it('debe contener el punto de inyección __WB_MANIFEST y listener fetch pass-through', () => {
+    describe('2. Estructura y Manejadores del Service Worker Nativo (public/sw.js)', () => {
+        it('debe ser un Service Worker nativo sin dependencias de Workbox y con listener fetch pass-through', () => {
             expect(fs.existsSync(swPath)).toBe(true);
             const swContent = fs.readFileSync(swPath, 'utf-8');
 
-            expect(swContent).toContain('self.__WB_MANIFEST');
+            expect(swContent).not.toContain('__WB_MANIFEST');
             expect(swContent).toMatch(/addEventListener\(['"]fetch['"]/);
             expect(swContent).toContain('event.respondWith(fetch(event.request))');
         });

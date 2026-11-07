@@ -509,6 +509,7 @@ CREATE INDEX IF NOT EXISTS idx_docente_autorizado_correo ON public.tabla_docente
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER 
 SECURITY DEFINER -- Permite ejecutar la función con privilegios elevados del sistema
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     default_rol public.rol_usuario;
@@ -775,6 +776,7 @@ CREATE OR REPLACE FUNCTION public.cambiar_dimension_embeddings(nueva_dimension I
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     TRUNCATE TABLE public.tabla_vector;
@@ -1002,6 +1004,7 @@ CREATE OR REPLACE FUNCTION public.fn_es_docente_autorizado(p_correo TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     RETURN EXISTS (
@@ -1026,6 +1029,7 @@ CREATE OR REPLACE FUNCTION public.fn_asignar_archivo_destacado(p_archivo_id UUID
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_eval_id UUID;
