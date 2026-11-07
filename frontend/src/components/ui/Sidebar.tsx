@@ -77,12 +77,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const fallbackUserName = isAyudante ? 'Ayudante' : defaultUserName;
     const fallbackUserEmail = isAyudante ? 'ayudante@utalca.cl' : defaultUserEmail;
 
-    const isCollapsed = useStore($sidebarCollapsed);
+    const isCollapsedStore = useStore($sidebarCollapsed);
     const [isHeaderHovered, setIsHeaderHovered] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isMounted, setIsMounted] = useState(false);
     const userMenuRef = useRef<HTMLDivElement>(null);
+
+    // Evitar desajustes de hidratación (SSR vs primer render cliente) cuando el menú está colapsado
+    const isCollapsed = isMounted ? isCollapsedStore : false;
 
     // Sincronizar estado colapsado guardado tras la hidratación inicial
     useEffect(() => {

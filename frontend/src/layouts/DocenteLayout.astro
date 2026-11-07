@@ -33,6 +33,7 @@ const currentPath = Astro.url.pathname;
         <!-- Sidebar Reactivo del Docente -->
         <DocenteSidebar
             client:load
+            transition:persist="docente-sidebar"
             context={context}
             activeTab={activeTab}
             courseId={courseId}
