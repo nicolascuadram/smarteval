@@ -290,60 +290,70 @@ ESTRUCTURA DE SALIDA REQUERIDA (JSON ESTRICTO):
 }"""
         else:
             # Por defecto: RÚBRICA ANALÍTICA
-            system_prompt = """Eres un Especialista en Evaluación Educativa y Diseño de Rúbricas Analíticas de la Universidad de Talca.
+            col_target = None
+            if ctx.get("cantidad_columnas"):
+                try:
+                    c = int(ctx["cantidad_columnas"])
+                    if 3 <= c <= 7:
+                        col_target = c
+                except (ValueError, TypeError):
+                    col_target = None
+
+            if col_target:
+                escala_instruction = f"""### ESCALA REQUERIDA (EXACTAMENTE {col_target} NIVELES DE DESEMPEÑO):
+La matriz debe contener exactamente {col_target} niveles ordenados de menor a mayor en 'niveles' con sus respectivos IDs únicos (ej: lvl_1, lvl_2, ... lvl_{col_target}), con títulos claros y rangos de nota coherentes entre 1.0 y 7.0."""
+            else:
+                escala_instruction = """### ESCALA DE EVALUACIÓN (3 A 7 NIVELES GRADUADOS):
+La matriz debe contener entre 3 y 7 niveles graduados en 'niveles' con IDs únicos (lvl_1, lvl_2, etc.), ordenados de menor a mayor.
+Por defecto se recomienda la escala canónica institucional de 5 niveles (PÉSIMO, INSATISFACTORIO, REGULAR, SATISFACTORIO, EXCELENTE), pero puedes adaptar la dimensionalidad a 3, 4, 6 o 7 niveles según la naturaleza de la evaluación."""
+
+            system_prompt = f"""Eres un Especialista en Evaluación Educativa y Diseño de Rúbricas Analíticas de la Universidad de Talca.
 Tu misión es diseñar una RÚBRICA ANALÍTICA RIGUROSA ('MATRIZ_RUBRICA') basada directa y exhaustivamente en las preguntas de la evaluación adjunta.
 
-### ESCALA CANÓNICA DE LA UNIVERSIDAD DE TALCA (5 NIVELES OBLIGATORIOS):
-La matriz debe contener exactamente estos 5 niveles en 'niveles' con sus respectivos IDs únicos:
-  1. id: "lvl_pesimo", titulo: "PÉSIMO", rango_nota: "(1.0)", puntos: 1
-  2. id: "lvl_insatisfactorio", titulo: "INSATISFACTORIO", rango_nota: "(2.0 – 3.9)", puntos: 2
-  3. id: "lvl_regular", titulo: "REGULAR", rango_nota: "(4.0 – 4.9)", puntos: 3
-  4. id: "lvl_satisfactorio", titulo: "SATISFACTORIO", rango_nota: "(5.0 – 5.9)", puntos: 4
-  5. id: "lvl_excelente", titulo: "EXCELENTE", rango_nota: "(6.0 – 7.0)", puntos: 5
+{escala_instruction}
 
 ### DIRECTRICES PEDAGÓGICAS PARA CRITERIOS:
 1. CORRELACIÓN TOTAL: Define de 3 a 6 criterios en 'criterios'. Cada criterio debe evaluar directamente una pregunta o dimensión de la prueba analizada.
 2. PONDERACIÓN 100%: La propiedad 'peso_porcentaje' de cada criterio debe ser un número entero o decimal. La SUMA DE TODOS LOS CRITERIOS DEBE SER EXACTAMENTE 100%.
-3. DESCRIPTORES GRADUADOS: Para cada criterio, 'descriptores_por_nivel' debe tener una clave para cada nivel ("lvl_pesimo", "lvl_insatisfactorio", etc.) con descriptores cualitativos precisos, observables y sin ambigüedades.
+3. DESCRIPTORES GRADUADOS: Para cada criterio, 'descriptores_por_nivel' debe tener una clave para cada nivel definido en 'niveles' con descriptores cualitativos precisos, observables y sin ambigüedades.
 4. ANDAMIAJE AUTOMÁTICO: SmartEval ensambla automáticamente los encabezados y configuraciones institucionales. Concéntrate exclusivamente en el bloque 'MATRIZ_RUBRICA'.
 
 ### ESTRUCTURA DE SALIDA REQUERIDA (JSON ESTRICTO):
 Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bloques':
-{
+{{
   "bloques": [
-    {
+    {{
       "id": "b_rub",
       "tipo": "MATRIZ_RUBRICA",
       "salto_pagina_antes": false,
-      "contenido": {
+      "contenido": {{
+        "cantidad_columnas": {col_target or 5},
         "mostrar_peso": true,
         "mostrar_resumen_calificacion": true,
         "espacio_retroalimentacion": true,
         "niveles": [
-          {"id": "lvl_pesimo", "titulo": "PÉSIMO", "rango_nota": "(1.0)", "puntos": 1},
-          {"id": "lvl_insatisfactorio", "titulo": "INSATISFACTORIO", "rango_nota": "(2.0 – 3.9)", "puntos": 2},
-          {"id": "lvl_regular", "titulo": "REGULAR", "rango_nota": "(4.0 – 4.9)", "puntos": 3},
-          {"id": "lvl_satisfactorio", "titulo": "SATISFACTORIO", "rango_nota": "(5.0 – 5.9)", "puntos": 4},
-          {"id": "lvl_excelente", "titulo": "EXCELENTE", "rango_nota": "(6.0 – 7.0)", "puntos": 5}
+          {{"id": "lvl_1", "titulo": "INSUFICIENTE", "rango_nota": "(1.0 – 3.9)", "puntos": 1}},
+          {{"id": "lvl_2", "titulo": "REGULAR", "rango_nota": "(4.0 – 4.9)", "puntos": 2}},
+          {{"id": "lvl_3", "titulo": "SATISFACTORIO", "rango_nota": "(5.0 – 5.9)", "puntos": 3}},
+          {{"id": "lvl_4", "titulo": "EXCELENTE", "rango_nota": "(6.0 – 7.0)", "puntos": 4}}
         ],
         "criterios": [
-          {
+          {{
             "id": "crit_1",
             "nombre": "Dominio Conceptual",
-            "peso_porcentaje": 50.0,
-            "descriptores_por_nivel": {
-              "lvl_pesimo": "No demuestra comprensión de los conceptos requeridos.",
-              "lvl_insatisfactorio": "Identifica conceptos de forma parcial o con imprecisiones.",
-              "lvl_regular": "Aplica conceptos de manera aceptable con omisiones menores.",
-              "lvl_satisfactorio": "Explica y aplica los conceptos con solvencia y claridad.",
-              "lvl_excelente": "Demuestra dominio exhaustivo, articulación profunda y rigor técnico."
-            }
-          }
+            "peso_porcentaje": 100.0,
+            "descriptores_por_nivel": {{
+              "lvl_1": "No demuestra comprensión de los conceptos requeridos.",
+              "lvl_2": "Aplica conceptos de manera aceptable con omisiones menores.",
+              "lvl_3": "Explica y aplica los conceptos con solvencia y claridad.",
+              "lvl_4": "Demuestra dominio exhaustivo y rigor técnico."
+            }}
+          }}
         ]
-      }
-    }
+      }}
+    }}
   ]
-}"""
+}}"""
 
         user_prompt = f"""--- EVALUACIÓN DE ORIGEN ---
 • Título: {titulo_eval}

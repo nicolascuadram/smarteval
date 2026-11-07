@@ -7,6 +7,7 @@ import type {
     SeccionTituloPayload,
     ItemPreguntaPayload,
     MatrizRubricaPayload,
+    NivelDesempeno,
     TablaListaCotejoPayload,
 } from '../../types/template.types';
 
@@ -161,6 +162,53 @@ export const crearPresetPrueba = (ctx: ContextoPlantilla): DocumentoPlantillaJSO
     };
 };
 
+export const obtenerNivelesPorDefecto = (cantidad: number = 5): NivelDesempeno[] => {
+    const num = Math.min(Math.max(Math.round(cantidad) || 5, 3), 7);
+    switch (num) {
+        case 3:
+            return [
+                { id: generateId(), titulo: 'INSUFICIENTE', rango_nota: '(1.0 – 3.9)', puntos: 1 },
+                { id: generateId(), titulo: 'ACEPTABLE', rango_nota: '(4.0 – 5.9)', puntos: 2 },
+                { id: generateId(), titulo: 'SOBRESALIENTE', rango_nota: '(6.0 – 7.0)', puntos: 3 },
+            ];
+        case 4:
+            return [
+                { id: generateId(), titulo: 'INICIAL', rango_nota: '(1.0 – 3.9)', puntos: 1 },
+                { id: generateId(), titulo: 'BÁSICO', rango_nota: '(4.0 – 4.9)', puntos: 2 },
+                { id: generateId(), titulo: 'COMPETENTE', rango_nota: '(5.0 – 5.9)', puntos: 3 },
+                { id: generateId(), titulo: 'AVANZADO', rango_nota: '(6.0 – 7.0)', puntos: 4 },
+            ];
+        case 6:
+            return [
+                { id: generateId(), titulo: 'MUY DEFICIENTE', rango_nota: '(1.0 – 1.9)', puntos: 1 },
+                { id: generateId(), titulo: 'DEFICIENTE', rango_nota: '(2.0 – 3.9)', puntos: 2 },
+                { id: generateId(), titulo: 'ACEPTABLE', rango_nota: '(4.0 – 4.9)', puntos: 3 },
+                { id: generateId(), titulo: 'BUENO', rango_nota: '(5.0 – 5.9)', puntos: 4 },
+                { id: generateId(), titulo: 'MUY BUENO', rango_nota: '(6.0 – 6.5)', puntos: 5 },
+                { id: generateId(), titulo: 'EXCELENTE', rango_nota: '(6.6 – 7.0)', puntos: 6 },
+            ];
+        case 7:
+            return [
+                { id: generateId(), titulo: 'PÉSIMO', rango_nota: '(1.0)', puntos: 1 },
+                { id: generateId(), titulo: 'MUY INSATISFACTORIO', rango_nota: '(2.0 – 2.9)', puntos: 2 },
+                { id: generateId(), titulo: 'INSATISFACTORIO', rango_nota: '(3.0 – 3.9)', puntos: 3 },
+                { id: generateId(), titulo: 'REGULAR', rango_nota: '(4.0 – 4.9)', puntos: 4 },
+                { id: generateId(), titulo: 'BUENO', rango_nota: '(5.0 – 5.9)', puntos: 5 },
+                { id: generateId(), titulo: 'MUY BUENO', rango_nota: '(6.0 – 6.5)', puntos: 6 },
+                { id: generateId(), titulo: 'EXCELENTE', rango_nota: '(6.6 – 7.0)', puntos: 7 },
+            ];
+        case 5:
+        default:
+            return [
+                { id: generateId(), titulo: 'PÉSIMO', rango_nota: '(1.0)', puntos: 1 },
+                { id: generateId(), titulo: 'INSATISFACTORIO', rango_nota: '(2.0 – 3.9)', puntos: 2 },
+                { id: generateId(), titulo: 'REGULAR', rango_nota: '(4.0 – 4.9)', puntos: 3 },
+                { id: generateId(), titulo: 'SATISFACTORIO', rango_nota: '(5.0 – 5.9)', puntos: 4 },
+                { id: generateId(), titulo: 'EXCELENTE', rango_nota: '(6.0 – 7.0)', puntos: 5 },
+            ];
+    }
+};
+
 export const crearPresetRubrica = (ctx: ContextoPlantilla): DocumentoPlantillaJSON => {
     const encabezado: EncabezadoInstitucionalPayload = {
         institucion: 'UNIVERSIDAD DE TALCA',
@@ -197,6 +245,7 @@ export const crearPresetRubrica = (ctx: ContextoPlantilla): DocumentoPlantillaJS
     const nivel5Id = generateId();
 
     const matriz: MatrizRubricaPayload = {
+        cantidad_columnas: 5,
         mostrar_peso: true,
         mostrar_resumen_calificacion: true,
         espacio_retroalimentacion: true,

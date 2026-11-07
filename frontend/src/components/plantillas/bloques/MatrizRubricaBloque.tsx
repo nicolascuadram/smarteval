@@ -6,6 +6,7 @@ import type {
 } from '@core/types/template.types';
 import { BlockControls } from './BlockControls';
 import { PlusIcon, Trash2Icon } from '@components/icons/react/Icons';
+import { obtenerNivelesPorDefecto } from '@services/documents/templatePresets';
 
 interface MatrizRubricaBloqueProps {
     contenido: MatrizRubricaPayload;
@@ -89,6 +90,42 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
         onChange({ ...contenido, niveles: updated });
     };
 
+    const cantidadColumnasActual = contenido.niveles.length;
+
+    // Cambiar cantidad de columnas (3 a 7) preservando los descriptores ya redactados
+    const handleCambiarCantidadColumnas = (nuevaCantidad: number) => {
+        const cant = Math.min(Math.max(nuevaCantidad, 3), 7);
+        if (cant === contenido.niveles.length) return;
+
+        const nuevosNivelesBase = obtenerNivelesPorDefecto(cant);
+
+        // Remapear descriptores de criterios existentes manteniendo coherencia ordinal
+        const criteriosActualizados = contenido.criterios.map((crit) => {
+            const nuevosDescriptores: Record<string, string> = {};
+
+            nuevosNivelesBase.forEach((nuevoNivel, idx) => {
+                const nivelPrevio = contenido.niveles[idx];
+                if (nivelPrevio && crit.descriptores_por_nivel[nivelPrevio.id] !== undefined) {
+                    nuevosDescriptores[nuevoNivel.id] = crit.descriptores_por_nivel[nivelPrevio.id];
+                } else {
+                    nuevosDescriptores[nuevoNivel.id] = '';
+                }
+            });
+
+            return {
+                ...crit,
+                descriptores_por_nivel: nuevosDescriptores,
+            };
+        });
+
+        onChange({
+            ...contenido,
+            cantidad_columnas: cant,
+            niveles: nuevosNivelesBase,
+            criterios: criteriosActualizados,
+        });
+    };
+
     return (
         <div className="bg-surface border border-border rounded-xl shadow-xs overflow-hidden">
             <BlockControls
@@ -107,17 +144,37 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
             <div className="p-4 space-y-4">
                 {/* Barra de estado y pesos */}
                 <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-tertiary/20 rounded-lg border border-border/50">
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-heading">Ponderación Total (PESO %):</span>
-                        <span
-                            className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${
-                                pesoOk
-                                    ? 'bg-success-bg text-success border-success-border'
-                                    : 'bg-warning-bg text-warning border-warning-border'
-                            }`}
-                        >
-                            {totalPeso}% {pesoOk ? '✓ (Correcto)' : '(Debe sumar 100%)'}
-                        </span>
+                    <div className="flex flex-wrap items-center gap-4">
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-heading">Ponderación Total (PESO %):</span>
+                            <span
+                                className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${pesoOk
+                                        ? 'bg-success-bg text-success border-success-border'
+                                        : 'bg-warning-bg text-warning border-warning-border'
+                                    }`}
+                            >
+                                {totalPeso}% {pesoOk ? '✓ (Correcto)' : '(Debe sumar 100%)'}
+                            </span>
+                        </div>
+
+                        {/* Selector de Cantidad de Columnas / Niveles */}
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="selector-columnas-rubrica" className="text-xs font-bold text-heading">
+                                Columnas:
+                            </label>
+                            <select
+                                id="selector-columnas-rubrica"
+                                value={cantidadColumnasActual}
+                                onChange={(e) => handleCambiarCantidadColumnas(Number(e.target.value))}
+                                className="text-xs font-semibold bg-surface text-heading border border-border rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer transition-colors"
+                            >
+                                <option value={3}>3 Niveles (Abreviada)</option>
+                                <option value={4}>4 Niveles (Competencias)</option>
+                                <option value={5}>5 Niveles (Canónica UTalca)</option>
+                                <option value={6}>6 Niveles (Granular)</option>
+                                <option value={7}>7 Niveles (Exhaustiva)</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div className="flex items-center gap-4">
@@ -242,7 +299,7 @@ export const MatrizRubricaBloque: React.FC<MatrizRubricaBloqueProps> = ({
                 <button
                     type="button"
                     onClick={handleAddCriterio}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 py-1"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 py-1 cursor-pointer"
                 >
                     <PlusIcon size={14} />
                     <span>Agregar Criterio de Evaluación</span>

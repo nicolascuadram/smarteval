@@ -120,6 +120,7 @@ export interface CriterioRubrica {
 }
 
 export interface MatrizRubricaPayload {
+    cantidad_columnas?: number; // Rango de 3 a 7 columnas
     niveles: NivelDesempeno[];
     criterios: CriterioRubrica[];
     mostrar_peso: boolean;
