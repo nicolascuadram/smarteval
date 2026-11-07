@@ -24,6 +24,7 @@ export interface GenerateInstrumentDTO {
     prueba_json: Record<string, unknown>;
     ref_archivo_base?: string;
     instrucciones?: string;
+    cantidad_columnas?: number;
     modelo_override?: string;
     contexto_adicional?: Record<string, unknown>;
     job_id?: string;

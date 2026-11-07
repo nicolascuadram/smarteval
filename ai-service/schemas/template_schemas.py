@@ -198,11 +198,28 @@ class CriterioRubrica(BaseModel):
 
 
 class MatrizRubricaPayload(BaseModel):
-    niveles: list[NivelDesempeno] = Field(default_factory=list)
+    cantidad_columnas: int | None = Field(
+        default=None, ge=3, le=7, description="Cantidad de columnas/niveles configurados (entre 3 y 7)"
+    )
+    niveles: list[NivelDesempeno] = Field(
+        default_factory=list,
+        description="Lista graduada de niveles de desempeño (entre 3 y 7 niveles)"
+    )
     criterios: list[CriterioRubrica] = Field(default_factory=list)
     mostrar_peso: bool = True
     mostrar_resumen_calificacion: bool = True
     espacio_retroalimentacion: bool = True
+
+    @model_validator(mode="after")
+    def validate_and_sync_columnas(self) -> "MatrizRubricaPayload":
+        if self.niveles:
+            if len(self.niveles) < 3 or len(self.niveles) > 7:
+                raise ValueError(
+                    f"La matriz de rúbrica debe contener entre 3 y 7 niveles de desempeño (recibidos {len(self.niveles)})."
+                )
+            if self.cantidad_columnas is None:
+                self.cantidad_columnas = len(self.niveles)
+        return self
 
 
 class ItemCotejo(BaseModel):

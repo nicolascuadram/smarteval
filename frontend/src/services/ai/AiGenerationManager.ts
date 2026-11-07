@@ -51,6 +51,7 @@ export interface LaunchInstrumentParams {
     courseCode?: string;
     coursePeriod?: string;
     existingFiles?: Archivo[];
+    cantidadColumnas?: number;
     onSuccess?: (archivo: Archivo) => void;
 }
 
@@ -442,6 +443,7 @@ export class AiGenerationManager {
                     prueba_json: params.baseJson,
                     ref_archivo_base: params.baseFileId,
                     instrucciones: params.prompt.trim(),
+                    cantidad_columnas: params.cantidadColumnas,
                     job_id: jobId,
                     ref_gestor: user.id,
                     nombre_docente: user.nombre_completo,

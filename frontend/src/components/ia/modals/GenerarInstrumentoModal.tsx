@@ -54,6 +54,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
     );
 
     const [tipoInstrumento, setTipoInstrumento] = useState<TipoInstrumentoGenerativo>('RUBRICA');
+    const [cantidadColumnas, setCantidadColumnas] = useState<number>(5);
     const [selectedFileId, setSelectedFileId] = useState<string>(() => {
         if (preselectedDocId) return preselectedDocId;
         return docFiles.length > 0 ? docFiles[0].id : '';
@@ -127,6 +128,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
             courseCode,
             coursePeriod,
             existingFiles: files,
+            cantidadColumnas: tipoInstrumento === 'RUBRICA' && cantidadColumnas > 0 ? cantidadColumnas : undefined,
             onSuccess,
         });
 
@@ -183,7 +185,7 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                                     Rúbrica Analítica
                                 </div>
                                 <div className="text-micro text-neutral mt-0.5 leading-relaxed">
-                                    Escala UTalca de 5 niveles (1.0 a 7.0) con criterios ponderados al 100%.
+                                    Escala graduable (3 a 7 niveles) con criterios ponderados al 100%.
                                 </div>
                             </div>
                         </button>
@@ -232,6 +234,40 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
                             </div>
                         </button>
                     </div>
+
+                    {/* Selector de Niveles / Columnas cuando el tipo es Rúbrica */}
+                    {tipoInstrumento === 'RUBRICA' && (
+                        <div className="mt-3 p-3.5 rounded-xl bg-tertiary/40 border border-border/70 space-y-2">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                                <label className="text-xs font-bold uppercase tracking-wider text-heading">
+                                    Escala de Desempeño (Columnas de la Rúbrica)
+                                </label>
+                                <span className="text-micro text-neutral font-medium">
+                                    {cantidadColumnas === 0 ? 'Decisión autónoma por IA' : `${cantidadColumnas} niveles graduados`}
+                                </span>
+                            </div>
+                            <p className="text-micro text-neutral/80">
+                                Define la granularidad de la matriz de rúbrica. SmartEval adaptará las columnas y los rangos de nota institucionales.
+                            </p>
+                            <div className="relative">
+                                <select
+                                    value={cantidadColumnas}
+                                    onChange={(e) => setCantidadColumnas(Number(e.target.value))}
+                                    className="w-full appearance-none rounded-xl border border-border/80 focus:border-primary focus:ring-2 focus:ring-primary/20 bg-white p-2.5 pr-10 text-xs font-semibold text-heading outline-none cursor-pointer"
+                                >
+                                    <option value={5}>5 Niveles (Canónica UTalca: Pésimo a Excelente - Recomendada)</option>
+                                    <option value={3}>3 Niveles (Abreviada / Taller: Insuficiente, Aceptable, Sobresaliente)</option>
+                                    <option value={4}>4 Niveles (Evaluación por Competencias: Inicial, Básico, Competente, Avanzado)</option>
+                                    <option value={6}>6 Niveles (Granular: Muy Deficiente a Excelente)</option>
+                                    <option value={7}>7 Niveles (Exhaustiva: Pésimo a Excelente)</option>
+                                    <option value={0}>Autónomo (Permitir a la IA seleccionar entre 3 y 7 niveles)</option>
+                                </select>
+                                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-neutral">
+                                    <ArrowRightIcon size={14} className="rotate-90" />
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Paso 2: Selección del Documento Base */}

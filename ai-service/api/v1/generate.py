@@ -75,6 +75,9 @@ class GenerateInstrumentRequest(BaseModel):
     instrucciones: str | None = Field(
         default="", description="Instrucciones o requerimientos específicos del docente para el instrumento"
     )
+    cantidad_columnas: int | None = Field(
+        default=None, ge=3, le=7, description="Cantidad deseada de niveles/columnas para rúbricas (3 a 7)"
+    )
     modelo_override: str | None = Field(
         default=None, description="Modelo OpenRouter específico a utilizar"
     )
@@ -354,11 +357,15 @@ async def run_instrument_pipeline(payload: GenerateInstrumentRequest, job_id: st
             job_id, 2, 5, f"Estructurando directrices y construyendo prompt para {payload.tipo_instrumento}...", 30
         )
         dynamic_schema = get_dynamic_json_schema(payload.tipo_instrumento)
+        inst_contexto = dict(payload.contexto_adicional or {})
+        if payload.cantidad_columnas:
+            inst_contexto["cantidad_columnas"] = payload.cantidad_columnas
+
         system_prompt, user_prompt = prompt_service.build_instrument_prompt(
             tipo_instrumento=payload.tipo_instrumento,
             prueba_json=payload.prueba_json,
             instrucciones=payload.instrucciones or "",
-            contexto_adicional=payload.contexto_adicional,
+            contexto_adicional=inst_contexto,
             dynamic_schema=dynamic_schema,
             resumen_preguntas=base_doc_info["resumen_preguntas"],
             support_chunks=support_chunks,
