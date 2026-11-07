@@ -21,6 +21,7 @@ TRUNCATE TABLE
     public.tabla_criterio,
     public.tabla_rubrica,
     public.tabla_archivo,
+    public.tabla_docente_autorizado,
     public.tabla_control_acceso,
     public.tabla_evaluacion,
     public.tabla_gestor_curso,
@@ -47,12 +48,12 @@ VALUES (
     'material-evaluaciones',
     false, -- Privado (requiere URLs firmadas)
     52428800, -- 50MB
-    ARRAY['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'audio/mpeg', 'audio/mp3', 'video/mp4']
+    NULL -- Permitir cualquier formato de archivo (allowed_mime_types = NULL)
 )
 ON CONFLICT (id) DO UPDATE
 SET 
     public = false,
     file_size_limit = 52428800,
-    allowed_mime_types = ARRAY['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'audio/mpeg', 'audio/mp3', 'video/mp4'];
+    allowed_mime_types = NULL;
 
 COMMIT;
