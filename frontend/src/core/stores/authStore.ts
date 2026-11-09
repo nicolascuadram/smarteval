@@ -1,6 +1,7 @@
 import { atom } from 'nanostores';
 import { AuthService } from '@services/AuthService';
 import { feedback } from '@core/utils/feedback';
+import { clearAiGenerations } from '@core/stores/aiGenerationStore';
 import type { Usuario } from '@core/types/database.types';
 
 export type AuthStatus = 'INITIALIZING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
@@ -37,6 +38,7 @@ export const initAuthListener = () => {
     AuthService.onAuthStateChange(async (event, session) => {
         if (event === 'SIGNED_OUT') {
             syncAuthCookie(null);
+            clearAiGenerations();
             const wasAuthenticated = $authStatus.get() === 'AUTHENTICATED';
             $userProfile.set(null);
             $authStatus.set('UNAUTHENTICATED');
@@ -147,6 +149,7 @@ export const signOutAction = async (): Promise<void> => {
     } catch (error) {
         console.error('[authStore] Error en signOut:', error);
     } finally {
+        clearAiGenerations();
         $userProfile.set(null);
         $authStatus.set('UNAUTHENTICATED');
     }

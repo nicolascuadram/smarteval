@@ -6,7 +6,7 @@ import {
 import { ContextService } from './ContextService';
 import { FileService } from '../academic/FileService';
 import { NotificationService } from '../NotificationService';
-import { loadUserProfile } from '../../stores/authStore';
+import { $userProfile, loadUserProfile } from '../../stores/authStore';
 import { feedback } from '../../utils/feedback';
 import { generarNombrePorDefecto } from '../../utils/templateNaming';
 import {
@@ -78,7 +78,9 @@ export class AiGenerationManager {
         const existingFiles = params.existingFiles || [];
         let nombreDocumento = generarNombrePorDefecto(params.tipo, existingFiles);
 
+        const currentUserId = $userProfile.get()?.id;
         const jobId = startAiGeneration({
+            userId: currentUserId,
             tipoRecurso: 'DOCUMENTO',
             tipoEspecifico: params.tipo,
             tituloDocumento: nombreDocumento,
@@ -103,6 +105,14 @@ export class AiGenerationManager {
                 const user = await loadUserProfile();
                 if (!user) {
                     throw new Error('Debes iniciar sesión para generar documentos.');
+                }
+
+                // Asegurar asignación de userId si no estaba listo al iniciar
+                if (user.id && !currentUserId) {
+                    const jobs = $activeAiGenerations.get();
+                    $activeAiGenerations.set(
+                        jobs.map((j) => (j.id === jobId && !j.userId ? { ...j, userId: user.id } : j))
+                    );
                 }
 
                 if (!params.existingFiles) {
@@ -284,7 +294,9 @@ export class AiGenerationManager {
         const existingFiles = params.existingFiles || [];
         let nombreInstrumento = generarNombrePorDefecto(params.tipo, existingFiles);
 
+        const currentUserId = $userProfile.get()?.id;
         const jobId = startAiGeneration({
+            userId: currentUserId,
             tipoRecurso: 'INSTRUMENTO',
             tipoEspecifico: params.tipo,
             tituloDocumento: nombreInstrumento,
@@ -309,6 +321,14 @@ export class AiGenerationManager {
                 const user = await loadUserProfile();
                 if (!user) {
                     throw new Error('Debes iniciar sesión para generar instrumentos.');
+                }
+
+                // Asegurar asignación de userId si no estaba listo al iniciar
+                if (user.id && !currentUserId) {
+                    const jobs = $activeAiGenerations.get();
+                    $activeAiGenerations.set(
+                        jobs.map((j) => (j.id === jobId && !j.userId ? { ...j, userId: user.id } : j))
+                    );
                 }
 
                 if (!params.existingFiles) {

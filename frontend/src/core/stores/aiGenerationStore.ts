@@ -4,6 +4,7 @@ export type EstadoGeneracion = 'GENERANDO' | 'COMPLETADO' | 'ERROR' | 'CANCELADO
 
 export interface AiGenerationJob {
     id: string;
+    userId?: string;
     tipoRecurso: 'DOCUMENTO' | 'INSTRUMENTO';
     tipoEspecifico: string; // 'PRUEBA' | 'PROYECTO' | 'LABORATORIO' | 'TAREA' | 'RUBRICA' | 'PAUTA_COTEJO'
     tituloDocumento: string;
@@ -274,6 +275,25 @@ export const dismissAiGeneration = (id: string) => {
     if (remainingGenerating === 0 && timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
+    }
+};
+
+/**
+ * Limpia y purga el estado de las generaciones con IA.
+ * Detiene los temporizadores activos, resetea el almacén reactivo y elimina la clave en localStorage.
+ */
+export const clearAiGenerations = (): void => {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+    $activeAiGenerations.set([]);
+    if (typeof window !== 'undefined') {
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {
+            console.error('[AiGenerationStore] Error al purgar localStorage:', e);
+        }
     }
 };
 
