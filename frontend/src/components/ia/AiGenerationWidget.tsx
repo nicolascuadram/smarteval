@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { navigate } from 'astro:transitions/client';
 import { useStore } from '@nanostores/react';
 import { formatTipoEvaluacion } from '@core/utils/formatters';
@@ -7,6 +7,7 @@ import {
     dismissAiGeneration,
     type AiGenerationJob,
 } from '@core/stores/aiGenerationStore';
+import { $userProfile, $authStatus } from '@core/stores/authStore';
 import { AiGenerationManager } from '@services/ai/AiGenerationManager';
 import {
     SparklesIcon,
@@ -17,11 +18,51 @@ import {
     RotateCwIcon,
 } from '@components/icons/react/Icons';
 
-export const AiGenerationWidget: React.FC = () => {
-    const jobs = useStore($activeAiGenerations);
-    const [cancelingId, setCancelingId] = useState<string | null>(null);
+interface AiGenerationWidgetProps {
+    currentPath?: string;
+}
 
-    if (!jobs || jobs.length === 0) return null;
+export const AiGenerationWidget: React.FC<AiGenerationWidgetProps> = ({ currentPath: propPath }) => {
+    const jobs = useStore($activeAiGenerations);
+    const user = useStore($userProfile);
+    const authStatus = useStore($authStatus);
+    const [cancelingId, setCancelingId] = useState<string | null>(null);
+    const [currentPath, setCurrentPath] = useState<string>(() =>
+        propPath || (typeof window !== 'undefined' ? window.location.pathname : '')
+    );
+
+    useEffect(() => {
+        if (propPath) {
+            setCurrentPath(propPath);
+            return;
+        }
+        if (typeof window === 'undefined') return;
+        const updatePath = () => {
+            setCurrentPath(window.location.pathname);
+        };
+        document.addEventListener('astro:page-load', updatePath);
+        window.addEventListener('popstate', updatePath);
+        return () => {
+            document.removeEventListener('astro:page-load', updatePath);
+            window.removeEventListener('popstate', updatePath);
+        };
+    }, [propPath]);
+
+    // 1. Restricción de ruta: visible exclusivamente en rutas docentes
+    if (!currentPath.startsWith('/docente')) return null;
+
+    // 2. Restricción de rol y sesión: usuario debe estar autenticado con rol DOCENTE
+    if (authStatus !== 'AUTHENTICATED' || user?.rol !== 'DOCENTE') return null;
+
+    // 3. Filtrado por pertenencia de usuario (evitar exposición de trabajos de otros docentes)
+    const visibleJobs = (jobs || []).filter((job) => {
+        if (job.userId) {
+            return job.userId === user?.id;
+        }
+        return true;
+    });
+
+    if (visibleJobs.length === 0) return null;
 
     const formatSeconds = (sec: number) => {
         const m = Math.floor(sec / 60);
@@ -55,7 +96,7 @@ export const AiGenerationWidget: React.FC = () => {
             aria-label="Progreso de generación con IA"
             className="fixed z-50 pointer-events-none inset-x-4 bottom-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96 flex flex-col-reverse gap-3"
         >
-            {jobs.map((job) => {
+            {visibleJobs.map((job) => {
                 const rawPercentage = job.estado === 'COMPLETADO'
                     ? 100
                     : job.porcentaje !== undefined
