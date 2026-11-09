@@ -300,6 +300,17 @@ async def run_evaluation_pipeline(payload: GenerateEvaluationRequest, job_id: st
         generation_tracker.fail_job(job_id, str(e))
         tracer.log_error(type(e).__name__, str(e), status_code=500, exc=e)
         tracer.save_trace_to_disk(status="ERROR", error_detail=str(e))
+        if payload.ref_gestor and eval_id_str:
+            try:
+                doc_name = payload.titulo_documento or f"Evaluación {payload.tipo_evaluacion}"
+                template_persistence_service.notify_generation_error(
+                    eval_id=eval_id_str,
+                    ref_gestor=str(payload.ref_gestor),
+                    doc_name=doc_name,
+                    error_msg=str(e),
+                )
+            except Exception as notif_err:
+                logger.error(f"[Pipeline] Error al emitir notificación de error de evaluación: {notif_err}")
 
 
 async def run_instrument_pipeline(payload: GenerateInstrumentRequest, job_id: str) -> None:
@@ -441,6 +452,17 @@ async def run_instrument_pipeline(payload: GenerateInstrumentRequest, job_id: st
         generation_tracker.fail_job(job_id, str(e))
         tracer.log_error(type(e).__name__, str(e), status_code=500, exc=e)
         tracer.save_trace_to_disk(status="ERROR", error_detail=str(e))
+        if payload.ref_gestor and eval_id_str:
+            try:
+                doc_name = payload.titulo_documento or f"Instrumento {payload.tipo_instrumento}"
+                template_persistence_service.notify_generation_error(
+                    eval_id=eval_id_str,
+                    ref_gestor=str(payload.ref_gestor),
+                    doc_name=doc_name,
+                    error_msg=str(e),
+                )
+            except Exception as notif_err:
+                logger.error(f"[Pipeline] Error al emitir notificación de error de instrumento: {notif_err}")
 
 
 # =========================================================================

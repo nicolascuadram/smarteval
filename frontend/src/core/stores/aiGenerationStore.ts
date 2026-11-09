@@ -24,45 +24,77 @@ export interface AiGenerationJob {
 }
 
 const STORAGE_KEY = 'smarteval_ai_generations_v1';
+const TTL_24_HOURS_MS = 24 * 60 * 60 * 1000;
 
-const loadPersistedJobs = (): AiGenerationJob[] => {
-    if (typeof window === 'undefined') return [];
+let timerInterval: ReturnType<typeof setInterval> | null = null;
+let pollTicks = 0;
+let isResettingMemory = false;
+let isHydrating = false;
+let activeUserId: string | null = null;
+
+const isStorageAvailable = (): boolean => {
+    return typeof localStorage !== 'undefined';
+};
+
+/**
+ * Lee de forma segura los trabajos almacenados en localStorage podando
+ * automáticamente aquellos que superen las 24 horas de antigüedad.
+ */
+const readValidStorageJobs = (): AiGenerationJob[] => {
+    if (!isStorageAvailable()) return [];
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return [];
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-            const now = Date.now();
-            return parsed.map((j) => ({
-                ...j,
-                segundos: j.startTime ? Math.max(0, Math.floor((now - j.startTime) / 1000)) : j.segundos || 0,
-            }));
-        }
+        if (!Array.isArray(parsed)) return [];
+
+        const now = Date.now();
+        return parsed.filter((j) => !j.startTime || now - j.startTime < TTL_24_HOURS_MS);
     } catch (e) {
-        console.error('[AiGenerationStore] Error al hidratar trabajos desde localStorage:', e);
+        console.error('[AiGenerationStore] Error al leer trabajos desde localStorage:', e);
+        return [];
     }
-    return [];
 };
 
-const savePersistedJobs = (jobs: readonly AiGenerationJob[]) => {
-    if (typeof window === 'undefined') return;
+/**
+ * Fusiona de forma no destructiva los trabajos en memoria del usuario activo en localStorage.
+ * Preserva intactos los trabajos de otros usuarios y poda registros expirados (>24h).
+ */
+export const mergeUserJobsToStorage = (jobs: readonly AiGenerationJob[], userId?: string) => {
+    if (!isStorageAvailable()) return;
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+        const targetUserId = userId || activeUserId || jobs.find((j) => j.userId)?.userId;
+        const validStored = readValidStorageJobs();
+        const now = Date.now();
+        const validCurrent = jobs.filter((j) => !j.startTime || now - j.startTime < TTL_24_HOURS_MS);
+
+        let merged: AiGenerationJob[];
+
+        if (targetUserId) {
+            // Conservar trabajos de otros docentes y reemplazar los del docente actual
+            const otherUsersJobs = validStored.filter((j) => j.userId !== targetUserId);
+            merged = [...otherUsersJobs, ...validCurrent];
+        } else {
+            // Si no hay userId identificable, fusionar por ID de trabajo
+            const jobMap = new Map<string, AiGenerationJob>();
+            validStored.forEach((j) => jobMap.set(j.id, j));
+            validCurrent.forEach((j) => jobMap.set(j.id, j));
+            merged = Array.from(jobMap.values());
+        }
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
     } catch (e) {
-        console.error('[AiGenerationStore] Error al persistir trabajos en localStorage:', e);
+        console.error('[AiGenerationStore] Error al fusionar trabajos en localStorage:', e);
     }
 };
 
-export const $activeAiGenerations = atom<AiGenerationJob[]>(loadPersistedJobs());
+export const $activeAiGenerations = atom<AiGenerationJob[]>([]);
 
-if (typeof window !== 'undefined') {
-    $activeAiGenerations.subscribe((jobs) => {
-        savePersistedJobs(jobs);
-    });
-}
-
-let timerInterval: ReturnType<typeof setInterval> | null = null;
-let pollTicks = 0;
+$activeAiGenerations.subscribe((jobs) => {
+    if (isResettingMemory || isHydrating) return;
+    if (!isStorageAvailable()) return;
+    mergeUserJobsToStorage(jobs, activeUserId || undefined);
+});
 
 /**
  * Función de sincronización bidireccional: consulta el estado en memoria del servidor
@@ -151,6 +183,9 @@ export const startAiGeneration = (
         porcentaje?: number;
     }
 ): string => {
+    if (params.userId) {
+        activeUserId = params.userId;
+    }
     const id = params.customId || 'gen_' + Math.random().toString(36).substring(2, 9);
     const newJob: AiGenerationJob = {
         ...params,
@@ -279,38 +314,92 @@ export const dismissAiGeneration = (id: string) => {
 };
 
 /**
- * Limpia y purga el estado de las generaciones con IA.
- * Detiene los temporizadores activos, resetea el almacén reactivo y elimina la clave en localStorage.
+ * Resetea en memoria reactiva los trabajos activos sin borrar localStorage.
+ * Detiene los temporizadores de sondeo y vacía $activeAiGenerations.
  */
-export const clearAiGenerations = (): void => {
+export const resetActiveGenerationsMemory = (): void => {
     if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
     }
+    isResettingMemory = true;
     $activeAiGenerations.set([]);
-    if (typeof window !== 'undefined') {
-        try {
-            localStorage.removeItem(STORAGE_KEY);
-        } catch (e) {
-            console.error('[AiGenerationStore] Error al purgar localStorage:', e);
+    activeUserId = null;
+    isResettingMemory = false;
+};
+
+/**
+ * Rehidrata y sincroniza los trabajos del docente autenticado desde localStorage.
+ * Poda registros que superen 24 horas, filtra los trabajos asociados al userId indicado,
+ * actualiza el átomo reactivo y reanuda el sondeo si hay generaciones en curso.
+ */
+export const hydrateUserAiGenerations = async (userId: string): Promise<void> => {
+    if (!isStorageAvailable() || !userId) return;
+    activeUserId = userId;
+
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+            isHydrating = true;
+            $activeAiGenerations.set([]);
+            isHydrating = false;
+            return;
         }
+
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+            isHydrating = true;
+            $activeAiGenerations.set([]);
+            isHydrating = false;
+            return;
+        }
+
+        const now = Date.now();
+        // 1. Podar trabajos expirados (>24 horas)
+        const validStored = parsed.filter(
+            (j) => !j.startTime || now - j.startTime < TTL_24_HOURS_MS
+        );
+
+        // Si se eliminaron trabajos expirados, actualizar localStorage
+        if (validStored.length !== parsed.length) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(validStored));
+        }
+
+        // 2. Filtrar trabajos que coincidan con el userId del docente
+        const userJobs = validStored
+            .filter((j) => j.userId === userId)
+            .map((j) => ({
+                ...j,
+                segundos: j.startTime ? Math.max(0, Math.floor((now - j.startTime) / 1000)) : j.segundos || 0,
+            }));
+
+        // 3. Actualizar el átomo sin disparar escrituras redundantes
+        isHydrating = true;
+        $activeAiGenerations.set(userJobs);
+        isHydrating = false;
+
+        // 4. Si hay trabajos en estado GENERANDO, reanudar conteo y consultar estado
+        if (userJobs.some((j) => j.estado === 'GENERANDO')) {
+            ensureTimerRunning();
+            await pollActiveJobsStatus();
+        }
+    } catch (e) {
+        console.error('[AiGenerationStore] Error al hidratar trabajos del usuario:', e);
     }
+};
+
+/**
+ * Alias retrocompatible para reseteo no destructivo en memoria.
+ */
+export const clearAiGenerations = (): void => {
+    resetActiveGenerationsMemory();
 };
 
 // Inicialización en cliente
 if (typeof window !== 'undefined') {
-    const initialJobs = $activeAiGenerations.get();
-    if (initialJobs.some((j) => j.estado === 'GENERANDO')) {
-        ensureTimerRunning();
-        pollActiveJobsStatus();
-    }
-
     document.addEventListener('astro:page-load', () => {
-        const jobs = loadPersistedJobs();
-        $activeAiGenerations.set(jobs);
-        if (jobs.some((j) => j.estado === 'GENERANDO')) {
-            ensureTimerRunning();
-            pollActiveJobsStatus();
+        if (activeUserId) {
+            hydrateUserAiGenerations(activeUserId);
         }
     });
 }
