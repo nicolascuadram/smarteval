@@ -74,8 +74,8 @@ const TIPOS_EVALUACION: Array<{
             colorClasses: {
                 borderActive: 'border-primary ring-2 ring-primary/20',
                 bgActive: 'bg-tertiary/60',
-                textActive: 'text-heading',
-                iconBg: 'bg-tertiary text-heading border border-border',
+                textActive: 'text-primary',
+                iconBg: 'bg-secondary text-primary',
             },
             placeholder: 'Ej: Experimento guiado para medir y contrastar empíricamente los tiempos de ejecución y consumo de memoria de diversos algoritmos de ordenamiento bajo distintos volúmenes de datos...',
         },
@@ -87,8 +87,8 @@ const TIPOS_EVALUACION: Array<{
             colorClasses: {
                 borderActive: 'border-primary ring-2 ring-primary/20',
                 bgActive: 'bg-tertiary/60',
-                textActive: 'text-heading',
-                iconBg: 'bg-tertiary text-heading border border-border',
+                textActive: 'text-primary',
+                iconBg: 'bg-secondary text-primary',
             },
             placeholder: 'Ej: Ejercicios aplicados sobre optimización combinatoria y formulación de soluciones mediante programación dinámica y algoritmos voraces, con análisis de casos límite...',
         },
