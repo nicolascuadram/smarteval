@@ -5,7 +5,6 @@ import {
 } from './AiService';
 import { ContextService } from './ContextService';
 import { FileService } from '../academic/FileService';
-import { NotificationService } from '../NotificationService';
 import { $userProfile, loadUserProfile } from '../../stores/authStore';
 import { feedback } from '../../utils/feedback';
 import { generarNombrePorDefecto } from '../../utils/templateNaming';
@@ -537,7 +536,13 @@ export class AiGenerationManager {
         }
     }
 
-    private static dispatchAiNotification(params: {
+    /**
+     * Notificación autónoma en backend:
+     * El microservicio ai-service registra directamente en tabla_notificacion
+     * tras persistir el archivo generado o registrar un error fatal.
+     * Esta función se mantiene como no-op para preservar contratos y firmas existentes sin duplicar registros.
+     */
+    private static dispatchAiNotification(_params: {
         tipo: 'IA_GENERACION_COMPLETA' | 'IA_GENERACION_ERROR';
         gestorId?: string;
         evalId?: string;
@@ -546,21 +551,7 @@ export class AiGenerationManager {
         urlEditor?: string;
         errorReason?: string;
     }): void {
-        if (typeof window === 'undefined') return;
-
-        NotificationService.dispatch({
-            tipo_evento: params.tipo,
-            payload: {
-                gestorId: params.gestorId,
-                ref_emisor: params.gestorId,
-                ref_evaluacion: params.evalId,
-                ref_curso: params.courseId,
-                docName: params.docName,
-                urlEditor: params.urlEditor,
-                errorReason: params.errorReason,
-            },
-        }).catch((err) => {
-            console.warn('[AiGenerationManager] Error no bloqueante al despachar notificación de IA:', err);
-        });
+        // No-op: La notificación ahora se inserta de forma autónoma en el backend (ai-service)
+        // vía Service Role, previniendo duplicados y haciéndola resiliente a desconexión del cliente.
     }
 }

@@ -1,7 +1,7 @@
 import { atom } from 'nanostores';
 import { AuthService } from '@services/AuthService';
 import { feedback } from '@core/utils/feedback';
-import { clearAiGenerations } from '@core/stores/aiGenerationStore';
+import { resetActiveGenerationsMemory, hydrateUserAiGenerations } from '@core/stores/aiGenerationStore';
 import type { Usuario } from '@core/types/database.types';
 
 export type AuthStatus = 'INITIALIZING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
@@ -38,7 +38,7 @@ export const initAuthListener = () => {
     AuthService.onAuthStateChange(async (event, session) => {
         if (event === 'SIGNED_OUT') {
             syncAuthCookie(null);
-            clearAiGenerations();
+            resetActiveGenerationsMemory();
             const wasAuthenticated = $authStatus.get() === 'AUTHENTICATED';
             $userProfile.set(null);
             $authStatus.set('UNAUTHENTICATED');
@@ -103,6 +103,9 @@ export const loadUserProfile = async (force: boolean = false): Promise<Usuario |
             if (profile) {
                 $userProfile.set(profile);
                 $authStatus.set('AUTHENTICATED');
+                if (profile.rol === 'DOCENTE') {
+                    hydrateUserAiGenerations(profile.id);
+                }
             } else {
                 syncAuthCookie(null);
                 $userProfile.set(null);
@@ -129,6 +132,9 @@ export const loadUserProfile = async (force: boolean = false): Promise<Usuario |
 export const setUserProfile = (user: Usuario | null) => {
     $userProfile.set(user);
     $authStatus.set(user ? 'AUTHENTICATED' : 'UNAUTHENTICATED');
+    if (user && user.rol === 'DOCENTE') {
+        hydrateUserAiGenerations(user.id);
+    }
 };
 
 /**
@@ -149,7 +155,7 @@ export const signOutAction = async (): Promise<void> => {
     } catch (error) {
         console.error('[authStore] Error en signOut:', error);
     } finally {
-        clearAiGenerations();
+        resetActiveGenerationsMemory();
         $userProfile.set(null);
         $authStatus.set('UNAUTHENTICATED');
     }
