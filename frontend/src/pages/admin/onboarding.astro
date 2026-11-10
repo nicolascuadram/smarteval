@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { AuthGuard } from "../../components/auth/AuthGuard";
+import { AdminOnboardingView } from "../../components/admin/AdminOnboardingView";
+---
+
+<Layout title="Configuración de Cuenta de Administrador - SmartEval">
+    <AuthGuard client:load allowedRoles={["ADMIN"]} />
+    <main class="flex-1 flex flex-col justify-center items-center py-8 sm:py-12 bg-background min-h-[calc(100vh-140px)]">
+        <AdminOnboardingView client:load />
+    </main>
+</Layout>

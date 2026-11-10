@@ -57,7 +57,20 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, ch
             return;
         }
 
-        // 2. Si ya terminó de verificar y no está autorizado, redirigir a su portal
+        // 2. Gating de Onboarding para Administrador con cambio obligatorio de contraseña
+        if (user.rol === 'ADMIN') {
+            const isOnboardingPath = window.location.pathname.startsWith('/admin/onboarding');
+            if (user.requiere_cambio_clave && !isOnboardingPath) {
+                window.location.replace('/admin/onboarding');
+                return;
+            }
+            if (!user.requiere_cambio_clave && isOnboardingPath) {
+                window.location.replace('/admin/docentes');
+                return;
+            }
+        }
+
+        // 3. Si ya terminó de verificar y no está autorizado, redirigir a su portal
         if (isCourseGestor === false && !allowedRoles.includes(user.rol)) {
             console.warn(`Acceso no autorizado: Rol ${user.rol} intentó acceder a ruta para ${allowedRoles.join(', ')}`);
             window.location.replace(getHomeRouteByRole(user.rol));
@@ -70,8 +83,16 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({ allowedRoles, courseId, ch
         return children ? <>{children}</> : null;
     }
 
-    // Si el usuario no está autenticado o no tiene permisos, mostrar pantalla de redirección
-    if (status === 'UNAUTHENTICATED' || (isCourseGestor === false && user && !allowedRoles.includes(user.rol))) {
+    const isRedirectingAdmin = 
+        typeof window !== 'undefined' && 
+        user?.rol === 'ADMIN' && 
+        Boolean(
+            (user.requiere_cambio_clave && !window.location.pathname.startsWith('/admin/onboarding')) ||
+            (!user.requiere_cambio_clave && window.location.pathname.startsWith('/admin/onboarding'))
+        );
+
+    // Si el usuario no está autenticado, no tiene permisos o está siendo redirigido por onboarding, mostrar pantalla de redirección
+    if (status === 'UNAUTHENTICATED' || isRedirectingAdmin || (isCourseGestor === false && user && !allowedRoles.includes(user.rol))) {
         return (
             <div className="fixed inset-0 z-50 bg-background flex flex-col items-center justify-center gap-3">
                 <div className="w-8 h-8 border-3 border-primary/20 border-t-primary rounded-full animate-spin" />

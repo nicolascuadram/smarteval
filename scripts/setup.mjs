@@ -156,7 +156,11 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     console.log("      ✓ Llaves VAPID (Web Push PWA) generadas e integradas.");
   }
 
-  // Asegurar que las variables de Azure AD existan en .env
+  // Asegurar que las variables de Azure AD y Admin existan en .env
+  if (!/^ADMIN_EMAIL=/m.test(activeContent)) {
+    activeContent += `\nADMIN_EMAIL=admin@smarteval.cl`;
+    modified = true;
+  }
   if (!/^AZURE_CLIENT_ID=/m.test(activeContent)) {
     activeContent += `\nAZURE_CLIENT_ID=tu-azure-client-id-aqui`;
     modified = true;
@@ -309,11 +313,13 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     ? `https://*.trycloudflare.com/**,https://localhost/**,https://${targetDomain}/**`
     : `https://*.trycloudflare.com/**,https://localhost/**`;
   const public_supabase_url = targetDomain ? `https://${targetDomain}` : "http://localhost:8000";
+  const admin_email = process.env.ADMIN_EMAIL || "admin@smarteval.cl";
 
   // 8. Cargar plantilla .env.example y sustituir valores
   let content = fs.readFileSync(envExamplePath, "utf-8");
 
   const replacements = {
+    ADMIN_EMAIL: admin_email,
     POSTGRES_PASSWORD: postgres_password,
     JWT_SECRET: jwt_secret,
     ANON_KEY: anon_key,
@@ -468,9 +474,13 @@ console.log("       🎉  SMARTEVAL - SISTEMA 100% CONFIGURADO Y LISTO     ");
 console.log("============================================================");
 console.log("  La plataforma base ya se encuentra completamente inicializada.\n");
 
+const adminEmailMatch = finalEnv.match(/^ADMIN_EMAIL=(.*)$/m);
+const activeAdminEmail = adminEmailMatch ? adminEmailMatch[1].trim() : (process.env.ADMIN_EMAIL || "admin@smarteval.cl");
+
 console.log("  📌 Accesos y Credenciales del Sistema:");
-console.log("     • Cuenta Administrador:  \x1b[32madmin@smarteval.cl\x1b[0m");
-console.log("     • Clave Administrador:   \x1b[33mAdmin1234!\x1b[0m");
+console.log(`     • Cuenta Administrador:  \x1b[32m${activeAdminEmail}\x1b[0m`);
+console.log("     • Clave Administrador:   \x1b[33m(Generada temporalmente durante la inicialización de BD)\x1b[0m");
+console.log("     • Requisito Primer Uso:  \x1b[31mValidación de correo y cambio obligatorio de contraseña\x1b[0m");
 console.log(`     • Supabase Studio:       https://studio.${activeDomain} (smartadmin / ${dashPass})`);
 console.log("     • Llaves Web Push PWA:   \x1b[32mGeneradas automáticamente (VAPID P-256)\x1b[0m\n");
 

@@ -2,21 +2,26 @@ import { supabase } from '../../utils/supabase';
 import type { Usuario } from '../../types/database.types';
 
 export class AuthService {
-    // Valida si un correo pertenece a la Universidad de Talca o al dominio institucional/administrador
+    // Valida si un correo pertenece a la Universidad de Talca (@utalca.cl o @alumnos.utalca.cl)
     static isInstitutionalEmail(email: string): boolean {
         const lower = email.trim().toLowerCase();
         return (
             lower.endsWith('@utalca.cl') ||
-            lower.endsWith('@alumnos.utalca.cl') ||
-            lower.endsWith('@smarteval.cl')
+            lower.endsWith('@alumnos.utalca.cl')
         );
+    }
+
+    // Valida si un correo de administrador cumple con el estándar RFC 5322
+    static isAdminEmailValid(email: string): boolean {
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        return emailRegex.test(email.trim());
     }
 
     // Iniciar sesión básica con correo y contraseña
     static async signInWithPassword(email: string, password: string) {
         const cleanEmail = email.trim();
 
-        if (!this.isInstitutionalEmail(cleanEmail)) {
+        if (!this.isInstitutionalEmail(cleanEmail) && !this.isAdminEmailValid(cleanEmail)) {
             throw new Error('Debes utilizar un correo institucional (@utalca.cl o @alumnos.utalca.cl).');
         }
 
@@ -180,16 +185,63 @@ export class AuthService {
             throw new Error('Ingresa tu correo para enviarte las instrucciones de recuperación.');
         }
 
-        if (!this.isInstitutionalEmail(cleanEmail)) {
+        if (!this.isInstitutionalEmail(cleanEmail) && !this.isAdminEmailValid(cleanEmail)) {
             throw new Error('Debes ingresar un correo institucional válido.');
         }
 
         const { data, error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-            redirectTo: `${window.location.origin}/auth/reset-password`,
+            redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/auth/reset-password` : undefined,
         });
 
         if (error) {
             throw new Error(error.message);
+        }
+
+        return data;
+    }
+
+    // Enviar correo de verificación para onboarding de administrador
+    static async sendAdminVerificationEmail(email: string) {
+        const cleanEmail = email.trim();
+
+        if (!cleanEmail) {
+            throw new Error('Ingresa un correo para enviar la verificación.');
+        }
+
+        if (!this.isAdminEmailValid(cleanEmail)) {
+            throw new Error('Debes ingresar un formato de correo electrónico válido.');
+        }
+
+        const { data, error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+            redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/admin/onboarding?step=2` : undefined,
+        });
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        return data;
+    }
+
+    // Completa el onboarding del administrador desactivando el flag de cambio obligatorio de clave
+    static async completeAdminOnboarding() {
+        const { data, error } = await supabase.rpc('fn_completar_onboarding_admin');
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        try {
+            const { $userProfile, setUserProfile } = await import('@core/stores/authStore');
+            const current = $userProfile.get();
+            if (current) {
+                setUserProfile({
+                    ...current,
+                    requiere_cambio_clave: false,
+                });
+            }
+        } catch {
+            // Ignorar si se ejecuta fuera del entorno del navegador o en tests aislados
         }
 
         return data;
