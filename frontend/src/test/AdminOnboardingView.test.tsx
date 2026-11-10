@@ -58,18 +58,19 @@ describe('AdminOnboardingView - Onboarding de Administrador y Reglas de Segurida
     });
 
     describe('1. Renderizado de Paso 1 (Validación de Correo)', () => {
-        it('debe mostrar el título, badge de seguridad y el correo asignado del usuario', () => {
+        it('debe mostrar el título, logo de administración y el correo asignado del usuario', () => {
             const html = renderToStaticMarkup(<AdminOnboardingView />);
             expect(html).toContain('Configuración Inicial de Administrador');
-            expect(html).toContain('Seguridad del Sistema');
+            expect(html).toContain('Administración');
             expect(html).toContain('admin@smarteval.cl');
             expect(html).toContain('Validación de Correo');
             expect(html).toContain('Enviar Correo de Verificación');
         });
 
-        it('debe incluir el botón para avanzar al paso 2 de contraseña', () => {
+        it('no debe incluir botones de escape o bypass para avanzar al paso 2 sin validación de correo', () => {
             const html = renderToStaticMarkup(<AdminOnboardingView />);
-            expect(html).toContain('Ya verifiqué mi casilla / Continuar a Contraseña');
+            expect(html).not.toContain('Ya verifiqué mi casilla');
+            expect(html).not.toContain('Continuar a Contraseña');
         });
     });
 
