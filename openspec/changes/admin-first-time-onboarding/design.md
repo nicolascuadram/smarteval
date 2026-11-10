@@ -2,19 +2,28 @@
 
 ## Context
 Ver `proposal.md` para la motivación de esta iniciativa.
-Actualmente, el archivo [`backend/dev/init_admin.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/init_admin.sql) crea la cuenta de administrador con el correo fijo `admin@smarteval.cl` y la contraseña `Admin1234!`. Esto genera dos problemas:
-1. Si dicho correo no existe, el administrador no puede utilizar el canal de recuperación de contraseña vía Brevo (SMTP).
-2. Cualquier instancia desplegada mantiene credenciales predecibles si el usuario no modifica manualmente los scripts SQL internos antes de ejecutar `pnpm run setup`.
+En el flujo previo, el script `scripts/setup.mjs` ejecutaba de forma monolítica la creación de la cuenta de administrador antes de que el usuario tuviera oportunidad de editar el archivo `.env` recién generado. Como resultado, la cuenta siempre se creaba con el correo por defecto `admin@smarteval.cl` y la clave fija `Admin1234!`.
 
-Adicionalmente, la validación de correo en [`AuthService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/access/AuthService.ts) restringía todas las cuentas a dominios institucionales de la UTalca o `@smarteval.cl`, impidiendo que el administrador configure una casilla de correo corporativa o personal estándar.
+Para resolver esto, se rediseña el ciclo de vida operativo desacoplando la creación del administrador de `pnpm run setup`, introduciendo el comando `pnpm run init-admin` (que lee el correo configurado por el usuario en `.env`), agregando una validación pre-vuelo en los scripts de entorno (`dev`, `prod`, `tunnel`) que impida arrancar el sistema si no existe un administrador, y manteniendo la protección de onboarding en dos pasos con clave de 12+ caracteres.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Configurar la variable `ADMIN_EMAIL` en `.env` (con fallback dinámico a `admin@smarteval.cl` si no se especifica).
-- Generar una contraseña temporal aleatoria criptográficamente segura de 16 caracteres durante `scripts/setup.mjs` / `scripts/init-db.mjs` e imprimirla claramente en consola.
-- Incorporar la columna `requiere_cambio_clave BOOLEAN DEFAULT FALSE NOT NULL` en `tabla_usuario` mediante la migración `022_admin_onboarding_password_reset.sql`, inicializándola en `TRUE` exclusivamente para la cuenta de administrador inicial.
-- Sincronizar el esquema maestro en `backend/dev/schema.sql` y `backend/dev/rls_policies.sql`.
+- Desacoplar `pnpm run setup` para que NO cree la cuenta del administrador: solo instala dependencias, genera `.env`, levanta los servicios base e inicializa el esquema y migraciones.
+- Mostrar al final de `pnpm run setup` la lista clara de configuraciones pendientes en `.env`:
+  - Azure AD: `AZURE_CLIENT_ID` y `AZURE_SECRET` (omitiendo la Redirect URI que se calcula automáticamente).
+  - Servidor SMTP Brevo: `SMTP_ADMIN_EMAIL`, `SMTP_USER` y `SMTP_PASS`.
+  - Inteligencia Artificial: `OPENROUTER_API_KEY`.
+  - Administrador: `ADMIN_EMAIL`.
+- Implementar [`scripts/init-admin.mjs`](file:///c:/Users/nikoc/Desktop/Github/smarteval/scripts/init-admin.mjs) (`pnpm run init-admin`):
+  - Valida que `ADMIN_EMAIL` esté definido en `.env` y sea un formato válido RFC 5322.
+  - Genera una clave aleatoria de 16 caracteres criptográficos.
+  - Ejecuta el aprovisionamiento en la base de datos con `requiere_cambio_clave = TRUE`.
+  - Imprime las credenciales generadas en consola con advertencia de cambio obligatorio.
+- Implementar verificación pre-vuelo [`scripts/check-admin-exists.mjs`](file:///c:/Users/nikoc/Desktop/Github/smarteval/scripts/check-admin-exists.mjs) en los comandos de arranque (`pnpm run dev`, `prod`, `tunnel`):
+  - Verifica si existe al menos un usuario con `rol = 'ADMIN'` en `tabla_usuario`.
+  - Si no existe, detiene la ejecución inmediatamente con mensaje explícito indicando ejecutar `pnpm run init-admin`.
+- Incorporar la columna `requiere_cambio_clave BOOLEAN DEFAULT FALSE NOT NULL` en `tabla_usuario` mediante la migración `022_admin_onboarding_password_reset.sql`, sincronizada con `schema.sql` y `rls_policies.sql`.
 - Separar las validaciones de correo en `AuthService.ts`:
   - `isInstitutionalEmail(email)`: Exclusivo para estudiantes y docentes (`@utalca.cl` y `@alumnos.utalca.cl`).
   - `isAdminEmailValid(email)`: Exclusivo para administradores, aceptando cualquier correo que cumpla con el estándar RFC 5322.
@@ -24,20 +33,32 @@ Adicionalmente, la validación de correo en [`AuthService.ts`](file:///c:/Users/
 - Proteger rutas en [`AuthGuard.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/AuthGuard.tsx) para confinar al administrador en `/admin/onboarding` mientras `requiere_cambio_clave === true`.
 
 **Non-Goals:**
-- No se modifica el flujo de inicio de sesión de estudiantes ni de docentes regulares.
-- No se altera la autenticación institucional con Microsoft Azure AD (OAuth).
-- No se implementa autenticación multifactor (MFA/TOTP) en esta fase (queda como evolución futura).
+- No se altera la autenticación institucional de docentes y estudiantes vía Microsoft Azure AD.
+- No se modifica el catálogo de modelos de IA ni los pipelines generativos.
 
 ---
 
 ## Decisions
 
-### 1. Estado en Base de Datos y Función RPC de Desactivación
+### 1. Desacoplamiento Operativo: Setup vs. Init-Admin
+- **Decisión:** Remover la invocación de `init_admin.sql` de `scripts/init-db.mjs` y `scripts/setup.mjs`.
+- **Razón:** El usuario necesita clonar el repositorio, ejecutar `pnpm run setup` para que se generen las llaves criptográficas y la plantilla `.env`, luego editar `.env` con sus credenciales reales de Azure, Brevo, OpenRouter y `ADMIN_EMAIL`, y recién entonces aprovisionar la cuenta admin con `pnpm run init-admin`.
+- **Flujo en Consola:** Al terminar `setup.mjs`, se imprimen las 4 áreas de configuración pendientes y el llamado a la acción: `pnpm run init-admin`.
+
+### 2. Guardián Pre-Vuelo de Entornos (`check-admin-exists.mjs`)
+- **Decisión:** Crear el script `scripts/check-admin-exists.mjs` e integrarlo en `package.json` para los comandos `dev`, `prod` y `tunnel`.
+- **Comportamiento:**
+  1. Comprueba si el contenedor `db` responde a `pg_isready`. Si no, levanta temporalmente `docker compose up -d db` y espera hasta 30 segundos.
+  2. Ejecuta `SELECT COUNT(*) FROM public.tabla_usuario WHERE rol = 'ADMIN';`.
+  3. Si el conteo es 0, imprime un banner de error bloqueante y finaliza con `process.exit(1)`, impidiendo que la aplicación se levante sin un administrador válido.
+  4. Si existe al menos un administrador, finaliza con código 0 y permite que el comando principal continúe.
+
+### 3. Estado en Base de Datos y Función RPC de Desactivación
 - **Decisión:** Agregar la columna `requiere_cambio_clave BOOLEAN DEFAULT FALSE NOT NULL` en `public.tabla_usuario` y una función RPC segura `public.fn_completar_onboarding_admin()`.
 - **Justificación:** Al estar en `tabla_usuario`, el valor viaja en `$userProfile` automáticamente tras el login. `AuthGuard` puede leerlo de inmediato sin latencia ni peticiones HTTP adicionales.
 - **Seguridad:** La función RPC utiliza `SECURITY DEFINER` y verifica que el usuario autenticado (`auth.uid()`) posea el rol `ADMIN`, evitando que un usuario común altere este flag.
 
-### 2. Separación de Validadores de Correo en el Frontend
+### 4. Separación de Validadores de Correo en el Frontend
 - **Decisión:** Mantener `isInstitutionalEmail` estricto para estudiantes y profesores, y crear `isAdminEmailValid(email: string): boolean` en `AuthService.ts`.
 - **Regla:**
   ```typescript
@@ -46,16 +67,8 @@ Adicionalmente, la validación de correo en [`AuthService.ts`](file:///c:/Users/
       return emailRegex.test(email.trim());
   }
   ```
-- **Justificación:** Los estudiantes y docentes de la Universidad de Talca deben estar obligatoriamente sujetos a las cuentas institucionales `@utalca.cl` o `@alumnos.utalca.cl`. El administrador del sistema, en cambio, puede pertenecer a un departamento externo, consultor o tener una cuenta técnica de cualquier dominio.
 
-### 3. Generación Criptográfica en Setup e Inyección SQL
-- **Decisión:** En `scripts/setup.mjs` y `scripts/init-db.mjs`:
-  - Leer `ADMIN_EMAIL` del archivo `.env`.
-  - Generar la contraseña inicial con `crypto.randomBytes(12).toString('base64url').slice(0, 16)`.
-  - Pasar los valores de forma segura a `init_admin.sql` mediante variables `psql -v admin_email='...' -v admin_pass='...'`.
-  - Imprimir en consola una tarjeta destacada con las credenciales y la advertencia de cambio obligatorio.
-
-### 4. Política Estricta de Contraseña de 12+ Caracteres
+### 5. Política Estricta de Contraseña de 12+ Caracteres
 - **Decisión:** Exigir como mínimo 12 caracteres para la nueva contraseña del administrador.
 - **Criterios de Aceptación:**
   1. Mínimo 12 caracteres.
@@ -63,13 +76,7 @@ Adicionalmente, la validación de correo en [`AuthService.ts`](file:///c:/Users/
   3. Al menos una letra minúscula (`[a-z]`).
   4. Al menos un dígito numérico (`[0-9]`).
   5. Al menos un carácter especial (`[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]`).
-- **Feedback Visual:** La interfaz del Paso 2 incluirá un medidor de fortaleza y checklist interactivo en tiempo real que valide cada regla conforme el administrador escribe.
-
-### 5. Flujo de Navegación y Confinamiento en `AuthGuard`
-- **Decisión:** Si `user.rol === 'ADMIN'` y `user.requiere_cambio_clave === true`:
-  - Cualquier ruta que comience con `/admin` diferente a `/admin/onboarding` redirige de inmediato a `/admin/onboarding`.
-  - La ruta `/admin/onboarding` utiliza un layout aislado sin sidebar para impedir navegación prematura.
-  - Al completar el Paso 2, se actualiza el perfil en `$userProfile` (`requiere_cambio_clave = false`) y se redirige automáticamente al dashboard principal `/admin/docentes`.
+- **Feedback Visual:** La interfaz del Paso 2 incluye un medidor de fortaleza y checklist interactivo en tiempo real que valida cada regla conforme el administrador escribe.
 
 ---
 
@@ -78,37 +85,39 @@ Adicionalmente, la validación de correo en [`AuthService.ts`](file:///c:/Users/
 ```mermaid
 sequenceDiagram
     autonumber
+    actor Dev as Operador / Desarrollador
     actor Admin as Administrador
-    participant CLI as pnpm run setup
-    participant UI as SmartEval UI (/auth)
-    participant Guard as AuthGuard
-    participant Onboarding as /admin/onboarding
-    participant Supabase as Supabase Auth & DB
-    participant SMTP as Brevo (SMTP Relay)
+    participant Setup as pnpm run setup
+    participant Env as Archivo .env
+    participant InitAdmin as pnpm run init-admin
+    participant Start as pnpm run prod / dev
+    participant Check as check-admin-exists.mjs
+    participant UI as SmartEval UI
+    participant Supabase as Supabase DB & Auth
 
-    CLI->>Supabase: 1. Aprovisiona Admin con ADMIN_EMAIL y clave aleatoria (requiere_cambio_clave = TRUE)
-    CLI-->>Admin: Muestra credenciales temporales en consola
+    Dev->>Setup: 1. Clona repo y ejecuta pnpm run setup
+    Setup->>Env: Genera .env con llaves criptográficas y plantillas
+    Setup->>Supabase: Levanta contenedores e inicializa esquema base
+    Setup-->>Dev: Muestra lista de variables pendientes y avisa correr init-admin
 
-    Admin->>UI: 2. Inicia sesión con credenciales temporales
-    UI->>Supabase: signInWithPassword(ADMIN_EMAIL, tempPass)
-    Supabase-->>UI: Sesión autenticada (rol: ADMIN, requiere_cambio_clave: true)
-    UI->>Guard: Intenta entrar a /admin/docentes
-    Guard->>Onboarding: Detecta requiere_cambio_clave === true -> Redirige a /admin/onboarding
+    Dev->>Env: 2. Edita .env (agrega ADMIN_EMAIL, SMTP, Azure, OpenRouter)
 
-    Note over Onboarding: Paso 1: Confirmación de Correo
-    Admin->>Onboarding: Clic en "Enviar Correo de Verificación"
-    Onboarding->>Supabase: resetPasswordForEmail(ADMIN_EMAIL, redirect: /admin/onboarding?step=2)
-    Supabase->>SMTP: Despacha correo transaccional
-    SMTP-->>Admin: Entrega correo con enlace seguro
+    Dev->>InitAdmin: 3. Ejecuta pnpm run init-admin
+    InitAdmin->>Env: Lee ADMIN_EMAIL
+    InitAdmin->>InitAdmin: Genera clave aleatoria de 16 caracteres
+    InitAdmin->>Supabase: Crea Admin en auth.users y tabla_usuario (requiere_cambio_clave = TRUE)
+    InitAdmin-->>Dev: Imprime credenciales temporales en consola
 
-    Admin->>Onboarding: 3. Abre enlace del correo (/admin/onboarding?step=2#access_token=...)
-    Note over Onboarding: Supabase emite evento PASSWORD_RECOVERY (correo confirmado)
-    Note over Onboarding: Paso 2: Establecer Nueva Contraseña
-    Admin->>Onboarding: Ingresa nueva contraseña (12+ caracteres robustos)
-    Onboarding->>Supabase: updateUser({ password: newPassword })
-    Onboarding->>Supabase: rpc('fn_completar_onboarding_admin')
-    Supabase-->>Onboarding: requiere_cambio_clave = FALSE
-    Onboarding->>UI: Redirige al Dashboard (/admin/docentes)
+    Dev->>Start: 4. Ejecuta pnpm run prod / dev
+    Start->>Check: Valida pre-vuelo: SELECT 1 FROM tabla_usuario WHERE rol = 'ADMIN'
+    Check-->>Start: Verificación exitosa (Admin existe) -> Levanta contenedores y app
+
+    Admin->>UI: 5. Inicia sesión con credenciales temporales
+    UI->>UI: AuthGuard detecta requiere_cambio_clave -> Confinado en /admin/onboarding
+    Note over UI: Paso 1: Envío de correo de validación vía Brevo
+    Note over UI: Paso 2: Nueva contraseña segura (12+ caracteres)
+    UI->>Supabase: updateUser + rpc('fn_completar_onboarding_admin')
+    UI->>Admin: Redirige a /admin/docentes (Onboarding finalizado)
 ```
 
 ---
@@ -117,11 +126,9 @@ sequenceDiagram
 
 ### 1. Migración SQL `backend/dev/migrations/022_admin_onboarding_password_reset.sql`
 ```sql
--- Migración 022: Onboarding de Administrador y Control de Cambio Obligatorio de Clave
 ALTER TABLE public.tabla_usuario 
 ADD COLUMN IF NOT EXISTS requiere_cambio_clave BOOLEAN DEFAULT FALSE NOT NULL;
 
--- Función RPC segura para completar el onboarding y desbloquear el panel
 CREATE OR REPLACE FUNCTION public.fn_completar_onboarding_admin()
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -155,26 +162,13 @@ $$;
 GRANT EXECUTE ON FUNCTION public.fn_completar_onboarding_admin() TO authenticated;
 ```
 
-### 2. Actualización de Tipos TypeScript (`database.types.ts`)
-```typescript
-export interface Usuario {
-    id: string;
-    nombre_completo: string;
-    correo: string;
-    rol: RolUsuario;
-    requiere_cambio_clave: boolean;
-    created_at: string;
-    updated_at: string;
-}
-```
-
 ---
 
 ## Risks / Trade-offs
 
+- **[Riesgo] El usuario intenta levantar `dev`, `prod` o `tunnel` antes de correr `init-admin`:**
+  - *Mitigación:* `check-admin-exists.mjs` intercepta la llamada, aborta el arranque con código 1 e imprime instrucciones paso a paso para ejecutar `pnpm run init-admin`.
 - **[Riesgo] Ausencia o fallo de configuración SMTP en entornos locales de desarrollo:**
-  - *Mitigación:* Si la llamada a `resetPasswordForEmail` falla por falta de credenciales SMTP en `.env`, el Paso 1 de onboarding presentará un mensaje de diagnóstico orientando a configurar `SMTP_USER` y `SMTP_PASS` en `.env`.
+  - *Mitigación:* Si la llamada a `resetPasswordForEmail` falla por falta de credenciales SMTP en `.env`, el Paso 1 de onboarding presenta un mensaje orientando a configurar `SMTP_USER` y `SMTP_PASS` en `.env`.
 - **[Riesgo] Contraseñas débiles ingresadas por el administrador:**
   - *Mitigación:* Se implementa validación con regex y checklist visual en tiempo real en el formulario, bloqueando el botón de confirmación hasta satisfacer el 100% de las 5 reglas de complejidad y los 12 caracteres mínimos.
-- **[Riesgo] Sesión de recuperación expirada o enlace reutilizado:**
-  - *Mitigación:* Si el enlace en el correo caduca, la vista del Paso 2 detecta la invalidez de la sesión y muestra un botón para volver al Paso 1 y solicitar un nuevo enlace de forma segura.
