@@ -7,7 +7,9 @@
  *   1. backend/dev/schema.sql (13 tablas, enums, triggers, pgvector)
  *   2. backend/dev/storage-bucket.sql (bucket material-evaluaciones)
  *   3. backend/dev/rls_policies.sql (políticas RLS)
- *   4. backend/dev/init_admin.sql (cuenta Administrador)
+ * 
+ * La creación de la cuenta de Administrador se realiza por separado mediante:
+ *   pnpm run init-admin
  * 
  * Uso:
  *   node scripts/init-db.mjs
@@ -16,7 +18,6 @@
 
 import fs from "fs";
 import path from "path";
-import crypto from "crypto";
 import { execSync } from "child_process";
 import { fileURLToPath } from "url";
 
@@ -26,7 +27,6 @@ const rootDir = path.resolve(__dirname, "..");
 const schemaSqlPath = path.resolve(rootDir, "backend", "dev", "schema.sql");
 const storageSqlPath = path.resolve(rootDir, "backend", "dev", "storage-bucket.sql");
 const rlsSqlPath = path.resolve(rootDir, "backend", "dev", "rls_policies.sql");
-const initAdminSqlPath = path.resolve(rootDir, "backend", "dev", "init_admin.sql");
 
 console.log("\n============================================================");
 console.log("    📦  SMARTEVAL - INICIALIZACIÓN DE LA BASE DE DATOS      ");
@@ -37,7 +37,6 @@ const requiredFiles = [
   { name: "Esquema Principal", path: schemaSqlPath },
   { name: "Bucket Storage", path: storageSqlPath },
   { name: "Políticas RLS", path: rlsSqlPath },
-  { name: "Cuenta Administrador", path: initAdminSqlPath },
 ];
 
 for (const file of requiredFiles) {
@@ -48,7 +47,7 @@ for (const file of requiredFiles) {
 }
 
 // 2. Esperar a que PostgreSQL esté disponible
-console.log("[*] Verificando disponibilidad de PostgreSQL (contenedor 'db')...");
+console.log("[*] Esperando a que el contenedor de base de datos ('db') esté listo...");
 let dbReady = false;
 for (let i = 0; i < 60; i++) {
   try {
@@ -65,16 +64,17 @@ for (let i = 0; i < 60; i++) {
 
 if (!dbReady) {
   console.error("\n[X] Error: El contenedor de base de datos ('db') no responde o no está corriendo.");
-  console.error("    Inicia los servicios antes de ejecutar la inicialización:");
-  console.error("      pnpm run dev:backend\n");
+  console.error("    Asegúrate de iniciar los servicios primero ejecutando:");
+  console.error("      docker compose up -d db kong auth storage rest\n");
   process.exit(1);
 }
+console.log("    ✓ PostgreSQL está listo para aceptar conexiones.");
 
-// 3. Sincronizar contraseñas de roles internos con el archivo .env activo
+// Sincronizar contraseñas de roles internos si POSTGRES_PASSWORD fue personalizada
 const envFile = path.resolve(rootDir, ".env");
 if (fs.existsSync(envFile)) {
-  const envText = fs.readFileSync(envFile, "utf-8");
-  const match = envText.match(/^POSTGRES_PASSWORD=(.+)$/m);
+  const envContent = fs.readFileSync(envFile, "utf-8");
+  const match = envContent.match(/^POSTGRES_PASSWORD=(.+)$/m);
   if (match) {
     const pgPass = match[1].trim();
     try {
@@ -99,8 +99,8 @@ if (fs.existsSync(envFile)) {
   }
 }
 
-// 4. Esperar que los esquemas internos de Auth y Storage estén inicializados
-console.log("[*] Esperando inicialización de esquemas internos (Auth y Storage)...");
+// 3. Esperar a que Supabase Auth y Storage hayan creado sus esquemas base
+console.log("[*] Verificando esquemas del sistema (Auth y Storage)...");
 let schemasReady = false;
 for (let i = 0; i < 60; i++) {
   try {
@@ -127,11 +127,15 @@ for (let i = 0; i < 60; i++) {
 if (!schemasReady) {
   console.warn("  [!] Aviso: Los contenedores de Auth o Storage tardaron más de lo previsto.");
   console.warn("      Se intentará la aplicación de scripts de todas formas...");
+} else {
+  console.log("    ✓ Esquemas 'auth' y 'storage' disponibles.");
 }
 
-// 4. Ejecución secuencial de los scripts SQL
+// 4. Aplicar archivos SQL secuencialmente
+console.log("\n[*] Aplicando estructura declarativa a PostgreSQL...");
+
 function runSqlFile(label, filePath) {
-  console.log(`[*] Aplicando ${label}...`);
+  console.log(`  -> Aplicando ${label}...`);
   const sql = fs.readFileSync(filePath, "utf-8");
   try {
     execSync("docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1", {
@@ -151,43 +155,6 @@ function runSqlFile(label, filePath) {
 runSqlFile("Esquema Principal (13 tablas, enums, triggers, pgvector)", schemaSqlPath);
 runSqlFile("Bucket y almacenamiento ('material-evaluaciones')", storageSqlPath);
 runSqlFile("Políticas RLS de seguridad", rlsSqlPath);
-
-// Determinar correo del administrador desde entorno o .env (fallback a admin@smarteval.cl)
-let adminEmail = process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.trim() : null;
-if (!adminEmail && fs.existsSync(envFile)) {
-  const envText = fs.readFileSync(envFile, "utf-8");
-  const matchAdmin = envText.match(/^ADMIN_EMAIL=(.+)$/m);
-  if (matchAdmin) {
-    adminEmail = matchAdmin[1].trim();
-  }
-}
-if (!adminEmail) {
-  adminEmail = "admin@smarteval.cl";
-}
-
-// Generar contraseña temporal segura de 16 caracteres criptográficos
-const adminPass = crypto.randomBytes(12).toString("base64url").slice(0, 16);
-
-// Ejecutar init_admin.sql con sustitución segura
-console.log(`[*] Configurando cuenta de Administrador (${adminEmail})...`);
-let adminSql = fs.readFileSync(initAdminSqlPath, "utf-8");
-adminSql = adminSql
-  .replaceAll("{{ADMIN_EMAIL}}", adminEmail)
-  .replaceAll("{{ADMIN_PASS}}", adminPass);
-
-try {
-  execSync("docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1", {
-    cwd: rootDir,
-    input: adminSql,
-    encoding: "utf-8",
-    stdio: ["pipe", "pipe", "pipe"],
-  });
-  console.log(`    ✓ Cuenta de Administrador aprovisionada con clave temporal.`);
-} catch (error) {
-  console.error(`\n[X] Error al configurar cuenta de Administrador:`);
-  console.error(error.stderr ? error.stderr.toString() : error.message);
-  process.exit(1);
-}
 
 // 5. Sincronizar tabla de control de migraciones (_schema_migrations)
 try {
@@ -224,10 +191,7 @@ try {
 console.log("\n============================================================");
 console.log("       ✨  BASE DE DATOS INICIALIZADA EXITOSAMENTE           ");
 console.log("============================================================");
-console.log(`  Administrador:       \x1b[32m${adminEmail}\x1b[0m`);
-console.log(`  Contraseña Temporal: \x1b[33m${adminPass}\x1b[0m`);
-console.log("  Rol del Sistema:     \x1b[36mADMIN\x1b[0m");
-console.log("  ----------------------------------------------------------");
-console.log("  ⚠️  ATENCIÓN: Se requiere validación de correo y cambio");
-console.log("      obligatorio de contraseña en el primer inicio de sesión.");
+console.log("  Esquema, tablas, almacenamiento y políticas aplicadas.");
+console.log("  ⚠️  Para inicializar la cuenta de Administrador, ejecuta:");
+console.log("      \x1b[33mpnpm run init-admin\x1b[0m");
 console.log("============================================================\n");

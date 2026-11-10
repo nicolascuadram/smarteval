@@ -34,6 +34,17 @@ Las vistas del sistema DEBEN (SHALL) estar segmentadas y protegidas según los p
 
 ## ADDED Requirements
 
+### Requirement: Precondición Operativa de Cuenta de Administrador
+El sistema DEBE (SHALL) verificar que exista al menos una cuenta con rol `ADMIN` en la base de datos antes de permitir el inicio de los entornos de ejecución (`dev`, `prod`, `tunnel`), interrumpiendo el arranque y orientando al usuario a ejecutar `pnpm run init-admin` si no se detecta ninguna cuenta administrativa.
+
+#### Scenario: Intento de inicio de entorno sin cuenta administradora inicializada
+- **WHEN** el usuario ejecuta `pnpm run dev`, `pnpm run prod` o `pnpm run tunnel` y no existe ningún registro con `rol = 'ADMIN'` en `tabla_usuario`
+- **THEN** el script pre-vuelo aborta el proceso inmediatamente con código de salida 1 e imprime un mensaje indicando que debe configurarse `ADMIN_EMAIL` en `.env` y ejecutarse `pnpm run init-admin`.
+
+#### Scenario: Inicio de entorno exitoso con cuenta administradora existente
+- **WHEN** el usuario ejecuta un comando de entorno y se detecta al menos un administrador en `tabla_usuario`
+- **THEN** la verificación pre-vuelo es satisfactoria y el comando continúa con el levantamiento de los servicios y contenedores.
+
 ### Requirement: Onboarding Obligatorio y Validación de Correo para Administrador
 El sistema DEBE (SHALL) exigir a todo usuario con rol `ADMIN` que posea la bandera `requiere_cambio_clave = true` completar un proceso de validación en dos pasos antes de habilitar su acceso al panel de administración: verificación de posesión de la casilla de correo mediante enlace transaccional y establecimiento obligatorio de una contraseña robusta de al menos 12 caracteres.
 

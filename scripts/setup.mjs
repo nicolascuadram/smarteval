@@ -446,9 +446,9 @@ try {
 }
 
 // -------------------------------------------------------------
-// FASE 4: Inicialización del Esquema y Administrador
+// FASE 4: Inicialización del Esquema y Almacenamiento
 // -------------------------------------------------------------
-console.log("\n[4/4] Inicializando esquema de datos, almacenamiento y cuenta Administrador...");
+console.log("\n[4/4] Inicializando esquema de datos, almacenamiento y políticas de seguridad...");
 try {
   execSync("node scripts/init-db.mjs", {
     cwd: rootDir,
@@ -472,32 +472,31 @@ const activeDomain = domainMatch ? domainMatch[1].trim() : "localhost";
 console.log("\n============================================================");
 console.log("       🎉  SMARTEVAL - SISTEMA 100% CONFIGURADO Y LISTO     ");
 console.log("============================================================");
-console.log("  La plataforma base ya se encuentra completamente inicializada.\n");
+console.log("  La infraestructura base ya se encuentra completamente inicializada.\n");
 
-const adminEmailMatch = finalEnv.match(/^ADMIN_EMAIL=(.*)$/m);
-const activeAdminEmail = adminEmailMatch ? adminEmailMatch[1].trim() : (process.env.ADMIN_EMAIL || "admin@smarteval.cl");
-
-console.log("  📌 Accesos y Credenciales del Sistema:");
-console.log(`     • Cuenta Administrador:  \x1b[32m${activeAdminEmail}\x1b[0m`);
-console.log("     • Clave Administrador:   \x1b[33m(Generada temporalmente durante la inicialización de BD)\x1b[0m");
-console.log("     • Requisito Primer Uso:  \x1b[31mValidación de correo y cambio obligatorio de contraseña\x1b[0m");
+console.log("  📌 Accesos de Infraestructura:");
 console.log(`     • Supabase Studio:       https://studio.${activeDomain} (smartadmin / ${dashPass})`);
 console.log("     • Llaves Web Push PWA:   \x1b[32mGeneradas automáticamente (VAPID P-256)\x1b[0m\n");
 
 console.log("  ⚠️  CONFIGURACIONES EXTERNAS PENDIENTES EN '.env':");
 console.log("     Para completar la puesta en marcha, edita tu '.env' (nano .env) con:");
-console.log("     1. Microsoft Azure AD (OAuth Institucional):");
-console.log("        • AZURE_CLIENT_ID:  ID de la Aplicación en Azure Portal");
-console.log("        • AZURE_SECRET:     Valor del Secreto de Cliente en Azure Portal");
-console.log(`        • Redirect URI:     https://${activeDomain}/auth/v1/callback`);
+console.log("     1. Cuenta de Administrador:");
+console.log("        • ADMIN_EMAIL:      Correo del administrador del sistema (ej: tu-correo@dominio.cl)");
 console.log("     2. Servidor SMTP Brevo (Recuperación y Confirmación de cuentas):");
-console.log("        • SMTP_ADMIN_EMAIL: Correo verificado en Brevo");
+console.log("        • SMTP_ADMIN_EMAIL: Correo remitente verificado en Brevo");
 console.log("        • SMTP_USER:        Usuario de Brevo Relay");
 console.log("        • SMTP_PASS:        Clave Maestra SMTP de Brevo");
-console.log("     3. Inteligencia Artificial (Microservicio FastAPI):");
+console.log("     3. Microsoft Azure AD (OAuth Institucional):");
+console.log("        • AZURE_CLIENT_ID:  ID de la Aplicación en Azure Portal");
+console.log("        • AZURE_SECRET:     Valor del Secreto de Cliente en Azure Portal");
+console.log("     4. Inteligencia Artificial (Microservicio FastAPI):");
 console.log("        • OPENROUTER_API_KEY: Clave de OpenRouter para LLM y RAG\n");
 
-console.log("  🚀 Comandos para Iniciar la Plataforma:");
+console.log("  👉 PASO SIGUIENTE OBLIGATORIO:");
+console.log("     Tras editar tu archivo '.env', inicializa la cuenta del administrador ejecutando:");
+console.log("       \x1b[33mpnpm run init-admin\x1b[0m\n");
+
+console.log("  🚀 Comandos para Iniciar la Plataforma (una vez creado el administrador):");
 console.log("     • Producción:            \x1b[36mpnpm run prod\x1b[0m   (docker compose up -d --build)");
 console.log("     • Desarrollo Local:      \x1b[36mpnpm run dev\x1b[0m    (http://localhost:4321)");
 console.log("     • Pruebas Móvil (Túnel): \x1b[36mpnpm run tunnel\x1b[0m (Cloudflare Quick Tunnel)");
