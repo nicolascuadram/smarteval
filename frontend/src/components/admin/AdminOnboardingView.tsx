@@ -213,18 +213,16 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
 
                         {/* Paso 1: Validación de Correo */}
                         <div
-                            className={`flex items-start gap-3.5 p-3 rounded-xl border transition-all ${
-                                step === 1
+                            className={`flex items-start gap-3.5 p-3 rounded-xl border transition-all ${step === 1
                                     ? 'bg-secondary/40 border-primary/30 shadow-xs'
                                     : 'bg-success-bg/30 border-success-border/40'
-                            }`}
+                                }`}
                         >
                             <div
-                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold transition-colors ${
-                                    step === 1
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold transition-colors ${step === 1
                                         ? 'bg-primary text-white'
                                         : 'bg-success text-white'
-                                }`}
+                                    }`}
                             >
                                 {step > 1 ? <CheckIcon size={14} strokeWidth={2.5} /> : <span>1</span>}
                             </div>
@@ -247,18 +245,16 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
 
                         {/* Paso 2: Nueva Contraseña */}
                         <div
-                            className={`flex items-start gap-3.5 p-3 rounded-xl border transition-all ${
-                                step === 2
+                            className={`flex items-start gap-3.5 p-3 rounded-xl border transition-all ${step === 2
                                     ? 'bg-secondary/40 border-primary/30 shadow-xs'
                                     : 'bg-surface border-border opacity-70'
-                            }`}
+                                }`}
                         >
                             <div
-                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold transition-colors ${
-                                    step === 2
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold transition-colors ${step === 2
                                         ? 'bg-primary text-white'
                                         : 'bg-tertiary text-neutral'
-                                }`}
+                                    }`}
                             >
                                 <span>2</span>
                             </div>
@@ -329,11 +325,10 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                                         </span>
                                     </div>
                                 </div>
-                                <span className={`self-start sm:self-auto px-3 py-1 rounded-full text-micro font-bold border shrink-0 ${
-                                    emailSent
+                                <span className={`self-start sm:self-auto px-3 py-1 rounded-full text-micro font-bold border shrink-0 ${emailSent
                                         ? 'bg-success-bg text-success border-success-border'
                                         : 'bg-secondary text-primary border-primary/20'
-                                }`}>
+                                    }`}>
                                     {emailSent ? 'Enlace Enviado' : 'Pendiente'}
                                 </span>
                             </div>
@@ -469,13 +464,12 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                             <div className="space-y-2.5 p-4 rounded-xl bg-surface border border-border shadow-xs">
                                 <div className="flex justify-between items-center text-xs">
                                     <span className="font-semibold text-neutral">Fortaleza de contraseña</span>
-                                    <span className={`font-bold ${
-                                        passedRulesCount === 5
+                                    <span className={`font-bold ${passedRulesCount === 5
                                             ? 'text-success'
                                             : passedRulesCount >= 3
-                                            ? 'text-warning'
-                                            : 'text-error'
-                                    }`}>
+                                                ? 'text-warning'
+                                                : 'text-error'
+                                        }`}>
                                         {passedRulesCount === 5 ? 'Excelente' : passedRulesCount >= 3 ? 'Aceptable' : 'Débil'} ({passedRulesCount}/5)
                                     </span>
                                 </div>
@@ -506,16 +500,14 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                                         {passwordRules.map((rule) => (
                                             <div
                                                 key={rule.id}
-                                                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-micro transition-colors ${
-                                                    rule.valid
+                                                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-micro transition-colors ${rule.valid
                                                         ? 'bg-success-bg/40 border-success-border/60 text-success font-medium'
                                                         : 'bg-background border-border text-neutral'
-                                                }`}
+                                                    }`}
                                             >
                                                 <div
-                                                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 text-white transition-colors ${
-                                                        rule.valid ? 'bg-success' : 'bg-neutral/30'
-                                                    }`}
+                                                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 text-white transition-colors ${rule.valid ? 'bg-success' : 'bg-neutral/30'
+                                                        }`}
                                                 >
                                                     <CheckIcon size={9} strokeWidth={3} />
                                                 </div>
@@ -540,7 +532,6 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                                         </>
                                     ) : (
                                         <>
-                                            <ShieldCheckIcon size={18} />
                                             <span>Guardar Contraseña y Continuar</span>
                                         </>
                                     )}
