@@ -42,12 +42,17 @@ CREATE TABLE IF NOT EXISTS public.tabla_usuario (
     nombre_completo VARCHAR(255) NOT NULL,
     correo VARCHAR(255) NOT NULL UNIQUE,
     rol public.rol_usuario DEFAULT 'ESTUDIANTE'::public.rol_usuario NOT NULL,
+    requiere_cambio_clave BOOLEAN DEFAULT FALSE NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
     -- Restricción de seguridad para forzar correos institucionales
     CONSTRAINT chk_correo CHECK (correo LIKE '%@%')
 );
+
+-- Asegurar compatibilidad en bases de datos existentes donde tabla_usuario ya fue creada
+ALTER TABLE public.tabla_usuario 
+ADD COLUMN IF NOT EXISTS requiere_cambio_clave BOOLEAN DEFAULT FALSE NOT NULL;
 
 COMMENT ON TABLE public.tabla_usuario IS 'Almacena la información de perfil público y los roles de acceso de la plataforma vinculados a Supabase Auth.';
 
@@ -1077,6 +1082,45 @@ COMMENT ON FUNCTION public.fn_asignar_archivo_destacado(UUID) IS
 'Alterna el estado destacado de un archivo oficial (DOCUMENTO o INSTRUMENTO), garantizando atómicamente la unicidad por evaluación.';
 
 GRANT EXECUTE ON FUNCTION public.fn_asignar_archivo_destacado(UUID) TO authenticated, service_role;
+
+-- =========================================================================
+-- FUNCIÓN RPC: fn_completar_onboarding_admin
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_completar_onboarding_admin()
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_user_id UUID := auth.uid();
+    v_user_rol public.rol_usuario;
+BEGIN
+    IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'Usuario no autenticado.';
+    END IF;
+
+    SELECT rol INTO v_user_rol FROM public.tabla_usuario WHERE id = v_user_id;
+
+    IF v_user_rol != 'ADMIN' THEN
+        RAISE EXCEPTION 'Solo los administradores pueden completar este onboarding.';
+    END IF;
+
+    UPDATE public.tabla_usuario
+    SET 
+        requiere_cambio_clave = FALSE,
+        updated_at = NOW()
+    WHERE id = v_user_id;
+
+    RETURN TRUE;
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_completar_onboarding_admin() IS 
+'Desactiva el requerimiento de cambio obligatorio de contraseña para el administrador autenticado una vez completado el flujo de onboarding.';
+
+GRANT EXECUTE ON FUNCTION public.fn_completar_onboarding_admin() TO authenticated;
+
 
 
 

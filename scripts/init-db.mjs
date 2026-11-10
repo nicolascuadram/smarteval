@@ -16,6 +16,7 @@
 
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 import { execSync } from "child_process";
 import { fileURLToPath } from "url";
 
@@ -150,7 +151,43 @@ function runSqlFile(label, filePath) {
 runSqlFile("Esquema Principal (13 tablas, enums, triggers, pgvector)", schemaSqlPath);
 runSqlFile("Bucket y almacenamiento ('material-evaluaciones')", storageSqlPath);
 runSqlFile("Políticas RLS de seguridad", rlsSqlPath);
-runSqlFile("Cuenta de Administrador por defecto (admin@smarteval.cl)", initAdminSqlPath);
+
+// Determinar correo del administrador desde entorno o .env (fallback a admin@smarteval.cl)
+let adminEmail = process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.trim() : null;
+if (!adminEmail && fs.existsSync(envFile)) {
+  const envText = fs.readFileSync(envFile, "utf-8");
+  const matchAdmin = envText.match(/^ADMIN_EMAIL=(.+)$/m);
+  if (matchAdmin) {
+    adminEmail = matchAdmin[1].trim();
+  }
+}
+if (!adminEmail) {
+  adminEmail = "admin@smarteval.cl";
+}
+
+// Generar contraseña temporal segura de 16 caracteres criptográficos
+const adminPass = crypto.randomBytes(12).toString("base64url").slice(0, 16);
+
+// Ejecutar init_admin.sql con sustitución segura
+console.log(`[*] Configurando cuenta de Administrador (${adminEmail})...`);
+let adminSql = fs.readFileSync(initAdminSqlPath, "utf-8");
+adminSql = adminSql
+  .replaceAll("{{ADMIN_EMAIL}}", adminEmail)
+  .replaceAll("{{ADMIN_PASS}}", adminPass);
+
+try {
+  execSync("docker compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1", {
+    cwd: rootDir,
+    input: adminSql,
+    encoding: "utf-8",
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  console.log(`    ✓ Cuenta de Administrador aprovisionada con clave temporal.`);
+} catch (error) {
+  console.error(`\n[X] Error al configurar cuenta de Administrador:`);
+  console.error(error.stderr ? error.stderr.toString() : error.message);
+  process.exit(1);
+}
 
 // 5. Sincronizar tabla de control de migraciones (_schema_migrations)
 try {
@@ -187,7 +224,10 @@ try {
 console.log("\n============================================================");
 console.log("       ✨  BASE DE DATOS INICIALIZADA EXITOSAMENTE           ");
 console.log("============================================================");
-console.log("  Administrador:       \x1b[32madmin@smarteval.cl\x1b[0m");
-console.log("  Contraseña Inicial:  \x1b[33mAdmin1234!\x1b[0m");
+console.log(`  Administrador:       \x1b[32m${adminEmail}\x1b[0m`);
+console.log(`  Contraseña Temporal: \x1b[33m${adminPass}\x1b[0m`);
 console.log("  Rol del Sistema:     \x1b[36mADMIN\x1b[0m");
+console.log("  ----------------------------------------------------------");
+console.log("  ⚠️  ATENCIÓN: Se requiere validación de correo y cambio");
+console.log("      obligatorio de contraseña en el primer inicio de sesión.");
 console.log("============================================================\n");

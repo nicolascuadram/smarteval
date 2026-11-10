@@ -59,6 +59,7 @@ export interface Usuario {
     nombre_completo: string;
     correo: string;
     rol: RolUsuario;
+    requiere_cambio_clave?: boolean;
     created_at: string;
     updated_at: string;
 }

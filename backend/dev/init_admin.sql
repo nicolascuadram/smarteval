@@ -6,11 +6,19 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 DO $$
 DECLARE
     admin_id UUID := '41ead4d6-4792-487b-a0cf-bee91725aabb';
-    admin_email TEXT := 'admin@smarteval.cl';
-    admin_pass TEXT := 'Admin1234!';
+    admin_email TEXT := '{{ADMIN_EMAIL}}';
+    admin_pass TEXT := '{{ADMIN_PASS}}';
     admin_name TEXT := 'Administrador SmartEval';
     encrypted_pass TEXT;
 BEGIN
+    -- Fallbacks defensivos si los placeholders no fueron sustituidos
+    IF admin_email LIKE '{{%}}' OR admin_email IS NULL OR admin_email = '' THEN
+        admin_email := 'admin@smarteval.cl';
+    END IF;
+    IF admin_pass LIKE '{{%}}' OR admin_pass IS NULL OR admin_pass = '' THEN
+        admin_pass := 'Admin1234!';
+    END IF;
+
     encrypted_pass := extensions.crypt(admin_pass, extensions.gen_salt('bf'));
 
     -- 1. Insertar o actualizar en auth.users
@@ -87,6 +95,7 @@ BEGIN
     )
     ON CONFLICT (id) DO UPDATE
     SET 
+        email = admin_email,
         encrypted_password = encrypted_pass,
         raw_user_meta_data = jsonb_build_object('nombre_completo', admin_name, 'rol', 'ADMIN'),
         confirmation_token = '',
@@ -125,14 +134,16 @@ BEGIN
         identity_data = jsonb_build_object('sub', admin_id::text, 'email', admin_email),
         updated_at = NOW();
 
-    -- 3. Insertar o actualizar en public.tabla_usuario
-    INSERT INTO public.tabla_usuario (id, nombre_completo, correo, rol)
-    VALUES (admin_id, admin_name, admin_email, 'ADMIN')
+    -- 3. Insertar o actualizar en public.tabla_usuario con requiere_cambio_clave = TRUE
+    INSERT INTO public.tabla_usuario (id, nombre_completo, correo, rol, requiere_cambio_clave)
+    VALUES (admin_id, admin_name, admin_email, 'ADMIN', TRUE)
     ON CONFLICT (id) DO UPDATE
     SET 
         rol = 'ADMIN',
+        correo = admin_email,
         nombre_completo = admin_name,
+        requiere_cambio_clave = TRUE,
         updated_at = NOW();
 
-    RAISE NOTICE 'Cuenta Admin configurada correctamente.';
+    RAISE NOTICE 'Cuenta Admin (%) configurada correctamente (requiere_cambio_clave = TRUE).', admin_email;
 END $$;
