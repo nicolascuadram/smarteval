@@ -6,7 +6,7 @@ import { AdminOnboardingView } from "../../components/admin/AdminOnboardingView"
 
 <Layout title="Configuración de Cuenta de Administrador - SmartEval">
     <AuthGuard client:load allowedRoles={["ADMIN"]} />
-    <main class="flex-1 flex flex-col justify-center items-center py-8 sm:py-12 bg-background min-h-[calc(100vh-140px)]">
+    <main class="w-full flex-1 flex flex-col bg-background min-h-screen">
         <AdminOnboardingView client:load />
     </main>
 </Layout>
