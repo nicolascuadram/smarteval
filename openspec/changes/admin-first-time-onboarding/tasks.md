@@ -6,6 +6,7 @@
 - [x] 1.2 Actualizar `scripts/setup.mjs` para omitir la creación de la cuenta admin, listar en el resumen final las configuraciones pendientes en `.env` (Azure sin Redirect URI, SMTP Brevo, OpenRouter y `ADMIN_EMAIL`) e instruir la ejecución de `pnpm run init-admin`.
 - [x] 1.3 Actualizar `scripts/init-admin.mjs` para leer `ADMIN_EMAIL` desde `.env`, validar formato RFC 5322, generar contraseña aleatoria de 16 caracteres criptográficos, ejecutar `backend/dev/init_admin.sql` con `requiere_cambio_clave = TRUE` e imprimir las credenciales en consola.
 - [x] 1.4 Crear el script pre-vuelo `scripts/check-admin-exists.mjs` y conectarlo a los comandos `dev`, `prod` y `tunnel` en `package.json`, asegurando que la ejecución se detenga con mensaje explícito si no existe una cuenta con `rol = 'ADMIN'`.
+- [x] 1.5 Modificar `scripts/reset-db.mjs` para remover la recreación automática del administrador por defecto, delegando exclusivamente la inicialización al comando `pnpm run init-admin`.
 
 ## 2. Migración de Base de Datos y Capa de Servicios (Frontend)
 
