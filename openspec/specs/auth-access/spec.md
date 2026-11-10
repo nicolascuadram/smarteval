@@ -47,6 +47,7 @@ export interface Usuario {
     nombre_completo: string;
     correo: string;
     rol: RolUsuario;
+    requiere_cambio_clave?: boolean;
     created_at: string;
     updated_at: string;
 }
@@ -77,11 +78,11 @@ export type AuthStatus = 'INITIALIZING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
 > [!IMPORTANT]
 > Las siguientes reglas de negocio no deben ser alteradas bajo ninguna refactorización o cambio de implementación:
 
-- **INV-AUTH-01 (Dominio Institucional Estricto):** Solo se permiten correos que finalicen en `@utalca.cl`, `@alumnos.utalca.cl` o `@smarteval.cl`. Todo intento de autenticación o registro con un dominio ajeno es rechazado antes de invocar los servicios de Supabase.
+- **INV-AUTH-01 (Dominio Institucional y Casilla Admin):** Solo se permiten correos institucionales de la Universidad de Talca (`@utalca.cl`, `@alumnos.utalca.cl`) para estudiantes y docentes. La cuenta con rol `ADMIN` puede utilizar cualquier casilla válida bajo estándar RFC 5322.
 - **INV-AUTH-02 (Rol Docente Restringido):** La interfaz pública de autoregistro solo puede crear usuarios con rol `ESTUDIANTE`. Las cuentas con rol `DOCENTE` solo pueden ser dadas de alta por un usuario autenticado con rol `ADMIN` a través de `AuthService.registerDocente`, forzando el dominio `@utalca.cl`.
 - **INV-AUTH-03 (Autorización Contextual de Ayudante):** Cuando un usuario con rol `ESTUDIANTE` intenta acceder a una vista de curso docente protegida por `AuthGuard`, se consulta si existe un registro en `tabla_gestor_curso` con `ref_curso = courseId` y `ref_usuario = user.id`. De existir, se le concede acceso inmediato sin elevar su rol global.
 - **INV-AUTH-04 (Auto-Curación de Perfil Sintético):** Si un usuario tiene sesión válida en `auth.users` pero no posee registro correspondiente en `public.tabla_usuario`, el sistema construye un perfil sintético en memoria para no interrumpir la navegación e inicia en segundo plano un `insert` correctivo en `tabla_usuario`.
-- **INV-AUTH-05 (Longitud Mínima de Contraseña):** Toda contraseña nueva o actualización exige un mínimo de 6 caracteres.
+- **INV-AUTH-05 (Longitud y Políticas de Contraseña):** Toda contraseña nueva o actualización estándar exige un mínimo de 6 caracteres. Para el rol `ADMIN`, el onboarding exige una contraseña robusta de al menos 12 caracteres (con mayúsculas, minúsculas, dígitos y caracteres especiales).
 - **INV-AUTH-06 (Restricción de Landing para Estudiantes):** Los usuarios autenticados con rol `ESTUDIANTE` tienen restringido el acceso a la landing pública (`/`); cualquier intento de navegación hacia la raíz redirige automáticamente tanto en servidor (SSR) como en cliente a su vista de inicio `/estudiante`, salvo que cierren sesión.
 
 ---
@@ -120,15 +121,19 @@ flowchart TD
 ## Requirements
 
 ### Requirement: Validación de Dominio Institucional
-El sistema DEBE (SHALL) validar rigurosamente que toda dirección de correo electrónico pertenezca a la Universidad de Talca o a la administración antes de procesar cualquier operación de acceso.
+El sistema DEBE (SHALL) validar rigurosamente que las direcciones de correo de estudiantes y docentes pertenezcan a la Universidad de Talca (`@utalca.cl`, `@alumnos.utalca.cl`) antes de procesar su acceso, mientras que para la administración del sistema DEBE validar de forma separada que la casilla cumpla el formato RFC 5322 permitiendo cualquier dominio.
 
 #### Scenario: Intento de autenticación con correo comercial no autorizado
-- **WHEN** un usuario intenta iniciar sesión o registrarse con un correo como `usuario@gmail.com` o `test@yahoo.com`
-- **THEN** el sistema rechaza la operación inmediatamente lanzando un error explicativo sin consultar la base de datos de autenticación.
+- **WHEN** un usuario intenta iniciar sesión o registrarse en los flujos generales de estudiantes o docentes con un correo comercial no institucional como `usuario@gmail.com` o `test@yahoo.com`
+- **THEN** el sistema rechaza la operación inmediatamente mediante `isInstitutionalEmail` lanzando un error explicativo sin consultar la base de datos de autenticación.
 
 #### Scenario: Autenticación con correo institucional válido
-- **WHEN** un usuario ingresa con un correo que finaliza en `@utalca.cl`, `@alumnos.utalca.cl` o `@smarteval.cl`
-- **THEN** el sistema procede a validar las credenciales contra el servicio de Supabase Auth.
+- **WHEN** un estudiante o docente ingresa con un correo que finaliza en `@utalca.cl` o `@alumnos.utalca.cl`
+- **THEN** el sistema valida el dominio mediante `isInstitutionalEmail` y procede a validar las credenciales contra el servicio de Supabase Auth.
+
+#### Scenario: Autenticación de administrador con casilla de cualquier dominio
+- **WHEN** un usuario intenta autenticarse en el panel administrativo y su correo cumple el formato estándar RFC 5322 mediante el validador `isAdminEmailValid`
+- **THEN** el sistema aprueba la verificación de formato y procede a comprobar las credenciales en Supabase Auth con independencia del dominio de la casilla.
 
 ---
 
@@ -165,7 +170,7 @@ El registro y acceso con facultades docentes DEBE (SHALL) requerir autorización
 - **THEN** el sistema despacha el correo con el enlace de recuperación y permite al docente actualizar su contraseña a través de `ResetPasswordForm`.
 
 ### Requirement: Protección de Rutas por Rol (RBAC)
-Las vistas del sistema DEBEN (SHALL) estar segmentadas y protegidas según los privilegios del rol del usuario autenticado.
+Las vistas del sistema DEBEN (SHALL) estar segmentadas y protegidas según los privilegios del rol del usuario autenticado, interceptando de forma prioritaria a los administradores que tengan pendiente su configuración inicial de seguridad.
 
 #### Scenario: Usuario no autenticado intenta acceder a panel docente
 - **WHEN** una petición no autenticada solicita la ruta `/docente/cursos`
@@ -174,6 +179,44 @@ Las vistas del sistema DEBEN (SHALL) estar segmentadas y protegidas según los p
 #### Scenario: Estudiante intenta acceder a panel administrativo
 - **WHEN** un usuario con rol `ESTUDIANTE` accede a la ruta `/admin/configuracion-ia`
 - **THEN** el guardia de seguridad bloquea el acceso y lo redirige automáticamente a su portal en `/estudiante`.
+
+#### Scenario: Administrador con cambio de clave pendiente intenta acceder al panel administrativo
+- **WHEN** un usuario con rol `ADMIN` y `requiere_cambio_clave === true` intenta acceder a cualquier ruta operativa `/admin/*` que no sea `/admin/onboarding`
+- **THEN** el guardia de seguridad `AuthGuard` bloquea el acceso al panel operativo y redirige forzosamente hacia `/admin/onboarding`.
+
+---
+
+### Requirement: Precondición Operativa de Cuenta de Administrador
+El sistema DEBE (SHALL) verificar que exista al menos una cuenta con rol `ADMIN` en la base de datos antes de permitir el inicio de los entornos de ejecución (`dev`, `prod`, `tunnel`), interrumpiendo el arranque y orientando al usuario a ejecutar `pnpm run init-admin` si no se detecta ninguna cuenta administrativa.
+
+#### Scenario: Intento de inicio de entorno sin cuenta administradora inicializada
+- **WHEN** el usuario ejecuta `pnpm run dev`, `pnpm run prod` o `pnpm run tunnel` y no existe ningún registro con `rol = 'ADMIN'` en `tabla_usuario`
+- **THEN** el script pre-vuelo aborta el proceso inmediatamente con código de salida 1 e imprime un mensaje indicando que debe configurarse `ADMIN_EMAIL` en `.env` y ejecutarse `pnpm run init-admin`.
+
+#### Scenario: Inicio de entorno exitoso con cuenta administradora existente
+- **WHEN** el usuario ejecuta un comando de entorno y se detecta al menos un administrador en `tabla_usuario`
+- **THEN** la verificación pre-vuelo es satisfactoria y el comando continúa con el levantamiento de los servicios y contenedores.
+
+---
+
+### Requirement: Onboarding Obligatorio y Validación de Correo para Administrador
+El sistema DEBE (SHALL) exigir a todo usuario con rol `ADMIN` que posea la bandera `requiere_cambio_clave = true` completar un proceso de validación en dos pasos antes de habilitar su acceso al panel de administración: verificación de posesión de la casilla de correo mediante enlace transaccional y establecimiento obligatorio de una contraseña robusta de al menos 12 caracteres.
+
+#### Scenario: Administrador en primer acceso intenta navegar fuera de la vista de onboarding
+- **WHEN** un administrador con `requiere_cambio_clave = true` intenta ingresar directamente a `/admin/docentes` o interactuar con el sidebar administrativo
+- **THEN** el sistema no renderiza el layout administrativo y lo mantiene confinado en `/admin/onboarding`.
+
+#### Scenario: Envío de enlace de validación a la casilla de correo del administrador (Paso 1)
+- **WHEN** el administrador pulsa "Enviar Correo de Verificación" en el Paso 1 de `/admin/onboarding`
+- **THEN** el sistema genera y despacha un correo transaccional de verificación con un enlace seguro direccionado a `/admin/onboarding?step=2`, presentando un estado de espera y confirmación visual de envío.
+
+#### Scenario: Verificación criptográfica de enlace y asignación de contraseña segura (Paso 2)
+- **WHEN** el administrador accede mediante el enlace recibido en su correo hacia el Paso 2 de onboarding e introduce una contraseña de al menos 12 caracteres que cumple las políticas de complejidad (mayúsculas, minúsculas, números y símbolos)
+- **THEN** el sistema actualiza la contraseña en Supabase Auth, cambia `requiere_cambio_clave = false` en `tabla_usuario` mediante función segura y redirige al administrador a su dashboard principal `/admin/docentes`.
+
+#### Scenario: Rechazo de contraseña con longitud insuficiente o baja complejidad
+- **WHEN** el administrador ingresa una contraseña con menos de 12 caracteres o que carezca de variedad de caracteres en el formulario del Paso 2
+- **THEN** el sistema rechaza el envío, resalta los criterios de seguridad no cumplidos en tiempo real e impide la desactivación del flag `requiere_cambio_clave`.
 
 ---
 
@@ -236,12 +279,17 @@ El sistema DEBE (SHALL) validar la sesión del usuario al acceder a la raíz (`/
   - [`frontend/src/core/utils/auth-helpers.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/utils/auth-helpers.ts): Mapeo de rutas de inicio por rol y validación de paths.
   - [`frontend/src/components/auth/AuthGuard.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/AuthGuard.tsx): Componente guardián con soporte para verificación contextual de ayudantes.
 - **Interfaces de Usuario:**
+  - [`frontend/src/components/admin/AdminOnboardingView.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/admin/AdminOnboardingView.tsx): Vista interactiva de onboarding para el administrador en dos pasos (verificación de correo sin atajos de bypass y contraseña de 12+ caracteres).
+  - [`frontend/src/pages/admin/onboarding.astro`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/admin/onboarding.astro): Página de aterrizaje dedicada al onboarding de administración en pantalla completa sin scroll.
   - [`frontend/src/components/auth/LandingAuthRedirect.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/LandingAuthRedirect.tsx): Isla de control cliente para redireccionar estudiantes y usuarios con sesión activa desde la landing page hacia sus portales.
   - [`frontend/src/components/auth/AuthForm.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/AuthForm.tsx): Formulario unificado de inicio de sesión y registro.
   - [`frontend/src/components/auth/ResetPasswordForm.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/ResetPasswordForm.tsx): Solicitud y actualización de contraseña.
   - [`frontend/src/components/auth/InstitutionalLoginButton.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/auth/InstitutionalLoginButton.tsx): Botón de acceso OAuth con Microsoft Azure AD.
 - **Base de Datos y Seguridad:**
-  - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): Definición de `tabla_usuario` y enum `rol_usuario`.
+  - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): Definición de `tabla_usuario` (con `requiere_cambio_clave`), enum `rol_usuario` y función RPC `fn_completar_onboarding_admin`.
   - [`backend/dev/rls_policies.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/rls_policies.sql): Políticas de Row Level Security y funciones auxiliares con `SECURITY DEFINER`.
+  - [`scripts/init-admin.mjs`](file:///c:/Users/nikoc/Desktop/Github/smarteval/scripts/init-admin.mjs): Inicialización segura y aprovisionamiento dedicado del administrador.
+  - [`scripts/check-admin-exists.mjs`](file:///c:/Users/nikoc/Desktop/Github/smarteval/scripts/check-admin-exists.mjs): Verificación pre-vuelo de presencia de administrador en entornos operativos.
 - **Suites de Pruebas Automatizadas:**
   - [`frontend/src/test/AuthService.test.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/test/AuthService.test.ts): Pruebas unitarias de validación de correos institucionales y flujos de recuperación.
+  - [`frontend/src/test/AdminOnboardingView.test.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/test/AdminOnboardingView.test.tsx): Pruebas unitarias del flujo de onboarding y verificación obligatoria de contraseña.
