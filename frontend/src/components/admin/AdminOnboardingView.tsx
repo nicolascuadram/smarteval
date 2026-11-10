@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@core/hooks/useAuth';
 import { AuthService } from '@services/access/AuthService';
 import { feedback } from '@core/utils/feedback';
+import { Logo } from '@components/ui/Logo';
 import {
     MailIcon,
     LockIcon,
@@ -11,8 +12,6 @@ import {
     CircleCheckIcon,
     ShieldCheckIcon,
     RotateCwIcon,
-    ArrowRightIcon,
-    ArrowLeftIcon,
     AlertCircleIcon,
     LogOutIcon,
 } from '@components/icons/react/Icons';
@@ -187,56 +186,47 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
     };
 
     return (
-        <div className="w-full flex-1 flex flex-col lg:grid lg:grid-cols-12 min-h-screen bg-background">
-            {/* PANEL LATERAL DE CONTEXTO Y GOBERNANZA (Izquierda) */}
-            <aside className="lg:col-span-5 xl:col-span-4 bg-surface border-b lg:border-b-0 lg:border-r border-border p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
-                <div className="space-y-6 sm:space-y-8">
-                    {/* Identidad Institucional */}
+        <div className="w-full flex-1 flex flex-col lg:grid lg:grid-cols-12 min-h-screen lg:h-screen lg:max-h-screen lg:overflow-hidden bg-background">
+            {/* PANEL LATERAL DE CONTEXTO (Izquierda) */}
+            <aside className="lg:col-span-5 xl:col-span-4 bg-surface border-b lg:border-b-0 lg:border-r border-border p-6 sm:p-8 lg:p-8 xl:p-10 flex flex-col justify-between h-full">
+                <div className="space-y-6">
+                    {/* Logo Oficial idéntico al Sidebar de Administración */}
                     <div>
-                        <div className="flex items-center gap-2.5 mb-4">
-                            <div className="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center font-bold shadow-xs">
-                                <ShieldCheckIcon size={20} />
-                            </div>
-                            <div>
-                                <span className="text-micro font-bold uppercase tracking-wider text-primary block">
-                                    SmartEval • Universidad de Talca
-                                </span>
-                                <span className="text-micro text-neutral font-semibold">
-                                    Seguridad del Sistema
-                                </span>
-                            </div>
-                        </div>
+                        <Logo size="md" subtitle="Administración" />
+                    </div>
 
+                    {/* Título y Descripción */}
+                    <div>
                         <h1 className="text-2xl sm:text-3xl font-bold text-heading tracking-tight leading-tight">
                             Configuración Inicial de Administrador
                         </h1>
-                        <p className="text-xs sm:text-sm text-body mt-2.5 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-body mt-2 leading-relaxed">
                             Para salvaguardar la plataforma académica, debes validar tu casilla de correo y establecer una contraseña segura antes de operar.
                         </p>
                     </div>
 
-                    {/* Ruta de Activación (Stepper Interactivo) */}
-                    <div className="space-y-3">
+                    {/* Ruta de Activación (Stepper) */}
+                    <div className="space-y-2.5">
                         <span className="text-micro font-bold uppercase tracking-wider text-neutral block">
                             Ruta de Activación
                         </span>
 
                         {/* Paso 1: Validación de Correo */}
                         <div
-                            className={`flex items-start gap-3.5 p-3.5 rounded-xl border transition-all ${
+                            className={`flex items-start gap-3.5 p-3 rounded-xl border transition-all ${
                                 step === 1
                                     ? 'bg-secondary/40 border-primary/30 shadow-xs'
                                     : 'bg-success-bg/30 border-success-border/40'
                             }`}
                         >
                             <div
-                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold transition-colors ${
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold transition-colors ${
                                     step === 1
                                         ? 'bg-primary text-white'
                                         : 'bg-success text-white'
                                 }`}
                             >
-                                {step > 1 ? <CheckIcon size={16} strokeWidth={2.5} /> : <span>1</span>}
+                                {step > 1 ? <CheckIcon size={14} strokeWidth={2.5} /> : <span>1</span>}
                             </div>
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between">
@@ -244,7 +234,7 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                                         Validación de Correo
                                     </span>
                                     {step > 1 && (
-                                        <span className="text-micro font-bold text-success bg-white px-2 py-0.5 rounded-md border border-success-border/60">
+                                        <span className="text-micro font-bold text-success bg-white px-1.5 py-0.5 rounded border border-success-border/60">
                                             Verificado
                                         </span>
                                     )}
@@ -257,14 +247,14 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
 
                         {/* Paso 2: Nueva Contraseña */}
                         <div
-                            className={`flex items-start gap-3.5 p-3.5 rounded-xl border transition-all ${
+                            className={`flex items-start gap-3.5 p-3 rounded-xl border transition-all ${
                                 step === 2
                                     ? 'bg-secondary/40 border-primary/30 shadow-xs'
                                     : 'bg-surface border-border opacity-70'
                             }`}
                         >
                             <div
-                                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold transition-colors ${
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold transition-colors ${
                                     step === 2
                                         ? 'bg-primary text-white'
                                         : 'bg-tertiary text-neutral'
@@ -282,18 +272,10 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                             </div>
                         </div>
                     </div>
-
-                    {/* Nota de Garantía de Seguridad Institucional */}
-                    <div className="p-4 rounded-xl bg-tertiary/40 border border-secondary/60 text-xs text-body leading-relaxed space-y-1">
-                        <span className="font-bold text-primary block">Gobernanza Institucional</span>
-                        <p className="text-micro text-neutral leading-relaxed">
-                            Las credenciales administrativas protegen la lista blanca de docentes autorizados, los modelos de IA y la trazabilidad de evaluaciones.
-                        </p>
-                    </div>
                 </div>
 
                 {/* Pie del Panel: Identidad de Sesión y Salida Segura */}
-                <div className="pt-6 mt-6 border-t border-border flex items-center justify-between gap-3">
+                <div className="pt-4 mt-6 border-t border-border flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                         <span className="text-micro font-bold text-neutral block uppercase tracking-wider">
                             Sesión Activa
@@ -305,7 +287,7 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                     <button
                         type="button"
                         onClick={handleSignOut}
-                        className="px-3 py-1.5 text-neutral hover:text-error hover:bg-error-bg rounded-lg border border-border/80 hover:border-error-border transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold shrink-0"
+                        className="px-2.5 py-1.5 text-neutral hover:text-error hover:bg-error-bg rounded-lg border border-border/80 hover:border-error-border transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold shrink-0"
                         title="Cerrar Sesión"
                     >
                         <LogOutIcon size={14} />
@@ -314,9 +296,9 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                 </div>
             </aside>
 
-            {/* SUPERFICIE DE ACCIÓN / ÁREA DE TRABAJO (Derecha) */}
-            <section className="lg:col-span-7 xl:col-span-8 p-6 sm:p-10 lg:p-12 xl:p-16 flex flex-col justify-center">
-                <div className="max-w-2xl w-full mx-auto">
+            {/* SUPERFICIE DE ACCIÓN (Derecha: Alineado arriba sin scroll) */}
+            <section className="lg:col-span-7 xl:col-span-8 p-6 sm:p-10 lg:p-12 xl:p-14 flex flex-col justify-start h-full overflow-y-auto">
+                <div className="max-w-2xl w-full">
                     {/* PASO 1: Validación de Correo */}
                     {step === 1 && (
                         <div className="space-y-6">
@@ -363,14 +345,17 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                                     <div>
                                         <span className="font-bold block">Enlace de verificación enviado</span>
                                         <span className="mt-0.5 block text-success/90">
-                                            Hemos enviado un mensaje con el enlace de acceso seguro a <strong>{user?.correo || 'admin@smarteval.cl'}</strong>. Ábrelo para continuar con el Paso 2 o continúa directamente si ya confirmaste tu recepción.
+                                            Hemos enviado un mensaje con el enlace de acceso seguro a <strong>{user?.correo || 'admin@smarteval.cl'}</strong>. Ábrelo desde tu bandeja de entrada para validar tu casilla y continuar al Paso 2.
+                                        </span>
+                                        <span className="mt-2 block text-micro text-success/80">
+                                            Si no lo encuentras en unos instantes, revisa tu carpeta de correo no deseado (spam).
                                         </span>
                                     </div>
                                 </div>
                             )}
 
-                            {/* Botones de Acción */}
-                            <div className="space-y-3 pt-2">
+                            {/* Botón de Envío (Sin atajos para saltarse la verificación) */}
+                            <div className="pt-2">
                                 <button
                                     type="button"
                                     onClick={handleSendVerificationEmail}
@@ -395,15 +380,6 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                                             <span>Enviar Correo de Verificación</span>
                                         </>
                                     )}
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setStep(2)}
-                                    className="w-full inline-flex items-center justify-center gap-2 font-semibold rounded-xl text-xs sm:text-sm px-5 py-3 bg-surface text-heading border border-border hover:bg-tertiary transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
-                                >
-                                    <span>Ya verifiqué mi casilla / Continuar a Contraseña</span>
-                                    <ArrowRightIcon size={16} />
                                 </button>
                             </div>
                         </div>
@@ -550,21 +526,12 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
                                 </div>
                             </div>
 
-                            {/* Barra de Acciones y Envío */}
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setStep(1)}
-                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-neutral hover:text-heading px-3 py-2 rounded-lg hover:bg-tertiary transition-colors cursor-pointer"
-                                >
-                                    <ArrowLeftIcon size={14} />
-                                    <span>Volver al Paso 1</span>
-                                </button>
-
+                            {/* Botón de Envío Definitivo */}
+                            <div className="pt-2">
                                 <button
                                     type="submit"
                                     disabled={!canSubmitStep2}
-                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 font-semibold rounded-xl text-sm sm:text-base px-6 py-3 bg-primary text-white hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                                    className="w-full inline-flex items-center justify-center gap-2 font-semibold rounded-xl text-sm sm:text-base px-6 py-3.5 bg-primary text-white hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-xs focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                                 >
                                     {isSubmitting ? (
                                         <>
