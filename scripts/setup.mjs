@@ -496,7 +496,8 @@ console.log("============================================================");
 console.log("  La infraestructura base ya se encuentra completamente inicializada.\n");
 
 console.log("  📌 Accesos de Infraestructura:");
-console.log(`     • Supabase Studio:       https://${activeDomain}:8443 (smartadmin / ${dashPass})`);
+console.log(`     • Supabase Studio (Subdominio):  https://studio.${activeDomain} (smartadmin / ${dashPass})`);
+console.log(`     • Supabase Studio (Puerto 8443): https://${activeDomain}:8443 (smartadmin / ${dashPass})`);
 console.log("     • Llaves Web Push PWA:   \x1b[32mGeneradas automáticamente (VAPID P-256)\x1b[0m\n");
 
 console.log("  ⚠️  CONFIGURACIONES EXTERNAS PENDIENTES EN '.env':");
