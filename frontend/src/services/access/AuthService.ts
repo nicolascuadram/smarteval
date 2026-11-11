@@ -17,6 +17,25 @@ export class AuthService {
         return emailRegex.test(email.trim());
     }
 
+    // Obtiene el correo electrónico registrado para la cuenta de Administrador
+    static async getAdminEmail(): Promise<string | null> {
+        try {
+            const { data, error } = await supabase
+                .from('tabla_usuario')
+                .select('correo')
+                .eq('rol', 'ADMIN')
+                .limit(1)
+                .maybeSingle();
+
+            if (error || !data) {
+                return null;
+            }
+            return data.correo;
+        } catch {
+            return null;
+        }
+    }
+
     // Iniciar sesión básica con correo y contraseña
     static async signInWithPassword(email: string, password: string) {
         const cleanEmail = email.trim();

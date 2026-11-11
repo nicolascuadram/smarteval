@@ -191,11 +191,16 @@ export const AuthForm = () => {
         }
 
         if (!AuthService.isInstitutionalEmail(cleanEmail)) {
-            setForgotError('Debes utilizar un correo institucional (@utalca.cl o @alumnos.utalca.cl).');
-            return;
+            setForgotLoading(true);
+            const adminEmail = await AuthService.getAdminEmail();
+            if (!adminEmail || adminEmail.trim().toLowerCase() !== cleanEmail.toLowerCase()) {
+                setForgotError('Debes utilizar un correo institucional (@utalca.cl o @alumnos.utalca.cl).');
+                setForgotLoading(false);
+                return;
+            }
+        } else {
+            setForgotLoading(true);
         }
-
-        setForgotLoading(true);
 
         try {
             await AuthService.resetPassword(cleanEmail);

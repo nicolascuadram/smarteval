@@ -135,6 +135,10 @@ El sistema DEBE (SHALL) validar rigurosamente que las direcciones de correo de e
 - **WHEN** un usuario intenta autenticarse en el panel administrativo y su correo cumple el formato estándar RFC 5322 mediante el validador `isAdminEmailValid`
 - **THEN** el sistema aprueba la verificación de formato y procede a comprobar las credenciales en Supabase Auth con independencia del dominio de la casilla.
 
+#### Scenario: Recuperación de contraseña para cuenta de administrador con dominio no institucional
+- **WHEN** un usuario solicita recuperar su contraseña en `/auth` ingresando un correo que no pertenece a los dominios institucionales (`@utalca.cl` o `@alumnos.utalca.cl`)
+- **THEN** el sistema consulta la base de datos mediante `AuthService.getAdminEmail()` para verificar si el correo coincide exactamente con la cuenta activa de rol `ADMIN`; de coincidir, despacha el enlace de recuperación mediante `AuthService.resetPassword`, y en caso contrario rechaza la solicitud exigiendo un correo institucional.
+
 ---
 
 ### Requirement: Autoregistro Público de Estudiantes

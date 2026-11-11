@@ -171,6 +171,8 @@ try {
         version VARCHAR(255) NOT NULL UNIQUE,
         applied_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
       );
+      ALTER TABLE public._schema_migrations ENABLE ROW LEVEL SECURITY;
+      REVOKE ALL ON public._schema_migrations FROM anon, authenticated;
       ${migrationFiles
         .map((f) => `INSERT INTO public._schema_migrations (version) VALUES ('${f}') ON CONFLICT (version) DO NOTHING;`)
         .join("\n")}

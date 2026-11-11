@@ -745,6 +745,14 @@ WITH CHECK (
     OR CURRENT_USER = 'service_role'
 );
 
+-- =========================================================================
+-- 15. TABLA DE CONTROL DE MIGRACIONES (_schema_migrations)
+-- =========================================================================
+ALTER TABLE public._schema_migrations ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public._schema_migrations FROM anon, authenticated;
+
+
 
 
 

@@ -81,6 +81,8 @@ const initTrackingSql = `
     version VARCHAR(255) NOT NULL UNIQUE,
     applied_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
   );
+  ALTER TABLE public._schema_migrations ENABLE ROW LEVEL SECURITY;
+  REVOKE ALL ON public._schema_migrations FROM anon, authenticated;
 `;
 runPsql(initTrackingSql);
 

@@ -32,6 +32,10 @@ pnpm run setup
 # O si vas a desplegar en servidor mediante IP pública (Magic DNS automático):
 pnpm run setup -- --ip 192.168.1.100
 
+# Puedes obtener la IP con el comando:
+- Linux: `curl -4 ifconfig.me`
+- Windows: `curl.exe -4 ifconfig.me`
+
 # O con dominio institucional / propio:
 pnpm run setup -- --domain smarteval.utalca.cl
 ```
@@ -67,7 +71,7 @@ Inicia el backend en Docker y levanta Astro dev de forma nativa con HMR (recarga
 pnpm run dev
 ```
 - **Aplicación Frontend:** [http://localhost:4321](http://localhost:4321)
-- **Supabase Studio:** [https://studio.localhost](https://studio.localhost)
+- **Supabase Studio:** [https://localhost:8443](https://localhost:8443)
 
 #### Opción B: Pruebas Móviles y Presentaciones (Túnel Cloudflare)
 Compila una build fresca de producción e inicia el túnel público temporal:
@@ -77,7 +81,7 @@ pnpm run tunnel
 # Ver la URL pública generada:
 pnpm run tunnel-url
 ```
-*(Supabase Studio permanece siempre protegido y accesible localmente en `https://studio.localhost`).*
+*(Supabase Studio permanece siempre protegido y accesible localmente en `https://localhost:8443`).*
 
 #### Opción C: Producción en Servidor
 Compila la versión de producción y levanta los servicios optimizados en los puertos 80/443 con HTTPS automático:
