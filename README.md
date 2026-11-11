@@ -71,7 +71,7 @@ Inicia el backend en Docker y levanta Astro dev de forma nativa con HMR (recarga
 pnpm run dev
 ```
 - **Aplicación Frontend:** [http://localhost:4321](http://localhost:4321)
-- **Supabase Studio:** [https://localhost:8443](https://localhost:8443)
+- **Supabase Studio:** [https://studio.localhost](https://studio.localhost) o [https://localhost:8443](https://localhost:8443)
 
 #### Opción B: Pruebas Móviles y Presentaciones (Túnel Cloudflare)
 Compila una build fresca de producción e inicia el túnel público temporal:
@@ -81,7 +81,7 @@ pnpm run tunnel
 # Ver la URL pública generada:
 pnpm run tunnel-url
 ```
-*(Supabase Studio permanece siempre protegido y accesible localmente en `https://localhost:8443`).*
+*(Supabase Studio permanece siempre protegido y accesible localmente en `https://studio.localhost` o `https://localhost:8443`).*
 
 #### Opción C: Producción en Servidor
 Compila la versión de producción y levanta los servicios optimizados en los puertos 80/443 con HTTPS automático:
