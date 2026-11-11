@@ -133,7 +133,7 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
             console.error('Error al enviar correo de verificación:', error);
             feedback.error(
                 'No fue posible despachar el correo',
-                error?.message || 'Verifica la configuración del servidor SMTP (Brevo) en tu archivo .env.'
+                error?.message || 'Verifica la configuración del servidor SMTP en tu archivo .env.'
             );
         } finally {
             setIsSendingEmail(false);

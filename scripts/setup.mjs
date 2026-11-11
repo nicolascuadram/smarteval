@@ -14,6 +14,7 @@
  * Usage:
  *   pnpm run setup                                    # Configuración estándar local
  *   pnpm run setup -- --domain midominio.com          # Configuración con dominio de producción
+ *   pnpm run setup -- --ip 192.168.1.100              # Configuración con IP pública (Magic DNS <ip>.sslip.io)
  *   pnpm run setup -- --test                          # Modo prueba: solo genera '.env.test' sin tocar BD ni Docker
  *   pnpm run setup -- --force                         # Sobrescribe '.env' y reinicializa todo
  */
@@ -31,11 +32,26 @@ const envExamplePath = path.resolve(rootDir, ".env.example");
 
 const isTestMode = process.argv.includes("--test");
 const isForceMode = process.argv.includes("--force");
+
+const ipRegex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+const ipArgIndex = process.argv.findIndex((arg) => arg === "--ip");
+let targetIp =
+  ipArgIndex !== -1 && process.argv[ipArgIndex + 1] && !process.argv[ipArgIndex + 1].startsWith("--")
+    ? process.argv[ipArgIndex + 1].trim()
+    : null;
+
 const domainArgIndex = process.argv.findIndex((arg) => arg === "--domain" || arg === "--prod");
 let targetDomain =
   domainArgIndex !== -1 && process.argv[domainArgIndex + 1] && !process.argv[domainArgIndex + 1].startsWith("--")
     ? process.argv[domainArgIndex + 1].trim()
     : null;
+
+if (targetIp) {
+  targetDomain = `${targetIp}.sslip.io`;
+} else if (targetDomain && ipRegex.test(targetDomain)) {
+  console.log(`  ℹ️  Se detectó una dirección IPv4 pura (${targetDomain}). Se configuró automáticamente como '${targetDomain}.sslip.io' para habilitar subdominios de Studio y certificados SSL válidos de Caddy.`);
+  targetDomain = `${targetDomain}.sslip.io`;
+}
 
 const targetFile = isTestMode ? path.resolve(rootDir, ".env.test") : envPath;
 const targetFileName = isTestMode ? ".env.test" : ".env";
@@ -97,6 +113,7 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     console.log(`      🌐 Actualizando variables para el dominio de producción: ${targetDomain}`);
     activeContent = activeContent
       .replace(/^PROXY_DOMAIN=.*$/m, `PROXY_DOMAIN=${targetDomain}`)
+      .replace(/^STUDIO_DOMAIN=.*$/m, `STUDIO_DOMAIN=studio.${targetDomain}`)
       .replace(/^API_EXTERNAL_URL=.*$/m, `API_EXTERNAL_URL=https://${targetDomain}`)
       .replace(/^SITE_URL=.*$/m, `SITE_URL=https://${targetDomain}`)
       .replace(/^PUBLIC_SUPABASE_URL=.*$/m, `PUBLIC_SUPABASE_URL=https://${targetDomain}`)
@@ -307,6 +324,7 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
 
   // 7. Enrutamiento y Dominio (Local vs Producción)
   const proxy_domain = targetDomain || "localhost";
+  const studio_domain = targetDomain ? `studio.${targetDomain}` : "studio.localhost";
   const api_external_url = targetDomain ? `https://${targetDomain}` : "https://localhost";
   const site_url = targetDomain ? `https://${targetDomain}` : "https://localhost";
   const additional_redirect_urls = targetDomain
@@ -333,7 +351,6 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     ANON_KEY_ASYMMETRIC: anon_key_asymmetric,
     SERVICE_ROLE_KEY_ASYMMETRIC: service_role_key_asymmetric,
     DASHBOARD_PASSWORD: dashboard_password,
-    DASHBOARD_PASSWORD_HASH: "",
     SECRET_KEY_BASE: secret_key_base,
     VAULT_ENC_KEY: vault_enc_key,
     PG_META_CRYPTO_KEY: pg_meta_crypto_key,
@@ -350,6 +367,7 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     VAPID_PUBLIC_KEY: vapid_public_key,
     VAPID_PRIVATE_KEY: vapid_private_key,
     PROXY_DOMAIN: proxy_domain,
+    STUDIO_DOMAIN: studio_domain,
     API_EXTERNAL_URL: api_external_url,
     SITE_URL: site_url,
     ADDITIONAL_REDIRECT_URLS: additional_redirect_urls,
@@ -482,11 +500,13 @@ console.log("  ⚠️  CONFIGURACIONES EXTERNAS PENDIENTES EN '.env':");
 console.log("     Para completar la puesta en marcha, edita tu '.env' (nano .env) con:");
 console.log("     1. Cuenta de Administrador:");
 console.log("        • ADMIN_EMAIL:      Correo del administrador del sistema (ej: tu-correo@dominio.cl)");
-console.log("     2. Servidor SMTP Brevo (Recuperación y Confirmación de cuentas):");
-console.log("        • SMTP_ADMIN_EMAIL: Correo remitente verificado en Brevo");
-console.log("        • SMTP_USER:        Usuario de Brevo Relay");
-console.log("        • SMTP_PASS:        Clave Maestra SMTP de Brevo");
-console.log("     3. Microsoft Azure AD (OAuth Institucional):");
+console.log("     2. Servidor SMTP (Recuperación y Confirmación de cuentas):");
+console.log("        • SMTP_HOST:        Servidor SMTP (ej: smtp-relay.brevo.com, smtp.resend.com, smtp.gmail.com)");
+console.log("        • SMTP_PORT:        Puerto SMTP (ej: 587 o 465)");
+console.log("        • SMTP_USER:        Usuario o credencial SMTP");
+console.log("        • SMTP_PASS:        Contraseña o API Key SMTP");
+console.log("        • SMTP_ADMIN_EMAIL: Correo remitente autorizado");
+console.log("     3. Microsoft Entra ID (Azure AD - OAuth Institucional @utalca.cl):");
 console.log("        • AZURE_CLIENT_ID:  ID de la Aplicación en Azure Portal");
 console.log("        • AZURE_SECRET:     Valor del Secreto de Cliente en Azure Portal");
 console.log("     4. Inteligencia Artificial (Microservicio FastAPI):");
