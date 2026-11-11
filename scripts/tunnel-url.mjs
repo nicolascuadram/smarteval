@@ -144,7 +144,7 @@ async function main() {
   console.log("  - Correos de recuperación/confirmación emitirán enlaces con HTTPS válido.");
   console.log("  - Acceso desde celulares/tablets en cualquier red sin advertencias SSL.");
   console.log("  - Permite acceso a cámara (/escaner) y PWA con HTTPS válido.");
-  console.log("  - Supabase Studio se mantiene protegido y privado en local:\n    https://studio.localhost");
+  console.log("  - Supabase Studio se mantiene protegido y privado en local:\n    https://localhost:8443");
   console.log("============================================================\n");
 }
 

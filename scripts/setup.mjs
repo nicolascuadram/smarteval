@@ -49,7 +49,7 @@ let targetDomain =
 if (targetIp) {
   targetDomain = `${targetIp}.sslip.io`;
 } else if (targetDomain && ipRegex.test(targetDomain)) {
-  console.log(`  ℹ️  Se detectó una dirección IPv4 pura (${targetDomain}). Se configuró automáticamente como '${targetDomain}.sslip.io' para habilitar subdominios de Studio y certificados SSL válidos de Caddy.`);
+  console.log(`  ℹ️  Se detectó una dirección IPv4 pura (${targetDomain}). Se configuró automáticamente como '${targetDomain}.sslip.io' para habilitar certificados SSL válidos de Caddy.`);
   targetDomain = `${targetDomain}.sslip.io`;
 }
 
@@ -108,12 +108,17 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
   let activeContent = fs.readFileSync(envPath, "utf-8");
   let modified = false;
 
+  // Limpiar variable obsoleta STUDIO_DOMAIN si existe
+  if (/^STUDIO_DOMAIN=.*$/m.test(activeContent)) {
+    activeContent = activeContent.replace(/^STUDIO_DOMAIN=.*\r?\n?/gm, "");
+    modified = true;
+  }
+
   // Si se pasó un dominio en CLI, sincronizar variables de red/proxy
   if (targetDomain) {
     console.log(`      🌐 Actualizando variables para el dominio de producción: ${targetDomain}`);
     activeContent = activeContent
       .replace(/^PROXY_DOMAIN=.*$/m, `PROXY_DOMAIN=${targetDomain}`)
-      .replace(/^STUDIO_DOMAIN=.*$/m, `STUDIO_DOMAIN=studio.${targetDomain}`)
       .replace(/^API_EXTERNAL_URL=.*$/m, `API_EXTERNAL_URL=https://${targetDomain}`)
       .replace(/^SITE_URL=.*$/m, `SITE_URL=https://${targetDomain}`)
       .replace(/^PUBLIC_SUPABASE_URL=.*$/m, `PUBLIC_SUPABASE_URL=https://${targetDomain}`)
@@ -324,7 +329,6 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
 
   // 7. Enrutamiento y Dominio (Local vs Producción)
   const proxy_domain = targetDomain || "localhost";
-  const studio_domain = targetDomain ? `studio.${targetDomain}` : "studio.localhost";
   const api_external_url = targetDomain ? `https://${targetDomain}` : "https://localhost";
   const site_url = targetDomain ? `https://${targetDomain}` : "https://localhost";
   const additional_redirect_urls = targetDomain
@@ -367,7 +371,6 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     VAPID_PUBLIC_KEY: vapid_public_key,
     VAPID_PRIVATE_KEY: vapid_private_key,
     PROXY_DOMAIN: proxy_domain,
-    STUDIO_DOMAIN: studio_domain,
     API_EXTERNAL_URL: api_external_url,
     SITE_URL: site_url,
     ADDITIONAL_REDIRECT_URLS: additional_redirect_urls,
@@ -493,7 +496,7 @@ console.log("============================================================");
 console.log("  La infraestructura base ya se encuentra completamente inicializada.\n");
 
 console.log("  📌 Accesos de Infraestructura:");
-console.log(`     • Supabase Studio:       https://studio.${activeDomain} (smartadmin / ${dashPass})`);
+console.log(`     • Supabase Studio:       https://${activeDomain}:8443 (smartadmin / ${dashPass})`);
 console.log("     • Llaves Web Push PWA:   \x1b[32mGeneradas automáticamente (VAPID P-256)\x1b[0m\n");
 
 console.log("  ⚠️  CONFIGURACIONES EXTERNAS PENDIENTES EN '.env':");

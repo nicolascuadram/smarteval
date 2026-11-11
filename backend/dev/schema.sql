@@ -1121,6 +1121,16 @@ COMMENT ON FUNCTION public.fn_completar_onboarding_admin() IS
 
 GRANT EXECUTE ON FUNCTION public.fn_completar_onboarding_admin() TO authenticated;
 
+-- =========================================================================
+-- TABLA DE CONTROL DE MIGRACIONES (_schema_migrations)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public._schema_migrations (
+    id SERIAL PRIMARY KEY,
+    version VARCHAR(255) NOT NULL UNIQUE,
+    applied_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+
 
 
 

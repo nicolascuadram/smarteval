@@ -533,4 +533,48 @@ describe('AuthService - Recuperación de Contraseña con Brevo (Fase 2)', () => 
             );
         });
     });
+
+    describe('12. getAdminEmail (Recuperación de Contraseña Admin)', () => {
+        it('debe consultar tabla_usuario con rol ADMIN y retornar el correo', async () => {
+            const maybeSingleMock = vi.fn().mockResolvedValue({
+                data: { correo: 'admin@smarteval.cl' },
+                error: null,
+            });
+            const limitMock = vi.fn().mockReturnValue({ maybeSingle: maybeSingleMock });
+            const eqMock = vi.fn().mockReturnValue({ limit: limitMock });
+            const selectMock = vi.fn().mockReturnValue({ eq: eqMock });
+            (supabase.from as any).mockReturnValue({ select: selectMock });
+
+            const result = await AuthService.getAdminEmail();
+
+            expect(supabase.from).toHaveBeenCalledWith('tabla_usuario');
+            expect(selectMock).toHaveBeenCalledWith('correo');
+            expect(eqMock).toHaveBeenCalledWith('rol', 'ADMIN');
+            expect(limitMock).toHaveBeenCalledWith(1);
+            expect(result).toBe('admin@smarteval.cl');
+        });
+
+        it('debe retornar null si no existe administrador o la consulta retorna error', async () => {
+            const maybeSingleMock = vi.fn().mockResolvedValue({
+                data: null,
+                error: { message: 'Database error' },
+            });
+            const limitMock = vi.fn().mockReturnValue({ maybeSingle: maybeSingleMock });
+            const eqMock = vi.fn().mockReturnValue({ limit: limitMock });
+            const selectMock = vi.fn().mockReturnValue({ eq: eqMock });
+            (supabase.from as any).mockReturnValue({ select: selectMock });
+
+            const result = await AuthService.getAdminEmail();
+            expect(result).toBeNull();
+        });
+
+        it('debe retornar null si ocurre una excepción inesperada', async () => {
+            (supabase.from as any).mockImplementation(() => {
+                throw new Error('Unexpected failure');
+            });
+
+            const result = await AuthService.getAdminEmail();
+            expect(result).toBeNull();
+        });
+    });
 });

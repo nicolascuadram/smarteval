@@ -15,7 +15,7 @@ El sistema SmartEval consolida tanto el Frontend (Astro SSR + React) como el Bac
             ▼                                                     ▼
     [Desarrollo Local]                                   [Pruebas Públicas]
    https://localhost                                https://*.trycloudflare.com
-   https://studio.localhost                                       │
+   https://localhost:8443                                         │
             │                                             (Cloudflare Tunnel)
             │                                                     │
             └──────────────────────────┬──────────────────────────┘
@@ -62,7 +62,7 @@ Pensado para programar activamente en el equipo del desarrollador con recarga en
   3. Ejecuta de forma nativa `pnpm run dev` en la carpeta `frontend/`, abriendo el servidor de desarrollo de Astro (`http://localhost:4321`) con Vite HMR instantáneo.
 - **Acceso:**
   - Frontend: `http://localhost:4321`
-  - Supabase Studio: `https://studio.localhost` (Credenciales: usuario `smartadmin`, contraseña en `DASHBOARD_PASSWORD` en `.env`).
+  - Supabase Studio: `https://localhost:8443` (Credenciales: usuario `smartadmin`, contraseña en `DASHBOARD_PASSWORD` en `.env`).
 - **Alternativa por terminales separadas:**
   - Si prefieres dejar Docker encendido y abrir Astro por tu cuenta:
     ```bash
@@ -90,7 +90,7 @@ Pensado para demostraciones en vivo y evaluaciones controladas donde usuarios se
   - **Build de Producción Automática:** Compila la aplicación Astro SSR antes de levantar para asegurar máximo rendimiento y estabilidad.
   - **Cero Costo y Cero Dominio:** Túnel temporal seguro cifrado por Cloudflare Edge.
   - **Soporte PWA y Cámara:** HTTPS público que habilita permisos de cámara (`/escaner`) e instalación PWA en cualquier red móvil.
-  - **Aislamiento de Studio:** Supabase Studio **permanece estrictamente local** en `https://studio.localhost`. El túnel solo enruta al frontend y endpoints públicos.
+  - **Aislamiento de Studio:** Supabase Studio **permanece estrictamente local** en `https://localhost:8443`. El túnel solo enruta al frontend y endpoints públicos.
 
 ---
 
@@ -102,9 +102,9 @@ Pensado para el despliegue final en un servidor VPS institucional, máquina virt
    ```bash
    pnpm run setup -- --domain smarteval.utalca.cl
    ```
-2. Asegúrate de configurar los registros DNS (tipo A) en tu panel DNS institucional:
+2. Asegúrate de configurar el registro DNS (tipo A) en tu panel DNS institucional:
    - `smarteval.utalca.cl` ➔ IP pública de tu servidor
-   - `studio.smarteval.utalca.cl` ➔ IP pública de tu servidor
+   - *(Para acceder a Supabase Studio desde internet en `https://smarteval.utalca.cl:8443`, basta con tener habilitado el puerto `8443` en el firewall si se desea acceso externo; no requiere subdominio adicional).*
 3. Caddy obtendrá automáticamente certificados SSL válidos y gratuitos emitidos por Let's Encrypt o ZeroSSL.
 
 #### Modalidad B: Despliegue Inmediato con Magic DNS (`<ip>.sslip.io`)
@@ -115,7 +115,7 @@ pnpm run setup -- --ip 203.0.113.10
 ```
 - **Cómo opera Magic DNS:** El servicio público `sslip.io` resuelve cualquier subdominio con patrón `<ip>.sslip.io` hacia esa misma dirección IP.
 - **Acceso Web Principal:** `https://203.0.113.10.sslip.io`
-- **Acceso a Supabase Studio:** `https://studio.203.0.113.10.sslip.io`
+- **Acceso a Supabase Studio:** `https://203.0.113.10.sslip.io:8443`
 - **Certificados SSL Automáticos:** Caddy solicita y renueva certificados TLS válidos de Let's Encrypt para `*.sslip.io`, habilitando HTTPS real, instalación de PWA y permisos de cámara sin coste ni configuración de DNS previa.
 
 ---

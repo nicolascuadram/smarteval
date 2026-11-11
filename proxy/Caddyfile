@@ -49,8 +49,8 @@
 }
 
 # Supabase Studio (Dashboard de administración)
-# Accesible en studio.{$PROXY_DOMAIN} (ej. studio.localhost o studio.tudominio.com)
-{$STUDIO_DOMAIN:studio.localhost} {
+# Accesible por puerto seguro 8443 (ej. https://localhost:8443 o https://tudominio.com:8443)
+{$PROXY_DOMAIN:localhost}:8443, localhost:8443 {
     {$TLS_CONFIG}
 
     basic_auth {
