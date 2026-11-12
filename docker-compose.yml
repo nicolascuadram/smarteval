@@ -97,6 +97,8 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
+      - "8443:8443"
+      - "8443:8443/udp"
     depends_on:
       kong:
         condition: service_healthy
@@ -104,7 +106,6 @@ services:
         condition: service_healthy
     environment:
       PROXY_DOMAIN: ${PROXY_DOMAIN:-localhost}
-      STUDIO_DOMAIN: ${STUDIO_DOMAIN:-studio.localhost}
       TLS_CONFIG: ${TLS_CONFIG:-}
       DASHBOARD_USERNAME: ${DASHBOARD_USERNAME:-smartadmin}
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD}

@@ -1,6 +1,8 @@
 import io
 import logging
+
 import docx
+
 from services.parsers.base import BaseParser
 
 logger = logging.getLogger(__name__)
@@ -55,4 +57,4 @@ class DocxParser(BaseParser):
             return result
         except Exception as e:
             logger.error(f"Error al procesar archivo DOCX '{filename}': {e}", exc_info=True)
-            raise ValueError(f"Fallo al extraer contenido del DOCX '{filename}': {str(e)}")
+            raise ValueError(f"Fallo al extraer contenido del DOCX '{filename}': {e!s}")

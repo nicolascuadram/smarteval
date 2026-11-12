@@ -1,0 +1,45 @@
+schema: spec-driven
+
+# Contexto global del proyecto para agentes de IA
+context: |
+  Proyecto: SmartEval (Plataforma de evaluación automatizada con IA)
+  Stack:
+    - Frontend: Astro 5, React, Tailwind CSS (gestor de paquetes: SIEMPRE pnpm)
+    - Backend: FastAPI (Python 3.11+, Pydantic v2)
+    - AI Service: FastAPI, LangChain / LangGraph, RAG
+    - Base de Datos: Supabase (PostgreSQL 15+ con Row Level Security)
+  
+  Reglas críticas innegociables:
+    - En proyectos Node.js, utilizar exclusivamente pnpm (nunca npm ni yarn).
+    - Cualquier migración SQL incremental en backend/dev/migrations/*.sql DEBE sincronizarse
+      obligatoriamente en backend/dev/schema.sql y backend/dev/rls_policies.sql.
+    - No alterar expresiones matemáticas ni sintaxis LaTeX a menos que sea explícitamente requerido.
+    - Las especificaciones y artefactos deben redactarse en español.
+    - Metodología Brownfield: En módulos existentes, especificar el comportamiento real (as-is),
+      documentando contratos reales, invariantes inviolables y registrando deuda técnica observada.
+
+# Reglas por tipo de artefacto
+rules:
+  proposal:
+    - Redactar en español claro y conciso
+    - Identificar claramente el módulo impactado y si es refactorización o nueva capacidad
+    - Indicar explícitamente lo que queda fuera de alcance (Out of Scope)
+  design:
+    - Incluir diagramas Mermaid para flujos de datos o máquinas de estados
+    - Especificar contratos de datos (schemas Pydantic / TypeScript)
+    - Analizar impacto en políticas RLS y esquema de base de datos
+  tasks:
+    - Dividir el trabajo en tareas atómicas y secuenciales
+    - Asociar cada paquete de trabajo al rol de subagente adecuado (feature-developer, qa-tester, etc.)
+    - Incluir paso explícito de verificación técnica (tests / build)
+
+# Guía operativa para aplicación y archivado
+operations:
+  apply:
+    guidance:
+      - Validar cambios ejecutando los tests correspondientes antes de dar por cerrada una tarea
+      - No sobrecargar el contexto con trazas completas de error; resumir diagnósticos
+  archive:
+    guidance:
+      - Al archivar un cambio, actualizar la spec del módulo en openspec/specs/ reflejando el nuevo estado
+      - Resumir el resultado del archivado antes de finalizar

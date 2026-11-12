@@ -593,15 +593,167 @@ CREATE POLICY admin_manage_config_ia ON public.tabla_configuracion_ia
     USING (
         EXISTS (
             SELECT 1 FROM public.tabla_usuario
-            WHERE tabla_usuario.id = auth.uid() AND tabla_usuario.rol = 'ADMIN'
+            WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
         )
     )
     WITH CHECK (
         EXISTS (
             SELECT 1 FROM public.tabla_usuario
-            WHERE tabla_usuario.id = auth.uid() AND tabla_usuario.rol = 'ADMIN'
+            WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
         )
     );
+
+-- =========================================================================
+-- 11. TABLA DOCENTE AUTORIZADO (LISTA BLANCA INSTITUCIONAL)
+-- =========================================================================
+ALTER TABLE public.tabla_docente_autorizado ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Admin gestiona docentes autorizados" ON public.tabla_docente_autorizado;
+CREATE POLICY "Admin gestiona docentes autorizados"
+ON public.tabla_docente_autorizado
+FOR ALL
+TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario
+        WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
+    ) OR CURRENT_USER = 'service_role'
+)
+WITH CHECK (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario
+        WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
+    ) OR CURRENT_USER = 'service_role'
+);
+
+-- =========================================================================
+-- 12. TABLA DE VECTORES (FRAGMENTOS RAG / PGVECTOR)
+-- =========================================================================
+ALTER TABLE public.tabla_vector ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Lectura de vectores autorizada" ON public.tabla_vector;
+DROP POLICY IF EXISTS "Gestion de vectores por servicio o admin" ON public.tabla_vector;
+
+CREATE POLICY "Lectura de vectores autorizada"
+ON public.tabla_vector
+FOR SELECT
+TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.tabla_archivo a
+        WHERE a.id = tabla_vector.ref_archivo
+          AND (
+              a.ref_gestor = (SELECT auth.uid())
+              OR public.fn_puede_gestionar_evaluacion(a.ref_evaluacion, (SELECT auth.uid()))
+              OR public.fn_puede_estudiante_acceder_evaluacion(
+                  a.ref_evaluacion,
+                  (SELECT correo FROM public.tabla_usuario WHERE id = (SELECT auth.uid()))
+              )
+          )
+    )
+    OR EXISTS (
+        SELECT 1 FROM public.tabla_usuario u
+        WHERE u.id = (SELECT auth.uid()) AND u.rol = 'ADMIN'
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+CREATE POLICY "Gestion de vectores por servicio o admin"
+ON public.tabla_vector
+FOR ALL
+TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario u
+        WHERE u.id = (SELECT auth.uid()) AND u.rol = 'ADMIN'
+    )
+    OR CURRENT_USER = 'service_role'
+)
+WITH CHECK (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario u
+        WHERE u.id = (SELECT auth.uid()) AND u.rol = 'ADMIN'
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+-- =========================================================================
+-- 13. TABLA CONFIGURACIÓN DEL MODELO DE IA
+-- =========================================================================
+ALTER TABLE public.tabla_configuracion ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Lectura de configuracion para autenticados" ON public.tabla_configuracion;
+DROP POLICY IF EXISTS "Admin gestiona configuracion" ON public.tabla_configuracion;
+
+CREATE POLICY "Lectura de configuracion para autenticados"
+ON public.tabla_configuracion
+FOR SELECT
+TO authenticated
+USING (
+    (SELECT auth.uid()) IS NOT NULL
+    OR CURRENT_USER = 'service_role'
+);
+
+CREATE POLICY "Admin gestiona configuracion"
+ON public.tabla_configuracion
+FOR ALL
+TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario
+        WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
+    )
+    OR CURRENT_USER = 'service_role'
+)
+WITH CHECK (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario
+        WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+-- =========================================================================
+-- 14. TABLA REGISTRO (AUDITORÍA Y LOGS DE CONTENEDORES)
+-- =========================================================================
+ALTER TABLE public.tabla_registro ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Admin lectura de registros" ON public.tabla_registro;
+DROP POLICY IF EXISTS "Admin o servicio inserta registros" ON public.tabla_registro;
+
+CREATE POLICY "Admin lectura de registros"
+ON public.tabla_registro
+FOR SELECT
+TO authenticated
+USING (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario
+        WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+CREATE POLICY "Admin o servicio inserta registros"
+ON public.tabla_registro
+FOR INSERT
+TO authenticated
+WITH CHECK (
+    EXISTS (
+        SELECT 1 FROM public.tabla_usuario
+        WHERE tabla_usuario.id = (SELECT auth.uid()) AND tabla_usuario.rol = 'ADMIN'
+    )
+    OR CURRENT_USER = 'service_role'
+);
+
+-- =========================================================================
+-- 15. TABLA DE CONTROL DE MIGRACIONES (_schema_migrations)
+-- =========================================================================
+ALTER TABLE public._schema_migrations ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON public._schema_migrations FROM anon, authenticated;
+
+
+
 
 
 

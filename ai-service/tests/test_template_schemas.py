@@ -1,24 +1,20 @@
-import pytest
 from schemas.template_schemas import (
-    BloqueEncabezado,
-    BloqueDatosEstudiante,
-    BloqueMetadatosActividad,
-    BloqueInstrucciones,
-    BloqueSeccionTitulo,
-    BloqueItemPregunta,
     BloqueCodigoFuente,
+    BloqueDatosEstudiante,
+    BloqueEncabezado,
     BloqueImagenFigura,
+    BloqueInstrucciones,
+    BloqueItemPregunta,
     BloqueMatrizRubrica,
+    BloqueMetadatosActividad,
+    BloqueSeccionTitulo,
     BloqueTablaListaCotejo,
     BloqueTextoLibre,
     DocumentoPlantillaJSON,
     DocumentoPruebaJSON,
     DocumentoRubricaJSON,
-    DocumentoPautaCotejoJSON,
-    RespuestaBloquesPruebaJSON,
-    RespuestaBloquesRubricaJSON,
-    RespuestaBloquesPautaCotejoJSON,
     RespuestaBloquesGenericaJSON,
+    RespuestaBloquesPruebaJSON,
     get_dynamic_json_schema,
 )
 
@@ -77,9 +73,11 @@ def test_individual_blocks_instantiation():
     # 9. Matriz Rúbrica
     rub = BloqueMatrizRubrica(
         contenido={
+            "cantidad_columnas": 3,
             "niveles": [
-                {"id": "n1", "titulo": "PÉSIMO", "rango_nota": "(1.0)"},
-                {"id": "n5", "titulo": "EXCELENTE", "rango_nota": "(6.0 – 7.0)"},
+                {"id": "n1", "titulo": "INSUFICIENTE", "rango_nota": "(1.0 – 3.9)"},
+                {"id": "n2", "titulo": "ACEPTABLE", "rango_nota": "(4.0 – 5.9)"},
+                {"id": "n3", "titulo": "SOBRESALIENTE", "rango_nota": "(6.0 – 7.0)"},
             ],
             "criterios": [
                 {
@@ -88,12 +86,15 @@ def test_individual_blocks_instantiation():
                     "peso_porcentaje": 100.0,
                     "descriptores_por_nivel": {
                         "n1": "Código no compila",
-                        "n5": "Código óptimo y modular",
+                        "n2": "Código funcional básico",
+                        "n3": "Código óptimo y modular",
                     },
                 }
             ],
         }
     )
+    assert rub.contenido.cantidad_columnas == 3
+    assert len(rub.contenido.niveles) == 3
     assert len(rub.contenido.criterios) == 1
     assert rub.contenido.criterios[0].peso_porcentaje == 100.0
 
@@ -166,28 +167,30 @@ def test_documento_rubrica_validation():
     data = {
         "version": 1,
         "tipo_plantilla": "RUBRICA",
-        "titulo_documento": "Rúbrica Proyecto Final",
+        "titulo_documento": "Rubrica Proyecto Final",
         "bloques": [
             {
                 "id": "b_rub",
                 "tipo": "MATRIZ_RUBRICA",
                 "contenido": {
+                    "cantidad_columnas": 3,
                     "niveles": [
-                        {"id": "lvl1", "titulo": "PÉSIMO", "rango_nota": "(1.0)"},
-                        {"id": "lvl2", "titulo": "EXCELENTE", "rango_nota": "(6.0 - 7.0)"},
+                        {"id": "lvl1", "titulo": "INSUFICIENTE", "rango_nota": "(1.0 - 3.9)"},
+                        {"id": "lvl2", "titulo": "ACEPTABLE", "rango_nota": "(4.0 - 5.9)"},
+                        {"id": "lvl3", "titulo": "EXCELENTE", "rango_nota": "(6.0 - 7.0)"},
                     ],
                     "criterios": [
                         {
                             "id": "crit1",
                             "nombre": "Arquitectura",
                             "peso_porcentaje": 50,
-                            "descriptores_por_nivel": {"lvl1": "Deficiente", "lvl2": "Excelente"},
+                            "descriptores_por_nivel": {"lvl1": "Deficiente", "lvl2": "Regular", "lvl3": "Excelente"},
                         },
                         {
                             "id": "crit2",
-                            "nombre": "Documentación",
+                            "nombre": "Documentacion",
                             "peso_porcentaje": 50,
-                            "descriptores_por_nivel": {"lvl1": "Sin docs", "lvl2": "Docs completos"},
+                            "descriptores_por_nivel": {"lvl1": "Sin docs", "lvl2": "Docs basicos", "lvl3": "Docs completos"},
                         },
                     ],
                 },
@@ -199,6 +202,8 @@ def test_documento_rubrica_validation():
     assert doc.tipo_plantilla == "RUBRICA"
     assert len(doc.bloques) == 1
     assert doc.bloques[0].tipo == "MATRIZ_RUBRICA"
+    assert doc.bloques[0].contenido.cantidad_columnas == 3
+    assert len(doc.bloques[0].contenido.niveles) == 3
 
 
 def test_get_dynamic_json_schema():
@@ -320,5 +325,25 @@ def test_dynamic_json_schema_only_contains_bloques():
     assert "configuracion_global" not in schema["properties"]
     assert "version" not in schema["properties"]
     assert "tipo_plantilla" not in schema["properties"]
+
+
+def test_datos_estudiante_matricula_field():
+    # 1. Sin especificar mostrar_matricula (debe ser False por defecto)
+    est_default = BloqueDatosEstudiante(contenido={"mostrar_nombre": True, "mostrar_rut": True})
+    assert est_default.contenido.mostrar_matricula is False
+    assert est_default.contenido.mostrar_rut is True
+
+    # 2. Especificando mostrar_matricula=True
+    est_con_matricula = BloqueDatosEstudiante(
+        contenido={"mostrar_nombre": True, "mostrar_matricula": True}
+    )
+    assert est_con_matricula.contenido.mostrar_matricula is True
+
+    # 3. Serialización JSON (dict) y deserialización
+    dumped = est_con_matricula.model_dump()
+    assert dumped["contenido"]["mostrar_matricula"] is True
+    reconstruido = BloqueDatosEstudiante.model_validate(dumped)
+    assert reconstruido.contenido.mostrar_matricula is True
+
 
 

@@ -14,6 +14,7 @@
  * Usage:
  *   pnpm run setup                                    # Configuración estándar local
  *   pnpm run setup -- --domain midominio.com          # Configuración con dominio de producción
+ *   pnpm run setup -- --ip 192.168.1.100              # Configuración con IP pública (Magic DNS <ip>.sslip.io)
  *   pnpm run setup -- --test                          # Modo prueba: solo genera '.env.test' sin tocar BD ni Docker
  *   pnpm run setup -- --force                         # Sobrescribe '.env' y reinicializa todo
  */
@@ -31,11 +32,26 @@ const envExamplePath = path.resolve(rootDir, ".env.example");
 
 const isTestMode = process.argv.includes("--test");
 const isForceMode = process.argv.includes("--force");
+
+const ipRegex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+const ipArgIndex = process.argv.findIndex((arg) => arg === "--ip");
+let targetIp =
+  ipArgIndex !== -1 && process.argv[ipArgIndex + 1] && !process.argv[ipArgIndex + 1].startsWith("--")
+    ? process.argv[ipArgIndex + 1].trim()
+    : null;
+
 const domainArgIndex = process.argv.findIndex((arg) => arg === "--domain" || arg === "--prod");
 let targetDomain =
   domainArgIndex !== -1 && process.argv[domainArgIndex + 1] && !process.argv[domainArgIndex + 1].startsWith("--")
     ? process.argv[domainArgIndex + 1].trim()
     : null;
+
+if (targetIp) {
+  targetDomain = `${targetIp}.sslip.io`;
+} else if (targetDomain && ipRegex.test(targetDomain)) {
+  console.log(`  ℹ️  Se detectó una dirección IPv4 pura (${targetDomain}). Se configuró automáticamente como '${targetDomain}.sslip.io' para habilitar certificados SSL válidos de Caddy.`);
+  targetDomain = `${targetDomain}.sslip.io`;
+}
 
 const targetFile = isTestMode ? path.resolve(rootDir, ".env.test") : envPath;
 const targetFileName = isTestMode ? ".env.test" : ".env";
@@ -91,6 +107,12 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
 
   let activeContent = fs.readFileSync(envPath, "utf-8");
   let modified = false;
+
+  // Limpiar variable obsoleta STUDIO_DOMAIN si existe
+  if (/^STUDIO_DOMAIN=.*$/m.test(activeContent)) {
+    activeContent = activeContent.replace(/^STUDIO_DOMAIN=.*\r?\n?/gm, "");
+    modified = true;
+  }
 
   // Si se pasó un dominio en CLI, sincronizar variables de red/proxy
   if (targetDomain) {
@@ -156,7 +178,11 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     console.log("      ✓ Llaves VAPID (Web Push PWA) generadas e integradas.");
   }
 
-  // Asegurar que las variables de Azure AD existan en .env
+  // Asegurar que las variables de Azure AD y Admin existan en .env
+  if (!/^ADMIN_EMAIL=/m.test(activeContent)) {
+    activeContent += `\nADMIN_EMAIL=admin@smarteval.cl`;
+    modified = true;
+  }
   if (!/^AZURE_CLIENT_ID=/m.test(activeContent)) {
     activeContent += `\nAZURE_CLIENT_ID=tu-azure-client-id-aqui`;
     modified = true;
@@ -309,11 +335,13 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     ? `https://*.trycloudflare.com/**,https://localhost/**,https://${targetDomain}/**`
     : `https://*.trycloudflare.com/**,https://localhost/**`;
   const public_supabase_url = targetDomain ? `https://${targetDomain}` : "http://localhost:8000";
+  const admin_email = process.env.ADMIN_EMAIL || "admin@smarteval.cl";
 
   // 8. Cargar plantilla .env.example y sustituir valores
   let content = fs.readFileSync(envExamplePath, "utf-8");
 
   const replacements = {
+    ADMIN_EMAIL: admin_email,
     POSTGRES_PASSWORD: postgres_password,
     JWT_SECRET: jwt_secret,
     ANON_KEY: anon_key,
@@ -327,7 +355,6 @@ if (!isTestMode && envAlreadyExists && !isForceMode) {
     ANON_KEY_ASYMMETRIC: anon_key_asymmetric,
     SERVICE_ROLE_KEY_ASYMMETRIC: service_role_key_asymmetric,
     DASHBOARD_PASSWORD: dashboard_password,
-    DASHBOARD_PASSWORD_HASH: "",
     SECRET_KEY_BASE: secret_key_base,
     VAULT_ENC_KEY: vault_enc_key,
     PG_META_CRYPTO_KEY: pg_meta_crypto_key,
@@ -440,9 +467,9 @@ try {
 }
 
 // -------------------------------------------------------------
-// FASE 4: Inicialización del Esquema y Administrador
+// FASE 4: Inicialización del Esquema y Almacenamiento
 // -------------------------------------------------------------
-console.log("\n[4/4] Inicializando esquema de datos, almacenamiento y cuenta Administrador...");
+console.log("\n[4/4] Inicializando esquema de datos, almacenamiento y políticas de seguridad...");
 try {
   execSync("node scripts/init-db.mjs", {
     cwd: rootDir,
@@ -466,28 +493,34 @@ const activeDomain = domainMatch ? domainMatch[1].trim() : "localhost";
 console.log("\n============================================================");
 console.log("       🎉  SMARTEVAL - SISTEMA 100% CONFIGURADO Y LISTO     ");
 console.log("============================================================");
-console.log("  La plataforma base ya se encuentra completamente inicializada.\n");
+console.log("  La infraestructura base ya se encuentra completamente inicializada.\n");
 
-console.log("  📌 Accesos y Credenciales del Sistema:");
-console.log("     • Cuenta Administrador:  \x1b[32madmin@smarteval.cl\x1b[0m");
-console.log("     • Clave Administrador:   \x1b[33mAdmin1234!\x1b[0m");
-console.log(`     • Supabase Studio:       https://studio.${activeDomain} (smartadmin / ${dashPass})`);
+console.log("  📌 Accesos de Infraestructura:");
+console.log(`     • Supabase Studio (Subdominio):  https://studio.${activeDomain} (smartadmin / ${dashPass})`);
+console.log(`     • Supabase Studio (Puerto 8443): https://${activeDomain}:8443 (smartadmin / ${dashPass})`);
 console.log("     • Llaves Web Push PWA:   \x1b[32mGeneradas automáticamente (VAPID P-256)\x1b[0m\n");
 
 console.log("  ⚠️  CONFIGURACIONES EXTERNAS PENDIENTES EN '.env':");
 console.log("     Para completar la puesta en marcha, edita tu '.env' (nano .env) con:");
-console.log("     1. Microsoft Azure AD (OAuth Institucional):");
+console.log("     1. Cuenta de Administrador:");
+console.log("        • ADMIN_EMAIL:      Correo del administrador del sistema (ej: tu-correo@dominio.cl)");
+console.log("     2. Servidor SMTP (Recuperación y Confirmación de cuentas):");
+console.log("        • SMTP_HOST:        Servidor SMTP (ej: smtp-relay.brevo.com, smtp.resend.com, smtp.gmail.com)");
+console.log("        • SMTP_PORT:        Puerto SMTP (ej: 587 o 465)");
+console.log("        • SMTP_USER:        Usuario o credencial SMTP");
+console.log("        • SMTP_PASS:        Contraseña o API Key SMTP");
+console.log("        • SMTP_ADMIN_EMAIL: Correo remitente autorizado");
+console.log("     3. Microsoft Entra ID (Azure AD - OAuth Institucional @utalca.cl):");
 console.log("        • AZURE_CLIENT_ID:  ID de la Aplicación en Azure Portal");
 console.log("        • AZURE_SECRET:     Valor del Secreto de Cliente en Azure Portal");
-console.log(`        • Redirect URI:     https://${activeDomain}/auth/v1/callback`);
-console.log("     2. Servidor SMTP Brevo (Recuperación y Confirmación de cuentas):");
-console.log("        • SMTP_ADMIN_EMAIL: Correo verificado en Brevo");
-console.log("        • SMTP_USER:        Usuario de Brevo Relay");
-console.log("        • SMTP_PASS:        Clave Maestra SMTP de Brevo");
-console.log("     3. Inteligencia Artificial (Microservicio FastAPI):");
+console.log("     4. Inteligencia Artificial (Microservicio FastAPI):");
 console.log("        • OPENROUTER_API_KEY: Clave de OpenRouter para LLM y RAG\n");
 
-console.log("  🚀 Comandos para Iniciar la Plataforma:");
+console.log("  👉 PASO SIGUIENTE OBLIGATORIO:");
+console.log("     Tras editar tu archivo '.env', inicializa la cuenta del administrador ejecutando:");
+console.log("       \x1b[33mpnpm run init-admin\x1b[0m\n");
+
+console.log("  🚀 Comandos para Iniciar la Plataforma (una vez creado el administrador):");
 console.log("     • Producción:            \x1b[36mpnpm run prod\x1b[0m   (docker compose up -d --build)");
 console.log("     • Desarrollo Local:      \x1b[36mpnpm run dev\x1b[0m    (http://localhost:4321)");
 console.log("     • Pruebas Móvil (Túnel): \x1b[36mpnpm run tunnel\x1b[0m (Cloudflare Quick Tunnel)");

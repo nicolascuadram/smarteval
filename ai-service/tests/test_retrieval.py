@@ -1,6 +1,7 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from services.retrieval_service import cosine_similarity, apply_mmr, RetrievalService
+
+import pytest
+from services.retrieval_service import RetrievalService, apply_mmr, cosine_similarity
 from services.trace_service import GenerationTracer
 
 

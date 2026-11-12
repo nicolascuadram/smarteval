@@ -1,11 +1,61 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Hero from "../components/index/Hero.astro";
-import Services from "../components/index/Services.astro";
-import { StudentBottomNav } from "../components/estudiante/layout/StudentBottomNav";
+import Hero from '@components/landing/Hero.astro';
+import Services from '@components/landing/Services.astro';
+import { StudentBottomNav } from '@components/navigation/StudentBottomNav';
+import { getAuthenticatedUserProfile } from "@core/utils/serverAuth";
+import { getHomeRouteByRole } from "@core/utils/auth-helpers";
+import { LandingAuthRedirect } from "@components/auth/LandingAuthRedirect";
+
+// Validación de sesión en el servidor (SSR):
+// Si un estudiante o usuario autenticado intenta acceder a la landing (/),
+// se redirige inmediatamente a su portal correspondiente.
+const authProfile = await getAuthenticatedUserProfile(Astro.request, Astro.url);
+if (authProfile) {
+    return Astro.redirect(getHomeRouteByRole(authProfile.rol));
+}
 ---
 
 <Layout>
+    <!-- Verificación ultra-rápida síncrona en cliente: si hay sesión en localStorage, redirigir antes de pintar -->
+    <script is:inline>
+        (function() {
+            try {
+                var keys = Object.keys(localStorage);
+                for (var i = 0; i < keys.length; i++) {
+                    var k = keys[i];
+                    if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
+                        var raw = localStorage.getItem(k);
+                        if (raw) {
+                            var parsed = JSON.parse(raw);
+                            var user = parsed && (parsed.user || (Array.isArray(parsed) && parsed[0] && parsed[0].user));
+                            if (user) {
+                                var rol = user.user_metadata && user.user_metadata.rol;
+                                if (rol === 'ESTUDIANTE' || (!rol && user.email && user.email.endsWith('@alumnos.utalca.cl'))) {
+                                    window.location.replace('/estudiante');
+                                    return;
+                                } else if (rol === 'DOCENTE' || (!rol && user.email && user.email.endsWith('@utalca.cl'))) {
+                                    window.location.replace('/docente');
+                                    return;
+                                } else if (rol === 'ADMIN') {
+                                    window.location.replace('/admin/docentes');
+                                    return;
+                                } else {
+                                    window.location.replace('/estudiante');
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                // Silencioso
+            }
+        })();
+    </script>
+
+    <LandingAuthRedirect client:load />
+
     <main class="flex flex-col w-full pb-20 md:pb-0">
         <Hero />
         <Services />

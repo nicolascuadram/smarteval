@@ -1,6 +1,6 @@
 ---
 import DocenteLayout from "../../layouts/DocenteLayout.astro";
-import { DocenteNotificationsView } from "../../components/docente/notificaciones/DocenteNotificationsView";
+import { DocenteNotificationsView } from '@components/notificaciones/DocenteNotificationsView';
 ---
 
 <DocenteLayout
@@ -8,7 +8,6 @@ import { DocenteNotificationsView } from "../../components/docente/notificacione
     context="global"
     activeTab="notificaciones"
     breadcrumbs={[
-        { label: "Inicio", href: "/docente/cursos" },
         { label: "Notificaciones", href: "/docente/notificaciones" },
     ]}
 >

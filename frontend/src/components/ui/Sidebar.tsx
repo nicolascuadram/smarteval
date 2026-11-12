@@ -1,19 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-    GraduationCapIcon,
     PanelLeftCloseIcon,
     CircleUserRoundIcon,
     BellIcon,
-} from '../icons/react/Icons';
-import { useAuth } from '../../hooks/useAuth';
-import { feedback } from '../../utils/feedback';
-import type { Usuario } from '../../types/database.types';
+} from '@components/icons/react/Icons';
+import { Logo } from './Logo';
+import { useAuth } from '@core/hooks/useAuth';
+import { feedback } from '@core/utils/feedback';
+import type { Usuario } from '@core/types/database.types';
 import { navigate } from 'astro:transitions/client';
-import { NotificationService } from '../../services/NotificationService';
-import { NotificationRealtimeClient } from '../../services/NotificationRealtimeClient';
+import { NotificationService } from '@services/NotificationService';
+import { NotificationRealtimeClient } from '@services/NotificationRealtimeClient';
 
 import { useStore } from '@nanostores/react';
-import { $sidebarCollapsed, setSidebarCollapsed, initSidebarState } from '../../stores/uiStore';
+import { $sidebarCollapsed, setSidebarCollapsed, initSidebarState } from '@core/stores/uiStore';
 
 export interface SidebarNavItem {
     id: string;
@@ -53,12 +53,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const { user: authUser, signOut } = useAuth();
     const user = authUser || initialUser;
 
-    const isCollapsed = useStore($sidebarCollapsed);
+    const isAyudante = user?.rol === 'ESTUDIANTE' || roleBadgeText?.toUpperCase() === 'AYUDANTE';
+    const isAdmin = user?.rol === 'ADMIN' || roleBadgeText?.toUpperCase() === 'ADMINISTRADOR';
+
+    const effectiveRoleBadgeText = isAyudante
+        ? 'Ayudante'
+        : isAdmin
+        ? 'ADMINISTRADOR'
+        : (roleBadgeText || 'Docente');
+
+    const effectiveRoleBadgeColor = isAyudante
+        ? 'text-primary bg-tertiary border border-secondary'
+        : isAdmin
+        ? 'text-error bg-error-bg border border-error-border'
+        : (roleBadgeColor || 'text-primary bg-primary/10');
+
+    const effectiveSubtitle = isAdmin
+        ? 'Administración'
+        : isAyudante
+        ? 'Ayudante'
+        : 'Docente';
+
+    const fallbackUserName = isAyudante ? 'Ayudante' : defaultUserName;
+    const fallbackUserEmail = isAyudante ? 'ayudante@utalca.cl' : defaultUserEmail;
+
+    const isCollapsedStore = useStore($sidebarCollapsed);
     const [isHeaderHovered, setIsHeaderHovered] = useState(false);
     const [showUserMenu, setShowUserMenu] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
     const [isMounted, setIsMounted] = useState(false);
     const userMenuRef = useRef<HTMLDivElement>(null);
+
+    // Evitar desajustes de hidratación (SSR vs primer render cliente) cuando el menú está colapsado
+    const isCollapsed = isMounted ? isCollapsedStore : false;
 
     // Sincronizar estado colapsado guardado tras la hidratación inicial
     useEffect(() => {
@@ -138,11 +165,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     // Formatear nombre para mostrar
     const displayName = user?.nombre_completo
         ? `${userDisplayNamePrefix}${user.nombre_completo}`
-        : defaultUserName;
+        : fallbackUserName;
 
     return (
         <aside
-            className={`h-screen sticky top-0 bg-white border-r border-border flex flex-col justify-between transition-all duration-300 z-40 ${isCollapsed ? 'w-20' : 'w-64'
+            className={`h-screen sticky top-0 bg-surface border-r border-border flex flex-col justify-between transition-all duration-300 z-40 ${isCollapsed ? 'w-20' : 'w-64'
                 }`}
         >
             {/* Header del Sidebar */}
@@ -158,7 +185,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 }}
                                 onMouseEnter={() => setIsHeaderHovered(true)}
                                 onMouseLeave={() => setIsHeaderHovered(false)}
-                                className="relative rounded-xl hover:bg-tertiary text-primary transition-colors flex items-center justify-center cursor-pointer w-11 h-11"
+                                className="relative rounded-xl hover:bg-tertiary text-primary focus-visible:outline-2 focus-visible:outline-primary transition-colors flex items-center justify-center cursor-pointer w-11 h-11"
                                 title="Expandir menú"
                                 aria-label="Expandir menú"
                             >
@@ -166,7 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     className={`transition-all duration-200 ${isHeaderHovered ? 'opacity-0 scale-75 pointer-events-none' : 'opacity-100 scale-100'
                                         }`}
                                 >
-                                    <GraduationCapIcon size={28} className="text-primary shrink-0" />
+                                    <Logo size="md" mode="icon" variant="badge" />
                                 </div>
                                 <div
                                     className={`absolute inset-0 flex items-center justify-center transition-all duration-200 ${isHeaderHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-75 pointer-events-none'
@@ -178,14 +205,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                     ) : (
                         <div className="flex items-center justify-between px-6 py-6 border-b border-border/50 min-h-20 h-20">
-                            <a href={brandHref} className="flex items-center gap-2.5 no-underline text-heading">
-                                <GraduationCapIcon size={28} className="text-primary shrink-0" />
-                                <span className="text-xl font-bold tracking-tight text-heading">SmartEval</span>
-                            </a>
+                            <Logo
+                                size="md"
+                                href={brandHref}
+                                subtitle={effectiveSubtitle}
+                            />
                             <button
                                 type="button"
                                 onClick={() => setSidebarCollapsed(true)}
-                                className="text-neutral hover:text-heading p-1.5 rounded-lg hover:bg-tertiary transition-colors cursor-pointer"
+                                className="text-neutral hover:text-heading p-1.5 rounded-lg hover:bg-tertiary focus-visible:outline-2 focus-visible:outline-primary transition-colors cursor-pointer"
                                 title="Colapsar menú"
                                 aria-label="Colapsar menú"
                             >
@@ -205,7 +233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <a
                                 key={item.id}
                                 href={item.href}
-                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline ${isActive
+                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline focus-visible:outline-2 focus-visible:outline-primary ${isActive
                                         ? 'bg-secondary/40 text-primary font-semibold'
                                         : 'text-neutral hover:bg-tertiary/80 hover:text-heading'
                                     } ${isCollapsed ? 'justify-center' : ''}`}
@@ -226,7 +254,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {showNotifications && (
                     <a
                         href={notificationsHref}
-                        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline ${
+                        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all no-underline focus-visible:outline-2 focus-visible:outline-primary ${
                             activeTab === 'notificaciones'
                                 ? 'bg-secondary/40 text-primary font-semibold'
                                 : 'text-neutral hover:bg-tertiary/80 hover:text-heading'
@@ -237,7 +265,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <div className="relative flex items-center justify-center shrink-0">
                                 <BellIcon size={20} className={activeTab === 'notificaciones' ? 'text-primary' : 'text-neutral'} />
                                 {unreadCount > 0 && isCollapsed && (
-                                    <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-3.5 h-3.5 px-0.5 rounded-full bg-primary text-white text-[9px] font-bold leading-none shadow-xs">
+                                    <span className="absolute -top-1 -right-1 flex items-center justify-center min-w-3.5 h-3.5 px-0.5 rounded-full bg-primary text-white text-badge font-bold leading-none shadow-xs">
                                         {unreadCount > 99 ? '99+' : unreadCount}
                                     </span>
                                 )}
@@ -245,7 +273,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             {!isCollapsed && <span className="truncate">Notificaciones</span>}
                         </div>
                         {!isCollapsed && unreadCount > 0 && (
-                            <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-[11px] font-bold leading-none shrink-0 shadow-xs">
+                            <span className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-primary text-white text-micro font-bold leading-none shrink-0 shadow-xs">
                                 {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                         )}
@@ -257,8 +285,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <button
                         type="button"
                         onClick={() => setShowUserMenu(!showUserMenu)}
-                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral hover:bg-tertiary hover:text-heading transition-colors text-left cursor-pointer ${isCollapsed ? 'justify-center' : ''
+                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-neutral hover:bg-tertiary hover:text-heading focus-visible:outline-2 focus-visible:outline-primary transition-colors text-left cursor-pointer ${isCollapsed ? 'justify-center' : ''
                             }`}
+                        title={displayName}
+                        aria-label={`Perfil de usuario (${displayName})`}
                     >
                         <CircleUserRoundIcon size={22} className="text-neutral shrink-0" />
                         {!isCollapsed && (
@@ -279,18 +309,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </button>
 
                     {showUserMenu && (
-                        <div className="absolute bottom-full left-0 mb-2 w-56 bg-white border border-border rounded-xl shadow-lg p-2 z-50 animate-in fade-in slide-in-from-bottom-2">
+                        <div className="absolute bottom-full left-0 mb-2 w-56 bg-surface border border-border rounded-xl shadow-lg p-2 z-50 animate-in fade-in slide-in-from-bottom-2">
                             <div className="px-3 py-2 border-b border-border/50">
-                                <p className="text-sm font-semibold text-heading truncate" suppressHydrationWarning>{user?.nombre_completo || defaultUserName}</p>
-                                <p className="text-xs text-placeholder truncate" suppressHydrationWarning>{user?.correo || defaultUserEmail}</p>
-                                <span className={`inline-block mt-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${roleBadgeColor}`}>
-                                    {roleBadgeText}
+                                <p className="text-sm font-semibold text-heading truncate" suppressHydrationWarning>{user?.nombre_completo || fallbackUserName}</p>
+                                <p className="text-xs text-placeholder truncate" suppressHydrationWarning>{user?.correo || fallbackUserEmail}</p>
+                                <span className={`inline-block mt-1 text-badge font-bold uppercase tracking-wider px-2 py-0.5 rounded ${effectiveRoleBadgeColor}`}>
+                                    {effectiveRoleBadgeText}
                                 </span>
                             </div>
                             <button
                                 type="button"
                                 onClick={handleSignOut}
-                                className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg mt-1 font-medium transition-colors cursor-pointer"
+                                className="w-full text-left px-3 py-2 text-sm text-error hover:bg-error-bg focus-visible:outline-2 focus-visible:outline-error rounded-lg mt-1 font-medium transition-colors cursor-pointer"
                             >
                                 Cerrar Sesión
                             </button>

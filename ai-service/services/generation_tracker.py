@@ -1,7 +1,7 @@
 import asyncio
 import logging
-from typing import Dict, Any, Optional, Set
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -14,8 +14,9 @@ class GenerationTracker:
     """
 
     def __init__(self, max_history: int = 200):
-        self._jobs: Dict[str, Dict[str, Any]] = {}
-        self._listeners: Dict[str, Set[asyncio.Queue]] = {}
+        self._jobs: dict[str, dict[str, Any]] = {}
+        self._listeners: dict[str, set[asyncio.Queue]] = {}
+        self._tasks: dict[str, asyncio.Task] = {}
         self.max_history = max_history
 
     def register_job(self, job_id: str, ref_evaluacion: str, tipo_generacion: str = "DOCUMENTO") -> None:
@@ -26,6 +27,7 @@ class GenerationTracker:
         if len(self._jobs) >= self.max_history:
             oldest_key = next(iter(self._jobs))
             del self._jobs[oldest_key]
+            self._tasks.pop(oldest_key, None)
 
         self._jobs[job_id] = {
             "job_id": job_id,
@@ -36,14 +38,65 @@ class GenerationTracker:
             "total_pasos": 5,
             "porcentaje": 0,
             "descripcion": "Iniciando generación...",
-            "started_at": datetime.now(timezone.utc).isoformat(),
+            "started_at": datetime.now(UTC).isoformat(),
             "completed_at": None,
             "failed_at": None,
+            "canceled_at": None,
             "archivo_id": None,
             "nombre_archivo": None,
             "error": None,
         }
         logger.info(f"[Tracker] Trabajo '{job_id}' registrado para evaluación '{ref_evaluacion}'.")
+
+    def register_task(self, job_id: str, task: asyncio.Task) -> None:
+        """Asocia la tarea asyncio en ejecución activa al job_id para posibilitar su cancelación."""
+        if job_id:
+            self._tasks[job_id] = task
+
+    def cancel_job(self, job_id: str) -> bool:
+        """
+        Cancela el trabajo activo: aborta la tarea asyncio, emite evento SSE 'canceled',
+        actualiza el estado a CANCELADO y cierra los canales de escucha.
+        Retorna True si el trabajo existía y fue cancelado.
+        """
+        if not job_id:
+            return False
+
+        job = self._jobs.get(job_id)
+        if not job:
+            return False
+
+        # Si ya está en un estado terminal, no procede nueva cancelación
+        if job.get("status") in ("COMPLETADO", "ERROR", "CANCELADO"):
+            return False
+
+        job["status"] = "CANCELADO"
+        job["descripcion"] = "Generación cancelada por el usuario."
+        job["canceled_at"] = datetime.now(UTC).isoformat()
+
+        # Cancelar la tarea asyncio si está activa
+        task = self._tasks.pop(job_id, None)
+        if task and not task.done():
+            task.cancel()
+            logger.info(f"[Tracker] Tarea asyncio para job '{job_id}' cancelada.")
+
+        canceled_data = {
+            "job_id": job_id,
+            "status": "CANCELADO",
+            "message": "Generación cancelada por el usuario.",
+        }
+        self.emit_event(job_id, "canceled", canceled_data)
+
+        # Enviar marcador de finalización a todas las colas suscritas
+        listeners = self._listeners.get(job_id, set())
+        for q in list(listeners):
+            try:
+                q.put_nowait(None)
+            except Exception:
+                pass
+
+        logger.info(f"[Tracker] Trabajo '{job_id}' cancelado exitosamente.")
+        return True
 
     def subscribe(self, job_id: str) -> asyncio.Queue:
         """
@@ -79,6 +132,14 @@ class GenerationTracker:
                 }
                 queue.put_nowait(("error", error_data))
                 queue.put_nowait(None)  # Marcador de fin de stream
+            elif status == "CANCELADO":
+                canceled_data = {
+                    "job_id": job_id,
+                    "status": "CANCELADO",
+                    "message": "Generación cancelada por el usuario.",
+                }
+                queue.put_nowait(("canceled", canceled_data))
+                queue.put_nowait(None)  # Marcador de fin de stream
             else:
                 queue.put_nowait(("connected", {"job_id": job_id, "status": "CONECTADO"}))
                 if job.get("paso_actual", 0) > 0:
@@ -104,7 +165,7 @@ class GenerationTracker:
             if not self._listeners[job_id]:
                 del self._listeners[job_id]
 
-    def emit_event(self, job_id: str, event_type: str, data: Dict[str, Any]) -> None:
+    def emit_event(self, job_id: str, event_type: str, data: dict[str, Any]) -> None:
         """Pone el evento en todas las colas activas de ese job_id y actualiza el estado interno."""
         if not job_id:
             return
@@ -112,7 +173,7 @@ class GenerationTracker:
         job = self._jobs.get(job_id)
         if job:
             job["last_event"] = event_type
-            job["last_event_at"] = datetime.now(timezone.utc).isoformat()
+            job["last_event_at"] = datetime.now(UTC).isoformat()
 
         listeners = self._listeners.get(job_id, set())
         for q in list(listeners):
@@ -184,7 +245,7 @@ class GenerationTracker:
         job_id: str,
         archivo_id: str,
         nombre_archivo: str,
-        extra: Optional[Dict[str, Any]] = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         if not job_id:
             return
@@ -193,7 +254,7 @@ class GenerationTracker:
         if not job:
             job = {
                 "job_id": job_id,
-                "started_at": datetime.now(timezone.utc).isoformat(),
+                "started_at": datetime.now(UTC).isoformat(),
             }
             self._jobs[job_id] = job
 
@@ -202,7 +263,7 @@ class GenerationTracker:
         job["nombre_archivo"] = nombre_archivo
         job["porcentaje"] = 100
         job["descripcion"] = "Generación completada con éxito."
-        job["completed_at"] = datetime.now(timezone.utc).isoformat()
+        job["completed_at"] = datetime.now(UTC).isoformat()
         if extra:
             job.update(extra)
 
@@ -236,13 +297,13 @@ class GenerationTracker:
         if not job:
             job = {
                 "job_id": job_id,
-                "started_at": datetime.now(timezone.utc).isoformat(),
+                "started_at": datetime.now(UTC).isoformat(),
             }
             self._jobs[job_id] = job
 
         job["status"] = "ERROR"
         job["error"] = error_message
-        job["failed_at"] = datetime.now(timezone.utc).isoformat()
+        job["failed_at"] = datetime.now(UTC).isoformat()
 
         error_data = {
             "job_id": job_id,
@@ -261,12 +322,13 @@ class GenerationTracker:
 
         logger.error(f"[Tracker] Trabajo '{job_id}' marcado como ERROR: {error_message}")
 
-    def get_job(self, job_id: str) -> Optional[Dict[str, Any]]:
+    def get_job(self, job_id: str) -> dict[str, Any] | None:
         return self._jobs.get(job_id)
 
     def clear(self) -> None:
         self._jobs.clear()
         self._listeners.clear()
+        self._tasks.clear()
 
 
 generation_tracker = GenerationTracker()

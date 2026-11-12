@@ -42,12 +42,17 @@ CREATE TABLE IF NOT EXISTS public.tabla_usuario (
     nombre_completo VARCHAR(255) NOT NULL,
     correo VARCHAR(255) NOT NULL UNIQUE,
     rol public.rol_usuario DEFAULT 'ESTUDIANTE'::public.rol_usuario NOT NULL,
+    requiere_cambio_clave BOOLEAN DEFAULT FALSE NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
     -- Restricción de seguridad para forzar correos institucionales
     CONSTRAINT chk_correo CHECK (correo LIKE '%@%')
 );
+
+-- Asegurar compatibilidad en bases de datos existentes donde tabla_usuario ya fue creada
+ALTER TABLE public.tabla_usuario 
+ADD COLUMN IF NOT EXISTS requiere_cambio_clave BOOLEAN DEFAULT FALSE NOT NULL;
 
 COMMENT ON TABLE public.tabla_usuario IS 'Almacena la información de perfil público y los roles de acceso de la plataforma vinculados a Supabase Auth.';
 
@@ -58,7 +63,7 @@ CREATE TABLE IF NOT EXISTS public.tabla_curso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,      -- Ej: 'Estructuras de Datos'
     descripcion VARCHAR(200) NOT NULL, -- Ej: 'Curso de estructuras de datos'
-    codigo VARCHAR(50) NOT NULL,       -- Ej: 'COMP-412'
+    codigo VARCHAR(50),                -- Opcional. Ej: 'COMP-412'
     periodo VARCHAR(20) NOT NULL,      -- Ej: '2026-S1' (Semestre/Año)
     ref_docente UUID NOT NULL,         -- El profesor titular a cargo del curso
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
@@ -73,6 +78,21 @@ CREATE TABLE IF NOT EXISTS public.tabla_curso (
     -- Unicidad lógica: No pueden existir dos cursos con el mismo código en el mismo periodo
     CONSTRAINT uq_curso_periodo UNIQUE (codigo, periodo)
 );
+
+-- Asegurar compatibilidad en bases de datos existentes donde tabla_curso ya fue creada con NOT NULL
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 
+        FROM information_schema.columns 
+        WHERE table_schema = 'public' 
+          AND table_name = 'tabla_curso' 
+          AND column_name = 'codigo' 
+          AND is_nullable = 'NO'
+    ) THEN
+        ALTER TABLE public.tabla_curso ALTER COLUMN codigo DROP NOT NULL;
+    END IF;
+END $$;
 
 COMMENT ON TABLE public.tabla_curso IS 'Almacena las asignaturas creadas por los docentes en la plataforma.';
 
@@ -158,6 +178,26 @@ CREATE TABLE IF NOT EXISTS public.tabla_control_acceso (
 COMMENT ON TABLE public.tabla_control_acceso IS 'Lista blanca de correos institucionales autorizados para visualizar un curso restringido y sus evaluaciones.';
 
 -- =========================================================================
+-- TABLA DOCENTE AUTORIZADO (LISTA BLANCA INSTITUCIONAL)
+-- =========================================================================
+-- Almacena los correos de docentes habilitados por el administrador para registrarse
+CREATE TABLE IF NOT EXISTS public.tabla_docente_autorizado (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    correo VARCHAR(255) NOT NULL UNIQUE,
+    nombre VARCHAR(255),
+    created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+    ref_autorizado_por UUID REFERENCES public.tabla_usuario(id) ON DELETE SET NULL,
+
+    CONSTRAINT chk_correo_docente_utalca CHECK (correo LIKE '%@utalca.cl')
+);
+
+COMMENT ON TABLE public.tabla_docente_autorizado IS 'Lista blanca de correos institucionales (@utalca.cl) autorizados por el administrador para autorregistrarse como docentes.';
+
+CREATE INDEX IF NOT EXISTS idx_docente_autorizado_correo 
+ON public.tabla_docente_autorizado(LOWER(correo));
+
+-- =========================================================================
 -- TABLA ARCHIVO
 -- =========================================================================
 CREATE TABLE IF NOT EXISTS public.tabla_archivo (
@@ -180,6 +220,7 @@ CREATE TABLE IF NOT EXISTS public.tabla_archivo (
 
     es_contexto_ia BOOLEAN DEFAULT FALSE NOT NULL,
     estado_indexacion public.estado_indexacion DEFAULT 'NOT_INDEXED' NOT NULL,
+    es_destacado BOOLEAN DEFAULT FALSE NOT NULL,
 
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
     updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
@@ -203,8 +244,16 @@ CREATE TABLE IF NOT EXISTS public.tabla_archivo (
         ON DELETE CASCADE
 );
 
+-- Garantizar idempotencia si tabla_archivo ya existía en entornos previos
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS estado_visibilidad public.estado_visibilidad_archivo NOT NULL DEFAULT 'OCULTO'::public.estado_visibilidad_archivo;
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS datos_plantilla JSONB;
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS es_contexto_ia BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS estado_indexacion public.estado_indexacion DEFAULT 'NOT_INDEXED' NOT NULL;
+ALTER TABLE public.tabla_archivo ADD COLUMN IF NOT EXISTS es_destacado BOOLEAN NOT NULL DEFAULT false;
+
 COMMENT ON TABLE public.tabla_archivo IS 'Almacena los metadatos, etiquetas técnicas y restricciones horarias de los archivos subidos a una evaluación.';
 COMMENT ON COLUMN public.tabla_archivo.datos_plantilla IS 'Estructura JSON con los bloques, configuración y contenido editable cuando origen = ''PLANTILLA'' o ''IA''. NULL para archivos subidos manualmente.';
+COMMENT ON COLUMN public.tabla_archivo.es_destacado IS 'Indica si el archivo es el material oficial destacado de la evaluación (máximo 1 DOCUMENTO y 1 INSTRUMENTO por evaluación).';
 
 -- =========================================================================
 -- TABLA ACCESO
@@ -212,7 +261,7 @@ COMMENT ON COLUMN public.tabla_archivo.datos_plantilla IS 'Estructura JSON con l
 CREATE TABLE IF NOT EXISTS public.tabla_acceso (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     ref_evaluacion UUID NOT NULL,
-    ref_usuario UUID, -- NULL si accede como usuario Invitado (anónimo), UUID si es Estudiante Registrado
+    ref_usuario UUID,    -- NULL si accede como usuario Invitado (anónimo), UUID si es Estudiante Registrado
     tipo_acceso public.tipo_acceso DEFAULT 'QR_SCAN'::public.tipo_acceso NOT NULL, -- 'QR_SCAN' o 'DIRECT_LINK'
     created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
 
@@ -229,6 +278,11 @@ CREATE TABLE IF NOT EXISTS public.tabla_acceso (
 );
 
 COMMENT ON TABLE public.tabla_acceso IS 'Registra cada escaneo o acceso a una evaluación, soportando tanto el historial de estudiantes como las métricas agregadas.';
+
+-- Garantizar que no queden restricciones residuales si ref_curso existió en pruebas intermedias
+ALTER TABLE public.tabla_acceso DROP CONSTRAINT IF EXISTS fk_acceso_curso;
+ALTER TABLE public.tabla_acceso DROP CONSTRAINT IF EXISTS chk_acceso_destino;
+ALTER TABLE public.tabla_acceso DROP COLUMN IF EXISTS ref_curso CASCADE;
 
 -- =========================================================================
 -- TABLA NOTIFICACION
@@ -269,6 +323,14 @@ CREATE TABLE IF NOT EXISTS public.tabla_notificacion (
         REFERENCES public.tabla_usuario(id) 
         ON DELETE SET NULL
 );
+
+-- Garantizar idempotencia en tabla_notificacion si fue creada en revisiones iniciales
+ALTER TABLE public.tabla_notificacion ALTER COLUMN ref_evaluacion DROP NOT NULL;
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS ref_curso UUID REFERENCES public.tabla_curso(id) ON DELETE CASCADE;
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS ref_emisor UUID REFERENCES public.tabla_usuario(id) ON DELETE SET NULL;
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS tipo_evento VARCHAR(50) NOT NULL DEFAULT 'AVISO_DOCENTE';
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS url_destino TEXT NOT NULL DEFAULT '/';
+ALTER TABLE public.tabla_notificacion ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 COMMENT ON TABLE public.tabla_notificacion IS 'Almacena el historial de alertas generadas para los usuarios registrados en el sistema.';
 
@@ -361,6 +423,9 @@ CREATE TABLE IF NOT EXISTS public.tabla_vector (
         ON DELETE CASCADE
 );
 
+-- Garantizar idempotencia en tabla_vector
+ALTER TABLE public.tabla_vector ADD COLUMN IF NOT EXISTS tsv TSVECTOR GENERATED ALWAYS AS (to_tsvector('spanish', content)) STORED;
+
 COMMENT ON TABLE public.tabla_vector IS 'Fila por fragmento vectorizado. Estructura compatible con LangChain SupabaseVectorStore.';
 
 -- =========================================================================
@@ -400,12 +465,14 @@ CREATE INDEX IF NOT EXISTS idx_control_acceso_correo ON public.tabla_control_acc
 -- Acelera los filtros de seguridad y tiempo ejecutados por el FileAccessService
 CREATE INDEX IF NOT EXISTS idx_archivos_evaluacion_fecha ON public.tabla_archivo(ref_evaluacion, fecha_disponibilidad);
 CREATE INDEX IF NOT EXISTS idx_archivos_evaluacion_visibilidad ON public.tabla_archivo(ref_evaluacion, estado_visibilidad, fecha_disponibilidad);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_archivo_destacado_unico ON public.tabla_archivo (ref_evaluacion, tipo_documento) WHERE es_destacado = true AND tipo_documento IN ('DOCUMENTO', 'INSTRUMENTO');
 
 -- Acelera drásticamente la construcción del panel del estudiante (/estudiante) al buscar su historial
 CREATE INDEX IF NOT EXISTS idx_accesos_ref_usuario ON public.tabla_acceso(ref_usuario) WHERE ref_usuario IS NOT NULL;
 
 -- Acelera la carga de las evaluaciones en el panel del estudiante al aplicar filtros de disponibilidad y fecha
 CREATE INDEX IF NOT EXISTS idx_accesos_evaluacion_fecha ON public.tabla_acceso(ref_evaluacion, created_at DESC);
+DROP INDEX IF EXISTS public.idx_accesos_curso_fecha;
 
 -- Acelera la carga de la bandeja de entrada del estudiante
 CREATE INDEX IF NOT EXISTS idx_notificaciones_ref_usuario_leido ON public.tabla_notificacion(ref_usuario, leido);
@@ -436,6 +503,9 @@ CREATE INDEX IF NOT EXISTS idx_registros_created_at ON public.tabla_registro(cre
 -- Aceleración de consultas de archivos marcados como contexto
 CREATE INDEX IF NOT EXISTS idx_archivos_contexto_ia ON public.tabla_archivo(ref_evaluacion, es_contexto_ia, estado_indexacion);
 
+-- Aceleración de búsqueda insensible a mayúsculas de docentes autorizados
+CREATE INDEX IF NOT EXISTS idx_docente_autorizado_correo ON public.tabla_docente_autorizado(LOWER(correo));
+
 -- =========================================================================
 -- TRIGGER DE USUARIOS
 -- =========================================================================
@@ -444,6 +514,7 @@ CREATE INDEX IF NOT EXISTS idx_archivos_contexto_ia ON public.tabla_archivo(ref_
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER 
 SECURITY DEFINER -- Permite ejecutar la función con privilegios elevados del sistema
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     default_rol public.rol_usuario;
@@ -460,18 +531,30 @@ BEGIN
         split_part(new.email, '@', 1)
     );
 
-    -- 2. Decidir el rol inicial:
-    --    - Si viene definido explícitamente en metadata (ej. creado por admin con API), se respeta.
+    -- 2. Decidir el rol inicial con validación estricta de lista blanca docente:
+    --    - Si viene con rol ADMIN o ya existe como ADMIN en tabla_usuario, se respeta.
+    --    - Si el correo pertenece a docentes (@utalca.cl), debe existir en tabla_docente_autorizado
+    --      o estar ya registrado como DOCENTE en tabla_usuario. De lo contrario, se rechaza la inserción.
     --    - Si el correo pertenece a estudiantes (@alumnos.utalca.cl), rol ESTUDIANTE.
-    --    - Si el correo pertenece a docentes/funcionarios (@utalca.cl), rol DOCENTE.
-    --    - Por defecto para cualquier otro caso, ESTUDIANTE.
-    default_rol := CASE 
-        WHEN new.raw_user_meta_data->>'rol' IN ('ADMIN', 'DOCENTE', 'ESTUDIANTE') 
-        THEN (new.raw_user_meta_data->>'rol')::public.rol_usuario
-        WHEN new.email ILIKE '%@alumnos.utalca.cl' THEN 'ESTUDIANTE'::public.rol_usuario
-        WHEN new.email ILIKE '%@utalca.cl' THEN 'DOCENTE'::public.rol_usuario
-        ELSE 'ESTUDIANTE'::public.rol_usuario
-    END;
+    --    - Por defecto para cualquier otro caso institucional, ESTUDIANTE.
+    IF new.raw_user_meta_data->>'rol' = 'ADMIN' OR EXISTS (
+        SELECT 1 FROM public.tabla_usuario WHERE LOWER(correo) = LOWER(new.email) AND rol = 'ADMIN'
+    ) THEN
+        default_rol := 'ADMIN'::public.rol_usuario;
+    ELSIF new.email ILIKE '%@utalca.cl' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM public.tabla_docente_autorizado WHERE LOWER(correo) = LOWER(new.email)
+        ) AND NOT EXISTS (
+            SELECT 1 FROM public.tabla_usuario WHERE LOWER(correo) = LOWER(new.email) AND rol = 'DOCENTE'
+        ) THEN
+            RAISE EXCEPTION 'El correo institucional % no se encuentra autorizado por la administración para registrarse como docente.', new.email;
+        END IF;
+        default_rol := 'DOCENTE'::public.rol_usuario;
+    ELSIF new.email ILIKE '%@alumnos.utalca.cl' THEN
+        default_rol := 'ESTUDIANTE'::public.rol_usuario;
+    ELSE
+        default_rol := 'ESTUDIANTE'::public.rol_usuario;
+    END IF;
 
     -- 3. Insertar o actualizar el registro en tabla_usuario
     INSERT INTO public.tabla_usuario (id, nombre_completo, correo, rol)
@@ -698,6 +781,7 @@ CREATE OR REPLACE FUNCTION public.cambiar_dimension_embeddings(nueva_dimension I
 RETURNS VOID
 LANGUAGE plpgsql
 SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     TRUNCATE TABLE public.tabla_vector;
@@ -918,4 +1002,136 @@ $$;
 
 COMMENT ON FUNCTION public.fn_puede_gestionar_evaluacion IS 'Determina si un usuario tiene permisos de gestión (titular, creador, co-docente, ayudante o admin) sobre una evaluación.';
 
-
+-- =========================================================================
+-- FUNCIÓN RPC: fn_es_docente_autorizado
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_es_docente_autorizado(p_correo TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.tabla_docente_autorizado 
+        WHERE LOWER(TRIM(correo)) = LOWER(TRIM(p_correo))
+    ) OR EXISTS (
+        SELECT 1 FROM public.tabla_usuario 
+        WHERE LOWER(TRIM(correo)) = LOWER(TRIM(p_correo)) AND rol IN ('DOCENTE', 'ADMIN')
+    );
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_es_docente_autorizado(TEXT) IS 
+'Verifica si un correo institucional se encuentra pre-autorizado en la lista blanca de docentes o si ya posee rol DOCENTE/ADMIN.';
+
+GRANT EXECUTE ON FUNCTION public.fn_es_docente_autorizado(TEXT) TO anon, authenticated, service_role;
+
+-- =========================================================================
+-- FUNCIÓN RPC: fn_asignar_archivo_destacado
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_asignar_archivo_destacado(p_archivo_id UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_eval_id UUID;
+    v_tipo_doc public.tipo_documento_academico;
+    v_es_destacado BOOLEAN;
+BEGIN
+    SELECT ref_evaluacion, tipo_documento, es_destacado 
+    INTO v_eval_id, v_tipo_doc, v_es_destacado
+    FROM public.tabla_archivo
+    WHERE id = p_archivo_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Archivo no encontrado: %', p_archivo_id;
+    END IF;
+
+    IF v_tipo_doc NOT IN ('DOCUMENTO', 'INSTRUMENTO') THEN
+        RAISE EXCEPTION 'Solo los archivos de tipo DOCUMENTO o INSTRUMENTO pueden ser destacados';
+    END IF;
+
+    -- Si ya es destacado, desmarcarlo
+    IF v_es_destacado THEN
+        UPDATE public.tabla_archivo
+        SET es_destacado = false, updated_at = NOW()
+        WHERE id = p_archivo_id;
+        RETURN false;
+    END IF;
+
+    -- Desmarcar cualquier otro archivo destacado del mismo tipo en la evaluación
+    UPDATE public.tabla_archivo
+    SET es_destacado = false, updated_at = NOW()
+    WHERE ref_evaluacion = v_eval_id
+      AND tipo_documento = v_tipo_doc
+      AND es_destacado = true;
+
+    -- Marcar el archivo actual como destacado
+    UPDATE public.tabla_archivo
+    SET es_destacado = true, updated_at = NOW()
+    WHERE id = p_archivo_id;
+
+    RETURN true;
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_asignar_archivo_destacado(UUID) IS 
+'Alterna el estado destacado de un archivo oficial (DOCUMENTO o INSTRUMENTO), garantizando atómicamente la unicidad por evaluación.';
+
+GRANT EXECUTE ON FUNCTION public.fn_asignar_archivo_destacado(UUID) TO authenticated, service_role;
+
+-- =========================================================================
+-- FUNCIÓN RPC: fn_completar_onboarding_admin
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_completar_onboarding_admin()
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_user_id UUID := auth.uid();
+    v_user_rol public.rol_usuario;
+BEGIN
+    IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'Usuario no autenticado.';
+    END IF;
+
+    SELECT rol INTO v_user_rol FROM public.tabla_usuario WHERE id = v_user_id;
+
+    IF v_user_rol != 'ADMIN' THEN
+        RAISE EXCEPTION 'Solo los administradores pueden completar este onboarding.';
+    END IF;
+
+    UPDATE public.tabla_usuario
+    SET 
+        requiere_cambio_clave = FALSE,
+        updated_at = NOW()
+    WHERE id = v_user_id;
+
+    RETURN TRUE;
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_completar_onboarding_admin() IS 
+'Desactiva el requerimiento de cambio obligatorio de contraseña para el administrador autenticado una vez completado el flujo de onboarding.';
+
+GRANT EXECUTE ON FUNCTION public.fn_completar_onboarding_admin() TO authenticated;
+
+-- =========================================================================
+-- TABLA DE CONTROL DE MIGRACIONES (_schema_migrations)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public._schema_migrations (
+    id SERIAL PRIMARY KEY,
+    version VARCHAR(255) NOT NULL UNIQUE,
+    applied_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+
+
+
+
+

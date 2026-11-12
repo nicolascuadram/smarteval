@@ -1,7 +1,8 @@
 import logging
-from fastapi import APIRouter, HTTPException
+
 from core.config import settings
 from core.supabase_client import get_supabase_client
+from fastapi import APIRouter, HTTPException
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ async def db_health_check():
             "active_llm_model": modelo_activo
         }
     except Exception as e:
-        logger.error(f"Error al verificar conectividad con Supabase: {str(e)}")
+        logger.error(f"Error al verificar conectividad con Supabase: {e!s}")
         raise HTTPException(
             status_code=503,
             detail={

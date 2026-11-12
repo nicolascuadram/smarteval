@@ -1,8 +1,9 @@
 ---
 import DocenteLayout from "../../../../../../../layouts/DocenteLayout.astro";
-import { PlantillasView } from "../../../../../../../components/docente/plantillas/PlantillasView";
+import { PlantillasView } from '@components/plantillas/PlantillasView';
 import { CourseService } from "../../../../../../../services/CourseService";
 import { EvaluationService } from "../../../../../../../services/EvaluationService";
+import { getAdminClient } from "../../../../../../../utils/supabase";
 
 const { id_curso, id_evaluacion } = Astro.params;
 
@@ -14,9 +15,10 @@ let courseTitle = "Curso";
 let evalTitle = "Evaluación";
 
 try {
+    const adminClient = getAdminClient();
     const [course, evaluation] = await Promise.all([
         CourseService.getCourseById(id_curso),
-        EvaluationService.getEvaluationById(id_evaluacion),
+        EvaluationService.getEvaluationById(id_evaluacion, adminClient),
     ]);
 
     if (course) {
@@ -38,10 +40,10 @@ try {
     evalId={id_evaluacion}
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
-        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
         { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
         { label: evalTitle, href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}` },
-        { label: "Plantillas" },
+        { label: "Plantillas", href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}/plantillas` },
     ]}
 >
     <PlantillasView client:load courseId={id_curso} evalId={id_evaluacion} />

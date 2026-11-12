@@ -2,7 +2,9 @@ import io
 import logging
 import re
 from collections import Counter
+
 from pypdf import PdfReader
+
 from services.parsers.base import BaseParser
 
 logger = logging.getLogger(__name__)
@@ -105,4 +107,4 @@ class PdfParser(BaseParser):
             return "\n\n".join(sections)
         except Exception as e:
             logger.error(f"Error al procesar archivo PDF '{filename}': {e}", exc_info=True)
-            raise ValueError(f"Fallo al extraer contenido del PDF '{filename}': {str(e)}")
+            raise ValueError(f"Fallo al extraer contenido del PDF '{filename}': {e!s}")

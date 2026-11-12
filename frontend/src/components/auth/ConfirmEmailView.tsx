@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '../../utils/supabase';
-import { loadUserProfile } from '../../stores/authStore';
-import { CircleCheckIcon, AlertCircleIcon, RotateCwIcon, LogInIcon } from '../icons/react/Icons';
+import { AuthService } from '@services/access/AuthService';
+import { loadUserProfile } from '@core/stores/authStore';
+import { getHomeRouteByRole } from '@core/utils/auth-helpers';
+import { CircleCheckIcon, AlertCircleIcon, RotateCwIcon, LogInIcon } from '@components/icons/react/Icons';
 
 type ConfirmStatus = 'verifying' | 'success' | 'error';
 
@@ -23,14 +24,16 @@ export const ConfirmEmailView: React.FC = () => {
                 setStatus('success');
             }
 
+            let destination = '/estudiante';
             try {
-                await loadUserProfile(true);
+                const profile = await loadUserProfile(true);
+                destination = getHomeRouteByRole(profile?.rol || 'ESTUDIANTE');
             } catch (e) {
                 console.error('Error cargando perfil de usuario tras confirmación:', e);
             }
 
             setTimeout(() => {
-                window.location.replace('/estudiante');
+                window.location.replace(destination);
             }, 2000);
         };
 
@@ -59,7 +62,7 @@ export const ConfirmEmailView: React.FC = () => {
             }
 
             // 2. Suscribirse a cambios en la sesión de Supabase Auth
-            const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+            const { data: { subscription } } = AuthService.onAuthStateChange(async (event, session) => {
                 if (!isMounted) return;
                 if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || session) {
                     await triggerSuccess();
@@ -69,10 +72,10 @@ export const ConfirmEmailView: React.FC = () => {
 
             // 3. Revisar si ya existe sesión activa en el cliente
             try {
-                const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+                const session = await AuthService.getSession();
                 if (!isMounted) return;
 
-                if (session && !sessionError) {
+                if (session) {
                     await triggerSuccess();
                     return;
                 }
@@ -110,7 +113,7 @@ export const ConfirmEmailView: React.FC = () => {
     }, []);
 
     return (
-        <div className="w-full max-w-md bg-white border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
+        <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
             {status === 'verifying' && (
                 <>
                     <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center">
@@ -129,7 +132,7 @@ export const ConfirmEmailView: React.FC = () => {
 
             {status === 'success' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-success-bg text-success flex items-center justify-center">
                         <CircleCheckIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">
@@ -140,7 +143,7 @@ export const ConfirmEmailView: React.FC = () => {
                             Tu correo institucional ha sido confirmado correctamente. Te estamos redirigiendo a tu portal de estudiante...
                         </p>
                     </div>
-                    <div className="w-full bg-emerald-50 text-emerald-800 text-xs rounded-lg p-3 border border-emerald-200">
+                    <div className="w-full bg-success-bg text-success text-xs rounded-lg p-3 border border-success-border">
                         Redirigiendo a tu portal en unos instantes...
                     </div>
                 </>
@@ -148,7 +151,7 @@ export const ConfirmEmailView: React.FC = () => {
 
             {status === 'error' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-red-50 text-error flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-error-bg text-error flex items-center justify-center">
                         <AlertCircleIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">

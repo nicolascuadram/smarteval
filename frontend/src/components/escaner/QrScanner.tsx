@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
-import { FlashlightIcon, SwitchCameraIcon, XIcon, ArrowRightIcon } from '../icons/react/Icons';
-import { feedback } from '../../utils/feedback';
+import { FlashlightIcon, SwitchCameraIcon, XIcon, ArrowRightIcon, AlertCircleIcon } from '@components/icons/react/Icons';
+import { feedback } from '@core/utils/feedback';
 
 export const QrScanner: React.FC = () => {
     const scannerId = 'smarteval-qr-reader';
@@ -220,26 +220,26 @@ export const QrScanner: React.FC = () => {
     return (
         <div className="w-full max-w-sm mx-auto px-4 py-2 sm:py-3 flex flex-col items-center justify-center">
             {/* Contenedor del Visor del Escáner (proporción óptima sin desbordar el viewport en desktop) */}
-            <div className="relative w-64 h-64 sm:w-64 sm:h-64 lg:w-60 lg:h-60 rounded-3xl overflow-hidden bg-[#0F172A] shadow-xl flex items-center justify-center border border-slate-800">
+            <div className="relative w-64 h-64 sm:w-64 sm:h-64 lg:w-60 lg:h-60 rounded-3xl overflow-hidden bg-heading shadow-xl flex items-center justify-center border border-heading">
                 {/* Elemento de Renderizado de html5-qrcode */}
                 <div
                     id={scannerId}
                     className="w-full h-full object-cover [&>video]:w-full [&>video]:h-full [&>video]:object-cover"
                 />
 
-                {/* Marcador Visual: 4 Esquinas Azules Redondeadas (Retículas de enfoque) */}
+                {/* Marcador Visual: 4 Esquinas Azules de Precisión (Retículas de enfoque) */}
                 <div className="absolute inset-0 pointer-events-none p-4 flex flex-col justify-between z-20">
                     <div className="flex justify-between items-start">
                         {/* Esquina Superior Izquierda */}
-                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-t-4 border-l-4 border-primary rounded-tl-2xl shadow-sm" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-t-2 border-l-2 border-primary shadow-sm" />
                         {/* Esquina Superior Derecha */}
-                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-t-4 border-r-4 border-primary rounded-tr-2xl shadow-sm" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-t-2 border-r-2 border-primary shadow-sm" />
                     </div>
                     <div className="flex justify-between items-end">
                         {/* Esquina Inferior Izquierda */}
-                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-b-4 border-l-4 border-primary rounded-bl-2xl shadow-sm" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-b-2 border-l-2 border-primary shadow-sm" />
                         {/* Esquina Inferior Derecha */}
-                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-b-4 border-r-4 border-primary rounded-br-2xl shadow-sm" />
+                        <div className="w-8 h-8 sm:w-9 sm:h-9 border-b-2 border-r-2 border-primary shadow-sm" />
                     </div>
                 </div>
 
@@ -250,12 +250,12 @@ export const QrScanner: React.FC = () => {
 
                 {/* Estado de Error o Permisos */}
                 {hasPermissionError && (
-                    <div className="absolute inset-0 z-30 bg-[#0F172A]/95 p-6 flex flex-col items-center justify-center text-center text-white">
-                        <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mb-3">
-                            <span className="text-xl font-bold">!</span>
+                    <div className="absolute inset-0 z-30 bg-heading/95 p-6 flex flex-col items-center justify-center text-center text-white">
+                        <div className="w-12 h-12 rounded-full bg-error-bg/20 text-error-border flex items-center justify-center mb-3">
+                            <AlertCircleIcon size={24} />
                         </div>
                         <h3 className="text-sm font-bold mb-1.5 text-white">Acceso a Cámara</h3>
-                        <p className="text-xs text-slate-400 leading-relaxed mb-4">
+                        <p className="text-xs text-secondary leading-relaxed mb-4">
                             {permissionErrorMessage}
                         </p>
                         <button
@@ -270,7 +270,7 @@ export const QrScanner: React.FC = () => {
 
                 {/* Estado de Procesando Redirección */}
                 {isProcessingRedirect && (
-                    <div className="absolute inset-0 z-30 bg-[#0F172A]/90 p-6 flex flex-col items-center justify-center text-center text-white backdrop-blur-xs">
+                    <div className="absolute inset-0 z-30 bg-heading/90 p-6 flex flex-col items-center justify-center text-center text-white backdrop-blur-xs">
                         <div className="w-10 h-10 rounded-full border-3 border-primary border-t-transparent animate-spin mb-3" />
                         <p className="text-sm font-bold text-white">Cargando evaluación...</p>
                     </div>
@@ -291,7 +291,7 @@ export const QrScanner: React.FC = () => {
                         onClick={toggleTorch}
                         className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${
                             isTorchOn
-                                ? 'bg-amber-500 text-white ring-4 ring-amber-500/30'
+                                ? 'bg-warning text-white ring-4 ring-warning/30'
                                 : 'bg-primary hover:bg-primary/90 text-white shadow-primary/20'
                         }`}
                         title={isTorchOn ? 'Apagar linterna' : 'Encender linterna'}
@@ -300,7 +300,7 @@ export const QrScanner: React.FC = () => {
                     >
                         <FlashlightIcon size={20} />
                     </button>
-                    <span className="text-[11px] sm:text-xs font-semibold text-heading text-center mt-1.5">
+                    <span className="text-micro sm:text-xs font-semibold text-heading text-center mt-1.5">
                         Flash
                     </span>
                 </div>
@@ -316,7 +316,7 @@ export const QrScanner: React.FC = () => {
                     >
                         <SwitchCameraIcon size={20} />
                     </button>
-                    <span className="text-[11px] sm:text-xs font-semibold text-heading text-center mt-1.5">
+                    <span className="text-micro sm:text-xs font-semibold text-heading text-center mt-1.5">
                         Switch
                     </span>
                 </div>
@@ -341,9 +341,9 @@ export const QrScanner: React.FC = () => {
                     aria-labelledby="manual-code-title"
                     className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
                 >
-                    <div className="bg-background rounded-2xl border border-border shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-150">
+                    <div className="bg-surface rounded-2xl border border-border shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-150">
                         {/* Header */}
-                        <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border">
+                        <div className="bg-surface flex items-center justify-between px-6 py-4 border-b border-border">
                             <h3 id="manual-code-title" className="text-base font-bold text-heading">
                                 Ingresar Código
                             </h3>
@@ -370,11 +370,11 @@ export const QrScanner: React.FC = () => {
                                     placeholder="Ej: bio101-p1 o identificador UUID"
                                     value={manualCode}
                                     onChange={(e) => setManualCode(e.target.value)}
-                                    className="w-full bg-white border border-border rounded-xl px-3.5 py-2.5 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs lowercase min-h-[44px]"
+                                    className="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs lowercase min-h-[44px]"
                                     autoFocus
                                     required
                                 />
-                                <span className="text-[11px] text-placeholder leading-relaxed">
+                                <span className="text-micro text-placeholder leading-relaxed">
                                     Ingresa el identificador único o enlace proporcionado por tu docente.
                                 </span>
                             </div>

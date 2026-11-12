@@ -6,8 +6,10 @@ export interface ConfirmDialogProps {
     title?: string;
     message: React.ReactNode;
     confirmText?: string;
+    confirmLabel?: string;
     cancelText?: string;
     isDanger?: boolean;
+    variant?: 'danger' | 'warning' | 'info' | string;
     loading?: boolean;
     isLoading?: boolean;
     onConfirm: () => void | Promise<void>;
@@ -19,14 +21,18 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     title = '¿Confirmar acción?',
     message,
     confirmText = 'Confirmar',
+    confirmLabel,
     cancelText = 'Cancelar',
     isDanger = false,
+    variant,
     loading = false,
     isLoading = false,
     onConfirm,
     onCancel,
 }) => {
     const isBusy = loading || isLoading;
+    const effectiveConfirmText = confirmLabel || confirmText;
+    const effectiveIsDanger = isDanger || variant === 'danger';
 
     return (
         <Modal
@@ -54,8 +60,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                         type="button"
                         onClick={onConfirm}
                         className={`btn btn-sm flex items-center justify-center gap-2 ${
-                            isDanger
-                                ? 'bg-red-600 hover:bg-red-700 text-white border-red-600'
+                            effectiveIsDanger
+                                ? 'btn-danger'
                                 : 'btn-primary'
                         }`}
                         disabled={isBusy}
@@ -63,7 +69,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                         {isBusy && (
                             <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                         )}
-                        <span>{isBusy ? 'Procesando...' : confirmText}</span>
+                        <span>{isBusy ? 'Procesando...' : effectiveConfirmText}</span>
                     </button>
                 </div>
             </div>

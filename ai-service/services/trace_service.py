@@ -5,7 +5,7 @@ import time
 import traceback
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 
 from core.config import settings
 
@@ -24,13 +24,13 @@ class GenerationTracer:
     y almacena registros persistentes completos (JSON y Markdown) en disco.
     """
 
-    def __init__(self, eval_id: str, tipo_generacion: str, request_id: Optional[str] = None):
+    def __init__(self, eval_id: str, tipo_generacion: str, request_id: str | None = None):
         self.eval_id = str(eval_id)
         self.tipo_generacion = tipo_generacion.upper()
         self.request_id = request_id or f"req_{int(time.time() * 1000)}"
         self.start_time = time.time()
-        self.events: List[Dict[str, Any]] = []
-        self.trace_data: Dict[str, Any] = {
+        self.events: list[dict[str, Any]] = []
+        self.trace_data: dict[str, Any] = {
             "metadata": {
                 "request_id": self.request_id,
                 "eval_id": self.eval_id,
@@ -46,7 +46,7 @@ class GenerationTracer:
             "error": None,
         }
 
-    def _record_event(self, step_name: str, payload: Dict[str, Any]) -> None:
+    def _record_event(self, step_name: str, payload: dict[str, Any]) -> None:
         event = {
             "step": step_name,
             "timestamp": time.time(),
@@ -60,11 +60,11 @@ class GenerationTracer:
         self,
         instrucciones: str,
         modelo: str,
-        num_preguntas: Optional[int] = None,
-        modalidad: Optional[str] = None,
-        tipo_evaluacion: Optional[str] = None,
-        tipo_instrumento: Optional[str] = None,
-        contexto_adicional: Optional[Dict[str, Any]] = None,
+        num_preguntas: int | None = None,
+        modalidad: str | None = None,
+        tipo_evaluacion: str | None = None,
+        tipo_instrumento: str | None = None,
+        contexto_adicional: dict[str, Any] | None = None,
     ) -> None:
         """Paso 1: Solicitud recibida y parámetros iniciales completos."""
         self.trace_data["metadata"]["modelo_solicitado"] = modelo
@@ -96,10 +96,10 @@ class GenerationTracer:
         query: str,
         embedding_dim: int,
         raw_candidates_count: int,
-        selected_chunks: List[Dict[str, Any]],
+        selected_chunks: list[dict[str, Any]],
         lambda_param: float = 0.65,
         no_context_fallback: bool = False,
-        transformed_query: Optional[str] = None,
+        transformed_query: str | None = None,
         retrieval_mode: str = "HYBRID_RRF_SMALL_TO_BIG",
     ) -> None:
         """Paso 2: Búsqueda híbrida RAG V2 (Dense + BM25 con RRF) y Small-to-Big con almacenamiento íntegro."""
@@ -139,7 +139,7 @@ class GenerationTracer:
         self,
         nombre: str,
         fuente: str,
-        archivo_id: Optional[str] = None,
+        archivo_id: str | None = None,
         contenido_texto: str = "",
         resumen_preguntas: str = "",
     ) -> None:
@@ -154,7 +154,7 @@ class GenerationTracer:
         }
         self._record_event("2_documento_base_resuelto", payload)
 
-        logger.info(f"[SMARTEVAL TRACE] PASO 2: DOCUMENTO BASE RESUELTO PARA INSTRUMENTO")
+        logger.info("[SMARTEVAL TRACE] PASO 2: DOCUMENTO BASE RESUELTO PARA INSTRUMENTO")
         logger.info(f"  • Documento: {nombre} ({fuente})")
         logger.info(f"  • Longitud de texto extraído: {len(contenido_texto)} caracteres")
         logger.info(DIVIDER_SUB)
@@ -175,7 +175,7 @@ class GenerationTracer:
         }
         self._record_event("3_prompt_ensamblado", payload)
 
-        logger.info(f"[SMARTEVAL TRACE] PASO 3: PROMPTS ENSAMBLADOS PARA OPENROUTER")
+        logger.info("[SMARTEVAL TRACE] PASO 3: PROMPTS ENSAMBLADOS PARA OPENROUTER")
         logger.info(f"  • Esquema Pydantic Especializado: {schema_name}")
         logger.info(f"  • Longitud System Prompt: {len(system_prompt)} caracteres")
         logger.info(f"  • Longitud User Prompt: {len(user_prompt)} caracteres")
@@ -200,7 +200,7 @@ class GenerationTracer:
         }
         self._record_event("4_invocacion_llm", payload)
 
-        logger.info(f"[SMARTEVAL TRACE] PASO 4: RESPUESTA RECIBIDA DESDE OPENROUTER")
+        logger.info("[SMARTEVAL TRACE] PASO 4: RESPUESTA RECIBIDA DESDE OPENROUTER")
         logger.info(f"  • Modelo Utilizado: {modelo}")
         logger.info(f"  • Tiempo de Inferencia: {latency_sec:.2f} segundos")
         logger.info(
@@ -225,11 +225,11 @@ class GenerationTracer:
         self,
         is_valid: bool,
         num_blocks: int,
-        block_types: List[str],
-        errors: Optional[List[str]] = None,
+        block_types: list[str],
+        errors: list[str] | None = None,
         reintentos: int = 0,
-        puntaje_total: Optional[Union[str, float]] = None,
-        sanitized_summary: Optional[Dict[str, Any]] = None,
+        puntaje_total: str | float | None = None,
+        sanitized_summary: dict[str, Any] | None = None,
     ) -> None:
         """Paso 6: Validación Pydantic y sanitización con detalle de bloques."""
         payload = {
@@ -243,7 +243,7 @@ class GenerationTracer:
         }
         self._record_event("6_validacion_pydantic", payload)
 
-        logger.info(f"[SMARTEVAL TRACE] PASO 6: VALIDACIÓN PYDANTIC Y AUTOCORRECCIÓN")
+        logger.info("[SMARTEVAL TRACE] PASO 6: VALIDACIÓN PYDANTIC Y AUTOCORRECCIÓN")
         status_str = "✅ EXITOSA" if is_valid else "❌ FALLIDA"
         logger.info(f"  • Estado Validación: {status_str} | Reintentos de sanitización: {reintentos}")
         if is_valid:
@@ -259,7 +259,7 @@ class GenerationTracer:
         error_type: str,
         message: str,
         status_code: int = 500,
-        exc: Optional[Exception] = None,
+        exc: Exception | None = None,
     ) -> None:
         """Registra un fallo en el ciclo de vida de la petición con stack trace."""
         tb_str = traceback.format_exc() if exc else ""
@@ -284,9 +284,9 @@ class GenerationTracer:
     def save_trace_to_disk(
         self,
         status: str = "EXITOSO",
-        error_detail: Optional[str] = None,
-        output_dir: Optional[str] = None,
-    ) -> Dict[str, str]:
+        error_detail: str | None = None,
+        output_dir: str | None = None,
+    ) -> dict[str, str]:
         """
         Guarda la traza completa e íntegra en disco en formatos JSON y Markdown.
         Siempre se ejecuta, incluso ante excepciones.
@@ -562,7 +562,7 @@ class GenerationTracer:
 
         return "\n".join(lines)
 
-    def get_summary(self) -> Dict[str, Any]:
+    def get_summary(self) -> dict[str, Any]:
         """Retorna un diccionario serializable con toda la traza de la petición."""
         total_time = round(time.time() - self.start_time, 3)
         return {

@@ -1,0 +1,26 @@
+---
+import Logo from "@components/ui/Logo.astro";
+const year = new Date().getFullYear();
+import { getFooterVariant, type FooterVariant } from "@core/config/footer";
+
+interface Props {
+  variant?: FooterVariant;
+}
+
+const { pathname } = Astro.url;
+const { variant: customVariant } = Astro.props;
+const variant = customVariant ?? getFooterVariant(pathname);
+---
+
+{
+  variant !== "hidden" && (
+    <footer class="hidden lg:flex mt-auto border-t border-border px-5 py-5 lg:px-12">
+      <div class="flex flex-col gap-2">
+        <Logo size="sm" />
+        <p class="text-xs text-placeholder">
+          SmartEval {year}. Todos los derechos reservados.
+        </p>
+      </div>
+    </footer>
+  )
+}

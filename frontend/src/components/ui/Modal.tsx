@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { XIcon } from '../icons/react/Icons';
+import { XIcon } from '@components/icons/react/Icons';
 
 export interface ModalProps {
     isOpen: boolean;
@@ -117,13 +117,13 @@ export const Modal: React.FC<ModalProps> = ({
 
             {/* Tarjeta del Modal centrada y con z-index superior al backdrop */}
             <div
-                className={`relative bg-background rounded-2xl border border-border shadow-2xl w-full ${sizeClass} overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[90vh] my-auto ${className}`}
+                className={`relative bg-surface rounded-2xl border border-border shadow-2xl w-full ${sizeClass} overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[90vh] my-auto ${className}`}
                 style={{ zIndex: zIndex + 1 }}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header del Modal */}
                 {title && (
-                    <div className="bg-white flex items-center justify-between px-6 py-4 border-b border-border/60 shrink-0">
+                    <div className="bg-surface flex items-center justify-between px-6 py-4 border-b border-border/60 shrink-0">
                         <div className="min-w-0 pr-4">
                             <div id={titleId} className="text-lg font-bold text-heading tracking-tight">
                                 {title}
@@ -137,7 +137,7 @@ export const Modal: React.FC<ModalProps> = ({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="p-1.5 -mr-1 rounded-lg text-placeholder hover:text-heading hover:bg-tertiary transition-colors cursor-pointer shrink-0"
+                            className="w-9 h-9 flex items-center justify-center -mr-1.5 rounded-xl text-placeholder hover:text-heading hover:bg-tertiary focus-visible:outline-2 focus-visible:outline-primary transition-colors cursor-pointer shrink-0"
                             title="Cerrar modal"
                             aria-label="Cerrar modal"
                         >
@@ -147,13 +147,13 @@ export const Modal: React.FC<ModalProps> = ({
                 )}
 
                 {/* Contenido scrolleable */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 overflow-y-auto custom-scrollbar">
                     {children}
                 </div>
 
                 {/* Footer opcional */}
                 {footer && (
-                    <div className="bg-white px-6 py-3.5 border-t border-border/60 flex items-center justify-end gap-3 shrink-0">
+                    <div className="bg-surface px-6 py-3.5 border-t border-border/60 flex items-center justify-end gap-3 shrink-0">
                         {footer}
                     </div>
                 )}

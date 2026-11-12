@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 from services.document_resolver import (
     document_resolver,
     extract_questions_from_blocks,
