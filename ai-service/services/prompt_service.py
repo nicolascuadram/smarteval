@@ -1,8 +1,8 @@
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 
-def _format_chunks_for_prompt(chunks: List[Dict[str, Any]]) -> str:
+def _format_chunks_for_prompt(chunks: list[dict[str, Any]]) -> str:
     """Formatea la lista de chunks recuperados en una sección legible para el LLM."""
     if not chunks:
         return "No se proporcionó contexto documental específico. Utilice sus conocimientos disciplinares fundamentales."
@@ -17,7 +17,7 @@ def _format_chunks_for_prompt(chunks: List[Dict[str, Any]]) -> str:
     return "\n\n".join(parts)
 
 
-def _extract_questions_summary_from_template(prueba_json: Dict[str, Any]) -> str:
+def _extract_questions_summary_from_template(prueba_json: dict[str, Any]) -> str:
     """Extrae un resumen limpio de las preguntas y secciones de una prueba en formato JSON."""
     bloques = prueba_json.get("bloques", [])
     extracted = []
@@ -52,13 +52,13 @@ class PromptService:
     def build_evaluation_prompt(
         self,
         instrucciones: str,
-        chunks: List[Dict[str, Any]],
+        chunks: list[dict[str, Any]],
         tipo_evaluacion: str = "PRUEBA",
-        num_preguntas: Optional[int] = None,
-        modalidad_preferida: Optional[str] = None,
-        contexto_adicional: Optional[Dict[str, Any]] = None,
-        dynamic_schema: Optional[Dict[str, Any]] = None,
-    ) -> Tuple[str, str]:
+        num_preguntas: int | None = None,
+        modalidad_preferida: str | None = None,
+        contexto_adicional: dict[str, Any] | None = None,
+        dynamic_schema: dict[str, Any] | None = None,
+    ) -> tuple[str, str]:
         """
         Construye (System Prompt, User Prompt) para la Ruta 1 (Generación de Evaluación con RAG).
         Soporta diversos tipos de evaluación (PRUEBA, LABORATORIO, TAREA, PROYECTO) e inferencia
@@ -175,12 +175,13 @@ Por favor, genera el documento de evaluación completo en formato JSON siguiendo
     def build_instrument_prompt(
         self,
         tipo_instrumento: str,
-        prueba_json: Dict[str, Any],
+        prueba_json: dict[str, Any],
         instrucciones: str = "",
-        contexto_adicional: Optional[Dict[str, Any]] = None,
-        dynamic_schema: Optional[Dict[str, Any]] = None,
-        resumen_preguntas: Optional[str] = None,
-    ) -> Tuple[str, str]:
+        contexto_adicional: dict[str, Any] | None = None,
+        dynamic_schema: dict[str, Any] | None = None,
+        resumen_preguntas: str | None = None,
+        support_chunks: list[dict[str, Any]] | None = None,
+    ) -> tuple[str, str]:
         """
         Construye (System Prompt, User Prompt) para la Ruta 2 (Instrumento In-Context sin RAG).
         """
@@ -192,8 +193,70 @@ Por favor, genera el documento de evaluación completo en formato JSON siguiendo
             resumen_preguntas = _extract_questions_summary_from_template(prueba_json)
 
 
-        if tipo_instrumento == "PAUTA_COTEJO":
-            system_prompt = f"""Eres un Especialista en Evaluación Educativa y Diseño de Listas de Cotejo de la Universidad de Talca.
+        if tipo_instrumento == "SOLUCIONARIO":
+            system_prompt = """Eres un Especialista en Evaluación Educativa y Docente Corrector de la Universidad de Talca.
+Tu labor es diseñar un SOLUCIONARIO Y PAUTA DE CORRECCIÓN OFICIAL exhaustivo y riguroso a partir de las preguntas y ejercicios de la evaluación adjunta.
+
+### DIRECTRICES PEDAGÓGICAS POR TIPO DE PREGUNTA:
+1. SELECCIÓN MÚLTIPLE O V/F:
+   - Presenta el enunciado original mediante un bloque 'ITEM_PREGUNTA' conservando las alternativas.
+   - En el bloque 'ITEM_PREGUNTA', indica la alternativa correcta explícitamente en la propiedad 'respuesta_correcta' (ej: "B") o marcando 'es_correcta': true en la opción correspondiente.
+   - Agrega inmediatamente un bloque 'TEXTO_LIBRE' con estilo 'DESTACADO' justificando detalladamente por qué esa opción es la correcta y descartando con claridad los distractores comunes.
+2. PREGUNTAS DE DESARROLLO Y EJERCICIOS NUMÉRICOS:
+   - Presenta el enunciado original mediante un bloque 'ITEM_PREGUNTA'.
+   - Incluye la resolución canónica paso a paso utilizando un bloque 'TEXTO_LIBRE' con estilo 'DESTACADO' (utiliza fórmulas matemáticas estándar KaTeX/LaTeX si aplica).
+   - Incluye un desglose explícito de criterios de asignación de puntaje parcial para orientar al evaluador (ej: "Planteamiento correcto: 1.0 pto; Desarrollo analítico: 1.5 ptos; Resultado final: 0.5 ptos").
+3. PREGUNTAS DE PROGRAMACIÓN Y CÓDIGO:
+   - Provee la solución mediante un bloque 'CODIGO_FUENTE' con código limpio, modular, comentado pedagógicamente y con la sintaxis del lenguaje correspondiente.
+   - Agrega consideraciones técnicas, casos de prueba o análisis de complejidad en un bloque 'TEXTO_LIBRE' con estilo 'DESTACADO'.
+
+### SALVAGUARDA PEDAGÓGICA ANTI-ABUSO (ESTRICTA E INVIOLABLE):
+- SmartEval está concebido para la corrección docente de preguntas, ejercicios y problemas conceptuales concretos. NO desarrollará proyectos de software extensos, arquitecturas multi-módulo ni aplicaciones cliente-servidor de múltiples archivos o repositorios completos.
+- Si el documento base describe un proyecto de software extenso:
+  a) Delimita la respuesta resolviendo ÚNICAMENTE la firma y lógica de la función núcleo o algoritmo representativo elemental en 'CODIGO_FUENTE'.
+  b) Incorpora OBLIGATORIAMENTE un bloque 'TEXTO_LIBRE' con estilo 'DESTACADO' conteniendo de forma literal la siguiente nota:
+     "[NOTA PEDAGÓGICA: SmartEval provee solucionarios modelo para preguntas y ejercicios concretos. En proyectos extensos, se presenta únicamente la firma y lógica de la función núcleo para orientar la corrección docente.]"
+
+### ANDAMIAJE AUTOMÁTICO:
+- La plataforma SmartEval inyectará automáticamente el encabezado institucional oficial ("SOLUCIONARIO Y PAUTA DE CORRECCIÓN") y las directrices docentes oficiales; NO incluyas encabezados, datos de estudiante ni configuraciones globales.
+
+### FORMATO DE SALIDA ESTRICTO (JSON):
+Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bloques':
+{
+  "bloques": [
+    {
+      "id": "b_sec_1",
+      "tipo": "SECCION_TITULO",
+      "salto_pagina_antes": false,
+      "contenido": {
+        "numero_seccion": "1",
+        "titulo": "Solución y Pauta de Corrección"
+      }
+    },
+    {
+      "id": "b_preg_1",
+      "tipo": "ITEM_PREGUNTA",
+      "salto_pagina_antes": false,
+      "contenido": {
+        "numero": "1",
+        "enunciado": "Enunciado de la pregunta...",
+        "puntaje": 2.0,
+        "modalidad": "DESARROLLO"
+      }
+    },
+    {
+      "id": "b_resp_1",
+      "tipo": "TEXTO_LIBRE",
+      "salto_pagina_antes": false,
+      "contenido": {
+        "texto": "**Respuesta Modelo:**\\nDesarrollo paso a paso...\\n\\n**Criterios de Corrección y Puntaje Parcial:**\\n- Planteamiento correcto: 1.0 pto.\\n- Procedimiento: 0.5 ptos.\\n- Resultado: 0.5 ptos.",
+        "estilo": "DESTACADO"
+      }
+    }
+  ]
+}"""
+        elif tipo_instrumento == "PAUTA_COTEJO":
+            system_prompt = """Eres un Especialista en Evaluación Educativa y Diseño de Listas de Cotejo de la Universidad de Talca.
 Tu labor es diseñar una Lista de Cotejo rigurosa ('TABLA_LISTA_COTEJO') directamente alineada con las preguntas y secciones de la prueba adjunta.
 
 ### DIRECTRICES:
@@ -202,46 +265,57 @@ Tu labor es diseñar una Lista de Cotejo rigurosa ('TABLA_LISTA_COTEJO') directa
 3. Define entre 4 y 8 indicadores observables directos en 'items' dentro de 'contenido', cada uno con su puntaje máximo y redacción afirmativa y verificable.
 
 ESTRUCTURA DE SALIDA REQUERIDA (JSON ESTRICTO):
-{{
+{
   "bloques": [
-    {{
+    {
       "id": "b_cot",
       "tipo": "TABLA_LISTA_COTEJO",
       "salto_pagina_antes": false,
-      "contenido": {{
+      "contenido": {
         "mostrar_puntajes": true,
         "mostrar_observaciones": true,
         "mostrar_firma_evaluador": true,
         "items": [
-          {{
+          {
             "id": "it_1",
             "numero": 1,
             "indicador": "Explica con precisión los fundamentos del concepto evaluado en la pregunta.",
             "puntaje_maximo": 2.0,
             "observaciones_default": ""
-          }}
+          }
         ]
-      }}
-    }}
+      }
+    }
   ]
-}}"""
+}"""
         else:
             # Por defecto: RÚBRICA ANALÍTICA
+            col_target = None
+            if ctx.get("cantidad_columnas"):
+                try:
+                    c = int(ctx["cantidad_columnas"])
+                    if 3 <= c <= 7:
+                        col_target = c
+                except (ValueError, TypeError):
+                    col_target = None
+
+            if col_target:
+                escala_instruction = f"""### ESCALA REQUERIDA (EXACTAMENTE {col_target} NIVELES DE DESEMPEÑO):
+La matriz debe contener exactamente {col_target} niveles ordenados de menor a mayor en 'niveles' con sus respectivos IDs únicos (ej: lvl_1, lvl_2, ... lvl_{col_target}), con títulos claros y rangos de nota coherentes entre 1.0 y 7.0."""
+            else:
+                escala_instruction = """### ESCALA DE EVALUACIÓN (3 A 7 NIVELES GRADUADOS):
+La matriz debe contener entre 3 y 7 niveles graduados en 'niveles' con IDs únicos (lvl_1, lvl_2, etc.), ordenados de menor a mayor.
+Por defecto se recomienda la escala canónica institucional de 5 niveles (PÉSIMO, INSATISFACTORIO, REGULAR, SATISFACTORIO, EXCELENTE), pero puedes adaptar la dimensionalidad a 3, 4, 6 o 7 niveles según la naturaleza de la evaluación."""
+
             system_prompt = f"""Eres un Especialista en Evaluación Educativa y Diseño de Rúbricas Analíticas de la Universidad de Talca.
 Tu misión es diseñar una RÚBRICA ANALÍTICA RIGUROSA ('MATRIZ_RUBRICA') basada directa y exhaustivamente en las preguntas de la evaluación adjunta.
 
-### ESCALA CANÓNICA DE LA UNIVERSIDAD DE TALCA (5 NIVELES OBLIGATORIOS):
-La matriz debe contener exactamente estos 5 niveles en 'niveles' con sus respectivos IDs únicos:
-  1. id: "lvl_pesimo", titulo: "PÉSIMO", rango_nota: "(1.0)", puntos: 1
-  2. id: "lvl_insatisfactorio", titulo: "INSATISFACTORIO", rango_nota: "(2.0 – 3.9)", puntos: 2
-  3. id: "lvl_regular", titulo: "REGULAR", rango_nota: "(4.0 – 4.9)", puntos: 3
-  4. id: "lvl_satisfactorio", titulo: "SATISFACTORIO", rango_nota: "(5.0 – 5.9)", puntos: 4
-  5. id: "lvl_excelente", titulo: "EXCELENTE", rango_nota: "(6.0 – 7.0)", puntos: 5
+{escala_instruction}
 
 ### DIRECTRICES PEDAGÓGICAS PARA CRITERIOS:
 1. CORRELACIÓN TOTAL: Define de 3 a 6 criterios en 'criterios'. Cada criterio debe evaluar directamente una pregunta o dimensión de la prueba analizada.
 2. PONDERACIÓN 100%: La propiedad 'peso_porcentaje' de cada criterio debe ser un número entero o decimal. La SUMA DE TODOS LOS CRITERIOS DEBE SER EXACTAMENTE 100%.
-3. DESCRIPTORES GRADUADOS: Para cada criterio, 'descriptores_por_nivel' debe tener una clave para cada nivel ("lvl_pesimo", "lvl_insatisfactorio", etc.) con descriptores cualitativos precisos, observables y sin ambigüedades.
+3. DESCRIPTORES GRADUADOS: Para cada criterio, 'descriptores_por_nivel' debe tener una clave para cada nivel definido en 'niveles' con descriptores cualitativos precisos, observables y sin ambigüedades.
 4. ANDAMIAJE AUTOMÁTICO: SmartEval ensambla automáticamente los encabezados y configuraciones institucionales. Concéntrate exclusivamente en el bloque 'MATRIZ_RUBRICA'.
 
 ### ESTRUCTURA DE SALIDA REQUERIDA (JSON ESTRICTO):
@@ -253,27 +327,26 @@ Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bl
       "tipo": "MATRIZ_RUBRICA",
       "salto_pagina_antes": false,
       "contenido": {{
+        "cantidad_columnas": {col_target or 5},
         "mostrar_peso": true,
         "mostrar_resumen_calificacion": true,
         "espacio_retroalimentacion": true,
         "niveles": [
-          {{"id": "lvl_pesimo", "titulo": "PÉSIMO", "rango_nota": "(1.0)", "puntos": 1}},
-          {{"id": "lvl_insatisfactorio", "titulo": "INSATISFACTORIO", "rango_nota": "(2.0 – 3.9)", "puntos": 2}},
-          {{"id": "lvl_regular", "titulo": "REGULAR", "rango_nota": "(4.0 – 4.9)", "puntos": 3}},
-          {{"id": "lvl_satisfactorio", "titulo": "SATISFACTORIO", "rango_nota": "(5.0 – 5.9)", "puntos": 4}},
-          {{"id": "lvl_excelente", "titulo": "EXCELENTE", "rango_nota": "(6.0 – 7.0)", "puntos": 5}}
+          {{"id": "lvl_1", "titulo": "INSUFICIENTE", "rango_nota": "(1.0 – 3.9)", "puntos": 1}},
+          {{"id": "lvl_2", "titulo": "REGULAR", "rango_nota": "(4.0 – 4.9)", "puntos": 2}},
+          {{"id": "lvl_3", "titulo": "SATISFACTORIO", "rango_nota": "(5.0 – 5.9)", "puntos": 3}},
+          {{"id": "lvl_4", "titulo": "EXCELENTE", "rango_nota": "(6.0 – 7.0)", "puntos": 4}}
         ],
         "criterios": [
           {{
             "id": "crit_1",
             "nombre": "Dominio Conceptual",
-            "peso_porcentaje": 50.0,
+            "peso_porcentaje": 100.0,
             "descriptores_por_nivel": {{
-              "lvl_pesimo": "No demuestra comprensión de los conceptos requeridos.",
-              "lvl_insatisfactorio": "Identifica conceptos de forma parcial o con imprecisiones.",
-              "lvl_regular": "Aplica conceptos de manera aceptable con omisiones menores.",
-              "lvl_satisfactorio": "Explica y aplica los conceptos con solvencia y claridad.",
-              "lvl_excelente": "Demuestra dominio exhaustivo, articulación profunda y rigor técnico."
+              "lvl_1": "No demuestra comprensión de los conceptos requeridos.",
+              "lvl_2": "Aplica conceptos de manera aceptable con omisiones menores.",
+              "lvl_3": "Explica y aplica los conceptos con solvencia y claridad.",
+              "lvl_4": "Demuestra dominio exhaustivo y rigor técnico."
             }}
           }}
         ]
@@ -291,6 +364,17 @@ Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bl
 {resumen_preguntas}
 --- FIN EVALUACIÓN BASE ---"""
 
+        if support_chunks:
+            context_text = _format_chunks_for_prompt(support_chunks)
+            user_prompt += f"""
+
+--- MATERIAL Y CONTEXTO ACADÉMICO DEL DOCENTE (RAG) ---
+{context_text}
+--- FIN CONTEXTO ACADÉMICO ---
+
+DIRECTIVA VINCULANTE DE CÁTEDRA:
+Fundamenta las respuestas canónicas, justificaciones y métodos de resolución en el material y bibliografía académica provista anteriormente. Utiliza las definiciones, fórmulas, notación y convenciones del docente."""
+
         if instrucciones:
             user_prompt += f"""
 
@@ -300,7 +384,7 @@ Responde EXCLUSIVAMENTE con el objeto JSON válido que contenga la propiedad 'bl
 
         user_prompt += f"""
 
-Genera el instrumento de evaluación ({tipo_instrumento}) correspondiente en formato JSON estricto asegurando el bloque MATRIZ_RUBRICA (o TABLA_LISTA_COTEJO) en el arreglo 'bloques'."""
+Genera el instrumento de evaluación ({tipo_instrumento}) correspondiente en formato JSON estricto estructurando las respuestas y pautas de corrección dentro del arreglo 'bloques'."""
         return system_prompt, user_prompt
 
 

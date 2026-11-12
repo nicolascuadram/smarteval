@@ -1,6 +1,6 @@
 import logging
 import re
-from typing import Any, Dict, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +77,7 @@ class QueryTransformer:
     def transform_query(
         self,
         raw_prompt: str,
-        contexto_adicional: Optional[Dict[str, Any]] = None,
+        contexto_adicional: dict[str, Any] | None = None,
         tipo_evaluacion: str = "PRUEBA",
     ) -> str:
         """

@@ -22,6 +22,12 @@ export const POST: APIRoute = async ({ request, url }) => {
         }
 
         if (body.all) {
+            if (!user) {
+                return new Response(
+                    JSON.stringify({ error: 'No autorizado. Se requiere iniciar sesión.' }),
+                    { status: 401, headers: { 'Content-Type': 'application/json' } }
+                );
+            }
             const { error } = await adminClient
                 .from('tabla_notificacion')
                 .update({ leido: true, updated_at: nowIso })

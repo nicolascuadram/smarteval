@@ -1,4 +1,5 @@
 import logging
+
 from core.config import settings
 from core.supabase_client import get_supabase_client
 

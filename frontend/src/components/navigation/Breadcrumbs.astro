@@ -1,0 +1,49 @@
+---
+import ChevronRightIcon from "@assets/icons/ChevronRightIcon.svg";
+import HouseIcon from "@assets/icons/HouseIcon.svg";
+
+export interface BreadcrumbItem {
+    label: string;
+    href?: string;
+}
+
+interface Props {
+    items: BreadcrumbItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav aria-label="Migas de pan" class="flex items-center gap-2 text-xs md:text-sm text-neutral mb-6 flex-wrap">
+    {items.length === 0 ? (
+        <span class="flex items-center gap-1.5 font-semibold text-heading" aria-current="page">
+            <HouseIcon class="w-3.5 h-3.5" />
+            <span>Inicio</span>
+        </span>
+    ) : (
+        <a href="/docente" class="flex items-center gap-1.5 text-neutral hover:text-primary transition-colors no-underline font-medium">
+            <HouseIcon class="w-3.5 h-3.5" />
+            <span>Inicio</span>
+        </a>
+    )}
+
+    {items.map((item, index) => {
+        const isLast = index === items.length - 1;
+        return (
+            <div class="flex items-center gap-2">
+                <ChevronRightIcon class="w-3.5 h-3.5 text-placeholder shrink-0" />
+                {isLast ? (
+                    <span class="font-semibold text-heading truncate max-w-xs md:max-w-md" aria-current="page">
+                        {item.label}
+                    </span>
+                ) : item.href ? (
+                    <a href={item.href} class="text-neutral hover:text-primary transition-colors no-underline font-medium truncate max-w-xs md:max-w-md">
+                        {item.label}
+                    </a>
+                ) : (
+                    <span class="text-neutral font-medium truncate max-w-xs md:max-w-md">{item.label}</span>
+                )}
+            </div>
+        );
+    })}
+</nav>

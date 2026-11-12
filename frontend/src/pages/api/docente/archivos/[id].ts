@@ -61,14 +61,16 @@ function renderErrorHtml(title: string, message: string, status: number): string
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${title} — SmartEval</title>
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #1E293B; }
-        .card { background: white; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #E2E8F0; text-align: center; max-width: 28rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05); }
-        .badge { display: inline-block; background: #FEE2E2; color: #991B1B; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #FECACA; }
-        h1 { font-size: 1.35rem; margin-bottom: 0.5rem; color: #0F172A; }
-        p { font-size: 0.875rem; color: #64748B; margin-bottom: 1.5rem; line-height: 1.5; }
-        a { display: inline-block; background: #004AC6; color: white; text-decoration: none; padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.875rem; }
+        body { font-family: 'Public Sans', 'Inter', system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 1rem; background-color: #F9F9FF; color: #111C2D; box-sizing: border-box; }
+        .card { background-color: #FFFFFF; padding: 2.5rem; border-radius: 1.5rem; border: 1px solid #E5E7EB; text-align: center; max-width: 28rem; width: 100%; box-sizing: border-box; }
+        .badge { display: inline-block; background-color: #FEF2F2; color: #BA1A1A; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 9999px; margin-bottom: 1rem; border: 1px solid #FECACA; }
+        h1 { font-size: 1.5rem; font-weight: 700; margin-top: 0; margin-bottom: 0.5rem; color: #111C2D; }
+        p { font-size: 0.875rem; color: #434655; margin-bottom: 1.5rem; line-height: 1.5; }
+        a { display: inline-block; background-color: #004AC6; color: #FFFFFF; text-decoration: none; padding: 0.625rem 1.25rem; border-radius: 0.75rem; font-weight: 600; font-size: 0.875rem; }
+        a:hover { background-color: #003A9E; }
     </style>
 </head>
 <body>

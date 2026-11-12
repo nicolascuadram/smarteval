@@ -1,6 +1,6 @@
 ---
 import DocenteLayout from "../../../../../layouts/DocenteLayout.astro";
-import { StudentAccessManager } from "../../../../../components/docente/estudiantes/StudentAccessManager";
+import { StudentAccessManager } from '@components/estudiantes/StudentAccessManager';
 import { CourseService } from "../../../../../services/CourseService";
 
 const { id_curso } = Astro.params;
@@ -27,8 +27,8 @@ try {
     courseId={id_curso}
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
-        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
-        { label: "Estudiantes" },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
+        { label: "Estudiantes", href: `/docente/curso/${id_curso}/estudiantes` },
     ]}
 >
     <StudentAccessManager client:load courseId={id_curso} />

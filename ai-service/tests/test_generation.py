@@ -1,12 +1,14 @@
 import json
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from fastapi.testclient import TestClient
 
+import pytest
+from fastapi.testclient import TestClient
 from main import app
-from schemas.template_schemas import DocumentoPlantillaJSON
-from services.generation_service import _sanitize_raw_json, _auto_fix_common_block_anomalies
-from services.generation_tracker import generation_tracker, GenerationTracker
+from services.generation_service import (
+    _auto_fix_common_block_anomalies,
+    _sanitize_raw_json,
+)
+from services.generation_tracker import GenerationTracker, generation_tracker
 
 client = TestClient(app)
 

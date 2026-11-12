@@ -1,8 +1,8 @@
 ---
 import Layout from "./Layout.astro";
 import { AuthGuard } from "../components/auth/AuthGuard";
-import { StudentTopBar } from "../components/estudiante/layout/StudentTopBar";
-import { StudentBottomNav } from "../components/estudiante/layout/StudentBottomNav";
+import { StudentTopBar } from '@components/navigation/StudentTopBar';
+import { StudentBottomNav } from '@components/navigation/StudentBottomNav';
 
 interface Props {
     title: string;
@@ -28,51 +28,28 @@ const mainPadding = isEscaner
 ---
 
 <Layout title={`${title} | SmartEval`}>
-    {requireAuth ? (
-        <AuthGuard client:load allowedRoles={["ESTUDIANTE"]}>
-            <div class="min-h-screen flex flex-col bg-background text-body font-sans antialiased selection:bg-secondary selection:text-primary">
-                {/* Barra superior con navegación y perfil */}
-                <StudentTopBar
-                    client:load
-                    title={headerTitle || title}
-                    showBack={showBack}
-                    backUrl={backUrl}
-                    currentPath={currentPath}
-                />
-
-                {/* Contenedor principal de vistas del estudiante */}
-                <main class={`flex-1 w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 px-4 sm:px-6 lg:px-12 ${mainPadding}`}>
-                    <slot />
-                </main>
-
-                {/* Barra inferior ergonómica fija en dispositivos móviles */}
-                <StudentBottomNav
-                    client:load
-                    currentPath={currentPath}
-                />
-            </div>
-        </AuthGuard>
-    ) : (
-        <div class="min-h-screen flex flex-col bg-background text-body font-sans antialiased selection:bg-secondary selection:text-primary">
-            {/* Barra superior con navegación y perfil */}
-            <StudentTopBar
-                client:load
-                title={headerTitle || title}
-                showBack={showBack}
-                backUrl={backUrl}
-                currentPath={currentPath}
-            />
-
-            {/* Contenedor principal de vistas del estudiante */}
-            <main class={`flex-1 w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 px-4 sm:px-6 lg:px-12 ${mainPadding}`}>
-                <slot />
-            </main>
-
-            {/* Barra inferior ergonómica fija en dispositivos móviles */}
-            <StudentBottomNav
-                client:load
-                currentPath={currentPath}
-            />
-        </div>
+    {requireAuth && (
+        <AuthGuard client:load allowedRoles={["ESTUDIANTE"]} />
     )}
+    <div class="min-h-screen flex flex-col bg-background text-body font-sans antialiased selection:bg-secondary selection:text-primary">
+        {/* Barra superior con navegación y perfil */}
+        <StudentTopBar
+            client:load
+            title={headerTitle || title}
+            showBack={showBack}
+            backUrl={backUrl}
+            currentPath={currentPath}
+        />
+
+        {/* Contenedor principal de vistas del estudiante */}
+        <main class={`flex-1 w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 px-4 sm:px-6 lg:px-12 ${mainPadding}`}>
+            <slot />
+        </main>
+
+        {/* Barra inferior ergonómica fija en dispositivos móviles */}
+        <StudentBottomNav
+            client:load
+            currentPath={currentPath}
+        />
+    </div>
 </Layout>

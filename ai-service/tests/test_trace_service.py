@@ -1,4 +1,3 @@
-import pytest
 from services.trace_service import GenerationTracer
 
 

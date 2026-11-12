@@ -1,12 +1,12 @@
 import io
-import re
 import logging
-from typing import Dict, Any, Optional
-from datetime import datetime, timezone
-from pypdf import PdfWriter
+import re
+from datetime import UTC, datetime
+from typing import Any
 
 from core.config import settings
 from core.supabase_client import get_supabase_client
+from pypdf import PdfWriter
 from schemas.template_schemas import DocumentoPlantillaJSON
 
 logger = logging.getLogger(__name__)
@@ -15,8 +15,8 @@ logger = logging.getLogger(__name__)
 class TemplatePersistenceService:
     """
     Servicio encargado de persistir directamente en Supabase (Storage y tabla_archivo)
-    los documentos e instrumentos de evaluación generados por IA.
-    Garantiza que el archivo se almacena en el servidor sin depender de la conexión del navegador.
+    los documentos e instrumentos de evaluación generados por IA, y de emitir de forma
+    autónoma las notificaciones institucionales en tabla_notificacion sin depender del navegador.
     """
 
     def __init__(self, bucket_name: str = settings.STORAGE_BUCKET_MATERIAL):
@@ -43,11 +43,12 @@ class TemplatePersistenceService:
         eval_id: str,
         doc: DocumentoPlantillaJSON,
         tipo_documento: str = "DOCUMENTO",
-        ref_gestor: Optional[str] = None,
-        nombre_docente: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        ref_gestor: str | None = None,
+        nombre_docente: str | None = None,
+    ) -> dict[str, Any]:
         """
         Guarda el documento generado en tabla_archivo y su binario en Supabase Storage.
+        Tras la persistencia exitosa, emite autónomamente una notificación en tabla_notificacion.
         """
         supabase = get_supabase_client()
 
@@ -60,22 +61,25 @@ class TemplatePersistenceService:
                     elif isinstance(b.contenido, dict):
                         b.contenido["docente"] = nombre_docente
 
-        # 2. Resolver ref_gestor si no viene en la solicitud
-        if not ref_gestor:
-            try:
-                eval_res = (
-                    supabase.table("tabla_evaluacion")
-                    .select("ref_gestor")
-                    .eq("id", eval_id)
-                    .single()
-                    .execute()
-                )
-                if eval_res.data and "ref_gestor" in eval_res.data:
+        # 2. Resolver ref_gestor y ref_curso desde tabla_evaluacion
+        ref_curso = None
+        try:
+            eval_res = (
+                supabase.table("tabla_evaluacion")
+                .select("ref_gestor, ref_curso")
+                .eq("id", eval_id)
+                .single()
+                .execute()
+            )
+            if eval_res.data:
+                if not ref_gestor and "ref_gestor" in eval_res.data:
                     ref_gestor = eval_res.data["ref_gestor"]
-            except Exception as e:
-                logger.warning(
-                    f"[Persistence] No se pudo resolver ref_gestor desde tabla_evaluacion: {e}"
-                )
+                if "ref_curso" in eval_res.data:
+                    ref_curso = eval_res.data["ref_curso"]
+        except Exception as e:
+            logger.warning(
+                f"[Persistence] No se pudo resolver ref_gestor/ref_curso desde tabla_evaluacion: {e}"
+            )
 
         if not ref_gestor:
             raise ValueError(
@@ -83,7 +87,7 @@ class TemplatePersistenceService:
             )
 
         # 3. Construir nombres y rutas únicas de Storage
-        timestamp = int(datetime.now(timezone.utc).timestamp() * 1000)
+        timestamp = int(datetime.now(UTC).timestamp() * 1000)
         raw_title = (getattr(doc, "titulo_documento", None) or "Documento").strip()
         slug = re.sub(r"[^a-zA-Z0-9.-]", "_", raw_title)
 
@@ -143,6 +147,37 @@ class TemplatePersistenceService:
                 f"[Persistence] ✅ Documento persistido exitosamente en tabla_archivo con ID: {saved_record['id']}"
             )
 
+            # 7. Insertar notificación autónoma de generación completa en tabla_notificacion
+            doc_clean_name = raw_title[:-4] if raw_title.lower().endswith(".pdf") else raw_title
+            notification_payload = {
+                "ref_usuario": str(ref_gestor),
+                "ref_evaluacion": eval_id,
+                "ref_curso": str(ref_curso) if ref_curso else None,
+                "ref_emisor": str(ref_gestor),
+                "tipo_evento": "IA_GENERACION_COMPLETA",
+                "titulo": f"Generación completada: {doc_clean_name}",
+                "mensaje": f'El asistente IA finalizó la estructuración de "{doc_clean_name}". Haz clic para abrirlo en el editor.',
+                "url_destino": f"/plantilla?archivoId={saved_record['id']}",
+                "metadata": {
+                    "archivo_id": str(saved_record["id"]),
+                    "nombre_archivo": final_name,
+                    "tipo_documento": saved_record.get("tipo_documento", tipo_documento),
+                    "origen": "IA",
+                },
+                "leido": False,
+            }
+
+            try:
+                supabase.table("tabla_notificacion").insert(notification_payload).execute()
+                logger.info(
+                    f"[Persistence] ✅ Notificación 'IA_GENERACION_COMPLETA' emitida para usuario {ref_gestor}"
+                )
+            except Exception as notif_err:
+                logger.error(
+                    f"[Persistence] Error no bloqueante al registrar notificación en tabla_notificacion: {notif_err}",
+                    exc_info=True,
+                )
+
             return {
                 "id": str(saved_record["id"]),
                 "nombre": saved_record["nombre"],
@@ -157,6 +192,67 @@ class TemplatePersistenceService:
             except Exception:
                 pass
             raise
+
+    def notify_generation_error(
+        self,
+        eval_id: str,
+        ref_gestor: str,
+        doc_name: str,
+        error_msg: str,
+        course_id: str | None = None,
+    ) -> dict[str, Any] | None:
+        """
+        Emite una notificación de fallo de generación en tabla_notificacion para el docente gestor.
+        """
+        supabase = get_supabase_client()
+        clean_doc_name = doc_name[:-4] if doc_name.lower().endswith(".pdf") else doc_name
+
+        if not course_id and eval_id:
+            try:
+                eval_res = (
+                    supabase.table("tabla_evaluacion")
+                    .select("ref_curso")
+                    .eq("id", eval_id)
+                    .single()
+                    .execute()
+                )
+                if eval_res.data and "ref_curso" in eval_res.data:
+                    course_id = eval_res.data["ref_curso"]
+            except Exception as e:
+                logger.warning(
+                    f"[Persistence] No se pudo resolver ref_curso para notificación de error: {e}"
+                )
+
+        error_notification_payload = {
+            "ref_usuario": str(ref_gestor),
+            "ref_evaluacion": eval_id,
+            "ref_curso": str(course_id) if course_id else None,
+            "ref_emisor": str(ref_gestor),
+            "tipo_evento": "IA_GENERACION_ERROR",
+            "titulo": f"Error en generación: {clean_doc_name}",
+            "mensaje": f'No se pudo completar la estructuración de "{clean_doc_name}". {error_msg}',
+            "url_destino": f"/docente/curso/{course_id}/evaluacion/{eval_id}" if course_id else f"/evaluacion/{eval_id}",
+            "metadata": {
+                "eval_id": eval_id,
+                "nombre_documento": doc_name,
+                "error": error_msg,
+                "origen": "IA",
+            },
+            "leido": False,
+        }
+
+        try:
+            insert_res = supabase.table("tabla_notificacion").insert(error_notification_payload).execute()
+            logger.info(
+                f"[Persistence] ⚠️ Notificación 'IA_GENERACION_ERROR' registrada para gestor {ref_gestor}"
+            )
+            return insert_res.data[0] if insert_res.data and isinstance(insert_res.data, list) else (insert_res.data or None)
+        except Exception as e:
+            logger.error(
+                f"[Persistence] Error no bloqueante al registrar notificación de error: {e}",
+                exc_info=True,
+            )
+            return None
 
 
 template_persistence_service = TemplatePersistenceService()

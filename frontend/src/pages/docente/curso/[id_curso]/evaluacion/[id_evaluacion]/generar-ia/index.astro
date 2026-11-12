@@ -1,6 +1,6 @@
 ---
 import DocenteLayout from "../../../../../../../layouts/DocenteLayout.astro";
-import { GenerarIaView } from "../../../../../../../components/docente/ia/GenerarIaView";
+import { GenerarIaView } from '@components/ia/GenerarIaView';
 import { CourseService } from "../../../../../../../services/CourseService";
 import { EvaluationService } from "../../../../../../../services/EvaluationService";
 import { FileService } from "../../../../../../../services/FileService";
@@ -22,7 +22,7 @@ try {
     const adminClient = getAdminClient();
     const [course, evaluation, evalFiles] = await Promise.all([
         CourseService.getCourseById(id_curso),
-        EvaluationService.getEvaluationById(id_evaluacion),
+        EvaluationService.getEvaluationById(id_evaluacion, adminClient),
         FileService.getFilesByEvaluation(id_evaluacion, adminClient),
     ]);
 
@@ -49,10 +49,10 @@ try {
     evalId={id_evaluacion}
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
-        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
         { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
         { label: evalTitle, href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}` },
-        { label: "Generar con IA" },
+        { label: "Generar con IA", href: `/docente/curso/${id_curso}/evaluacion/${id_evaluacion}/generar-ia` },
     ]}
 >
     <GenerarIaView

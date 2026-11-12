@@ -1,11 +1,10 @@
 ---
-import Navbar from "../components/layout/Navbar.astro";
-import Footer from "../components/layout/Footer.astro";
-import { FeedbackContainer } from "../components/common/FeedbackContainer";
-import { AiGenerationWidget } from "../components/docente/ia/AiGenerationWidget";
-import { pwaInfo } from "virtual:pwa-info";
+import Navbar from '@components/navigation/Navbar.astro';
+import Footer from '@components/navigation/Footer.astro';
+import { FeedbackContainer } from '@components/ui/FeedbackContainer';
+import { AiGenerationWidget } from '@components/ia/AiGenerationWidget';
 import { ClientRouter } from "astro:transitions";
-import "../styles/global.css";
+import "../assets/styles/global.css";
 
 interface Props {
 	title?: string;
@@ -31,13 +30,7 @@ const {
 		<meta name="description" content={description} />
 		<title>{title}</title>
 		<ClientRouter />
-		{
-			pwaInfo ? (
-				<Fragment set:html={pwaInfo.webManifest.linkTag} />
-			) : (
-				<link rel="manifest" href="/manifest.webmanifest" />
-			)
-		}
+		<link rel="manifest" href="/manifest.webmanifest" />
 		<script is:inline>
 			window.__deferredPwaPrompt = null;
 			window.addEventListener("beforeinstallprompt", (e) => {
@@ -54,16 +47,19 @@ const {
 		</script>
 	</head>
 	<body
-		class="w-full h-screen flex flex-col m-0 overflow-x-hidden font-sans text-body bg-background"
+		class="w-full h-screen flex flex-col m-0 overflow-x-hidden font-sans text-body bg-background antialiased selection:bg-secondary selection:text-primary"
 	>
 		<Navbar />
 		<slot />
 		<Footer />
 		<FeedbackContainer client:idle transition:persist="smarteval-feedback" />
 		<AiGenerationWidget client:idle transition:persist="smarteval-ai-widget" />
-		<script>
-			import { registerSW } from "virtual:pwa-register";
-			registerSW({ immediate: true });
+		<script is:inline>
+			if ("serviceWorker" in navigator) {
+				window.addEventListener("load", () => {
+					navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+				});
+			}
 		</script>
 	</body>
 </html>

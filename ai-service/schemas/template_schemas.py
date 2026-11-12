@@ -1,5 +1,6 @@
 import uuid
-from typing import Annotated, Any, Dict, List, Literal, Optional, Union
+from typing import Annotated, Any, Literal, Union
+
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -10,7 +11,7 @@ def generate_block_id() -> str:
 # =========================================================================
 # TIPOS BÁSICOS Y ENUMS
 # =========================================================================
-TipoPlantilla = Literal["PRUEBA", "RUBRICA", "PAUTA_COTEJO", "PERSONALIZADA"]
+TipoPlantilla = Literal["PRUEBA", "RUBRICA", "PAUTA_COTEJO", "SOLUCIONARIO", "PERSONALIZADA"]
 
 TipoBloque = Literal[
     "ENCABEZADO_INSTITUCIONAL",
@@ -48,11 +49,11 @@ class EncabezadoInstitucionalPayload(BaseModel):
     periodo: str = "2026"
     titulo_evaluacion: str = "EVALUACIÓN"
     fecha: str = ""
-    puntaje_total: Union[str, float, int] = "6.0 puntos"
+    puntaje_total: str | float | int = "6.0 puntos"
     exigencia: str = "60% para Nota 4.0"
     tiempo_estimado: str = "90 minutos"
     mostrar_logo: bool = True
-    logo_url: Optional[str] = "/img/logos/utalca-logo.png"
+    logo_url: str | None = "/img/logos/utalca-logo.png"
     alineacion_logo: Literal["izquierda", "centro"] = "centro"
 
 
@@ -60,6 +61,7 @@ class DatosEstudiantePayload(BaseModel):
     mostrar_seccion: bool = True
     mostrar_nombre: bool = True
     mostrar_rut: bool = True
+    mostrar_matricula: bool = False
     mostrar_numero_copia: bool = True
     mostrar_firma: bool = False
     texto_nombre_placeholder: str = "NOMBRE (NO LLENAR):"
@@ -75,7 +77,7 @@ class MetadatosActividadPayload(BaseModel):
 
 
 class InstruccionesPayload(BaseModel):
-    items: List[str] = Field(default_factory=list)
+    items: list[str] = Field(default_factory=list)
     mostrar_alerta_copia: bool = True
     texto_alerta_copia: str = (
         "Cualquier conducta contraria a la integridad académica será sancionada según el reglamento universitario."
@@ -93,7 +95,7 @@ class SubIncisoPregunta(BaseModel):
     id: str = Field(default_factory=generate_block_id)
     letra: str = "a"
     enunciado: str = ""
-    puntaje: Union[str, float, int] = "1.0"
+    puntaje: str | float | int = "1.0"
     tipo_respuesta: TipoRespuesta = "LINEAS_PUNTEADAS"
     cantidad_lineas: int = 3
 
@@ -118,7 +120,7 @@ class AlternativaPregunta(BaseModel):
     id: str = Field(default_factory=generate_block_id)
     letra: str = "A"
     texto: str = ""
-    es_correcta: Optional[bool] = None
+    es_correcta: bool | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -132,12 +134,12 @@ class AlternativaPregunta(BaseModel):
 class ItemPreguntaPayload(BaseModel):
     numero: str = "1"
     enunciado: str = ""
-    puntaje: Union[str, float, int] = "1.0"
+    puntaje: str | float | int = "1.0"
     modalidad: ModalidadPregunta = "DESARROLLO"
     tipo_respuesta: TipoRespuesta = "LINEAS_PUNTEADAS"
     cantidad_lineas: int = 4
-    opciones_alternativas: List[AlternativaPregunta] = Field(default_factory=list)
-    sub_incisos: List[SubIncisoPregunta] = Field(default_factory=list)
+    opciones_alternativas: list[AlternativaPregunta] = Field(default_factory=list)
+    sub_incisos: list[SubIncisoPregunta] = Field(default_factory=list)
 
     @model_validator(mode="before")
     @classmethod
@@ -183,24 +185,41 @@ class NivelDesempeno(BaseModel):
     id: str = Field(default_factory=generate_block_id)
     titulo: str  # ej: "PÉSIMO", "REGULAR", "EXCELENTE"
     rango_nota: str  # ej: "(1.0)", "(4.0 – 4.9)", "(6.0 – 7.0)"
-    puntos: Optional[float] = None
+    puntos: float | None = None
 
 
 class CriterioRubrica(BaseModel):
     id: str = Field(default_factory=generate_block_id)
     nombre: str
     peso_porcentaje: float = 20.0  # Suma total de criterios debe ser 100%
-    descriptores_por_nivel: Dict[str, str] = Field(
+    descriptores_por_nivel: dict[str, str] = Field(
         default_factory=dict, description="Diccionario clave nivel_id -> descriptor cualitativo"
     )
 
 
 class MatrizRubricaPayload(BaseModel):
-    niveles: List[NivelDesempeno] = Field(default_factory=list)
-    criterios: List[CriterioRubrica] = Field(default_factory=list)
+    cantidad_columnas: int | None = Field(
+        default=None, ge=3, le=7, description="Cantidad de columnas/niveles configurados (entre 3 y 7)"
+    )
+    niveles: list[NivelDesempeno] = Field(
+        default_factory=list,
+        description="Lista graduada de niveles de desempeño (entre 3 y 7 niveles)"
+    )
+    criterios: list[CriterioRubrica] = Field(default_factory=list)
     mostrar_peso: bool = True
     mostrar_resumen_calificacion: bool = True
     espacio_retroalimentacion: bool = True
+
+    @model_validator(mode="after")
+    def validate_and_sync_columnas(self) -> "MatrizRubricaPayload":
+        if self.niveles:
+            if len(self.niveles) < 3 or len(self.niveles) > 7:
+                raise ValueError(
+                    f"La matriz de rúbrica debe contener entre 3 y 7 niveles de desempeño (recibidos {len(self.niveles)})."
+                )
+            if self.cantidad_columnas is None:
+                self.cantidad_columnas = len(self.niveles)
+        return self
 
 
 class ItemCotejo(BaseModel):
@@ -212,15 +231,24 @@ class ItemCotejo(BaseModel):
 
 
 class TablaListaCotejoPayload(BaseModel):
-    items: List[ItemCotejo] = Field(default_factory=list)
+    items: list[ItemCotejo] = Field(default_factory=list)
     mostrar_puntajes: bool = True
     mostrar_observaciones: bool = True
     mostrar_firma_evaluador: bool = False
 
 
 class TextoLibrePayload(BaseModel):
-    contenido: str
+    contenido: str = ""
     estilo: EstiloTextoLibre = "NORMAL"
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            if not data.get("contenido") and data.get("texto"):
+                data["contenido"] = str(data["texto"])
+        return data
+
 
 
 # =========================================================================
@@ -252,6 +280,9 @@ class BloqueInstrucciones(BaseModel):
     tipo: Literal["INSTRUCCIONES_GENERALES"] = "INSTRUCCIONES_GENERALES"
     salto_pagina_antes: bool = False
     contenido: InstruccionesPayload
+
+
+BloqueInstruccionesGenerales = BloqueInstrucciones
 
 
 class BloqueSeccionTitulo(BaseModel):
@@ -305,19 +336,7 @@ class BloqueTextoLibre(BaseModel):
 
 # Unión discriminada completa (Cubre los 11 tipos de bloques)
 BloqueDocumento = Annotated[
-    Union[
-        BloqueEncabezado,
-        BloqueDatosEstudiante,
-        BloqueMetadatosActividad,
-        BloqueInstrucciones,
-        BloqueSeccionTitulo,
-        BloqueItemPregunta,
-        BloqueCodigoFuente,
-        BloqueImagenFigura,
-        BloqueMatrizRubrica,
-        BloqueTablaListaCotejo,
-        BloqueTextoLibre,
-    ],
+    BloqueEncabezado | BloqueDatosEstudiante | BloqueMetadatosActividad | BloqueInstrucciones | BloqueSeccionTitulo | BloqueItemPregunta | BloqueCodigoFuente | BloqueImagenFigura | BloqueMatrizRubrica | BloqueTablaListaCotejo | BloqueTextoLibre,
     Field(discriminator="tipo"),
 ]
 
@@ -326,39 +345,17 @@ BloqueDocumento = Annotated[
 # SUB-UNIONES ESPECIALIZADAS PARA GENERACIÓN (EVITAN ALUCINACIONES)
 # =========================================================================
 BloquePrueba = Annotated[
-    Union[
-        BloqueEncabezado,
-        BloqueDatosEstudiante,
-        BloqueMetadatosActividad,
-        BloqueInstrucciones,
-        BloqueSeccionTitulo,
-        BloqueItemPregunta,
-        BloqueCodigoFuente,
-        BloqueImagenFigura,
-        BloqueTextoLibre,
-    ],
+    BloqueEncabezado | BloqueDatosEstudiante | BloqueMetadatosActividad | BloqueInstrucciones | BloqueSeccionTitulo | BloqueItemPregunta | BloqueCodigoFuente | BloqueImagenFigura | BloqueTextoLibre,
     Field(discriminator="tipo"),
 ]
 
 BloqueRubrica = Annotated[
-    Union[
-        BloqueEncabezado,
-        BloqueMetadatosActividad,
-        BloqueInstrucciones,
-        BloqueMatrizRubrica,
-        BloqueTextoLibre,
-    ],
+    BloqueEncabezado | BloqueMetadatosActividad | BloqueInstrucciones | BloqueMatrizRubrica | BloqueTextoLibre,
     Field(discriminator="tipo"),
 ]
 
 BloquePautaCotejo = Annotated[
-    Union[
-        BloqueEncabezado,
-        BloqueMetadatosActividad,
-        BloqueInstrucciones,
-        BloqueTablaListaCotejo,
-        BloqueTextoLibre,
-    ],
+    BloqueEncabezado | BloqueMetadatosActividad | BloqueInstrucciones | BloqueTablaListaCotejo | BloqueTextoLibre,
     Field(discriminator="tipo"),
 ]
 
@@ -366,6 +363,18 @@ BloquePautaCotejo = Annotated[
 # =========================================================================
 # CONFIGURACIÓN GLOBAL Y ESTRUCTURA RAÍZ
 # =========================================================================
+BloqueSolucionario = Annotated[
+    Union[
+        BloqueSeccionTitulo,
+        BloqueItemPregunta,
+        BloqueCodigoFuente,
+        BloqueTextoLibre,
+        BloqueInstruccionesGenerales,
+    ],
+    Field(discriminator="tipo"),
+]
+
+
 class ConfiguracionGlobal(BaseModel):
     tamano_hoja: TamanoHoja = "LETTER"
     margenes: Margenes = "NORMAL"
@@ -430,7 +439,7 @@ class DocumentoPlantillaJSON(BaseModel):
     tipo_plantilla: TipoPlantilla
     titulo_documento: str
     configuracion_global: ConfiguracionGlobal = Field(default_factory=ConfiguracionGlobal)
-    bloques: List[BloqueDocumento] = Field(default_factory=list)
+    bloques: list[BloqueDocumento] = Field(default_factory=list)
 
 
 # Modelos especializados para forzar Structured Outputs estrictos por tipo de documento
@@ -439,7 +448,7 @@ class DocumentoPruebaJSON(BaseModel):
     tipo_plantilla: Literal["PRUEBA"] = "PRUEBA"
     titulo_documento: str
     configuracion_global: ConfiguracionGlobal = Field(default_factory=ConfiguracionGlobal)
-    bloques: List[BloquePrueba] = Field(default_factory=list)
+    bloques: list[BloquePrueba] = Field(default_factory=list)
 
 
 class DocumentoRubricaJSON(BaseModel):
@@ -447,7 +456,7 @@ class DocumentoRubricaJSON(BaseModel):
     tipo_plantilla: Literal["RUBRICA"] = "RUBRICA"
     titulo_documento: str
     configuracion_global: ConfiguracionGlobal = Field(default_factory=ConfiguracionGlobal)
-    bloques: List[BloqueRubrica] = Field(default_factory=list)
+    bloques: list[BloqueRubrica] = Field(default_factory=list)
 
 
 class DocumentoPautaCotejoJSON(BaseModel):
@@ -455,18 +464,26 @@ class DocumentoPautaCotejoJSON(BaseModel):
     tipo_plantilla: Literal["PAUTA_COTEJO"] = "PAUTA_COTEJO"
     titulo_documento: str
     configuracion_global: ConfiguracionGlobal = Field(default_factory=ConfiguracionGlobal)
-    bloques: List[BloquePautaCotejo] = Field(default_factory=list)
+    bloques: list[BloquePautaCotejo] = Field(default_factory=list)
 
 
 # =========================================================================
 # MODELOS DE RESPUESTA ACOTADOS PARA GENERACIÓN LLM (SOLO BLOQUES PEDAGÓGICOS)
 # =========================================================================
+class DocumentoSolucionarioJSON(BaseModel):
+    version: Literal[1] = 1
+    tipo_plantilla: Literal["SOLUCIONARIO"] = "SOLUCIONARIO"
+    titulo_documento: str
+    configuracion_global: ConfiguracionGlobal = Field(default_factory=ConfiguracionGlobal)
+    bloques: list[BloqueSolucionario] = Field(default_factory=list)
+
+
 class RespuestaBloquesPruebaJSON(BaseModel):
     """
     Estructura simplificada requerida al LLM para evaluaciones (Prueba, Laboratorio, Tarea, Proyecto).
     Exige exclusivamente los bloques pedagógicos de contenido.
     """
-    bloques: List[BloquePrueba] = Field(
+    bloques: list[BloquePrueba] = Field(
         default_factory=list,
         description="Lista de bloques pedagógicos generados para la evaluación",
     )
@@ -476,7 +493,7 @@ class RespuestaBloquesRubricaJSON(BaseModel):
     """
     Estructura simplificada requerida al LLM para Rúbricas Analíticas.
     """
-    bloques: List[BloqueRubrica] = Field(
+    bloques: list[BloqueRubrica] = Field(
         default_factory=list,
         description="Lista de bloques que conforman la rúbrica (incluyendo MATRIZ_RUBRICA)",
     )
@@ -486,9 +503,19 @@ class RespuestaBloquesPautaCotejoJSON(BaseModel):
     """
     Estructura simplificada requerida al LLM para Listas o Pautas de Cotejo.
     """
-    bloques: List[BloquePautaCotejo] = Field(
+    bloques: list[BloquePautaCotejo] = Field(
         default_factory=list,
         description="Lista de bloques que conforman la pauta de cotejo (incluyendo TABLA_LISTA_COTEJO)",
+    )
+
+
+class RespuestaBloquesSolucionarioJSON(BaseModel):
+    """
+    Estructura simplificada requerida al LLM para Solucionarios y Pautas de Corrección.
+    """
+    bloques: list[BloqueSolucionario] = Field(
+        default_factory=list,
+        description="Lista de bloques con preguntas, respuestas modelo y criterios de corrección",
     )
 
 
@@ -496,7 +523,7 @@ class RespuestaBloquesGenericaJSON(BaseModel):
     """
     Contenedor genérico y flexible de bloques devueltos por el LLM.
     """
-    bloques: List[BloqueDocumento] = Field(
+    bloques: list[BloqueDocumento] = Field(
         default_factory=list,
         description="Lista de bloques de contenido pedagógico",
     )
@@ -517,6 +544,8 @@ def get_dynamic_json_schema(tipo: TipoPlantilla = "PRUEBA") -> dict:
         return RespuestaBloquesRubricaJSON.model_json_schema()
     elif tipo == "PAUTA_COTEJO":
         return RespuestaBloquesPautaCotejoJSON.model_json_schema()
+    elif tipo == "SOLUCIONARIO":
+        return RespuestaBloquesSolucionarioJSON.model_json_schema()
     else:
         return RespuestaBloquesGenericaJSON.model_json_schema()
 

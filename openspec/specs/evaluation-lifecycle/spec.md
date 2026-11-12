@@ -1,0 +1,294 @@
+---
+module: evaluation-lifecycle
+subsystem: academic-management
+version: 1.0.0
+status: stable
+owner_agent_role: feature-developer
+criticality: high
+dependencies:
+  - backend/dev/schema.sql#tabla_evaluacion
+  - backend/dev/schema.sql#tabla_acceso
+  - backend/dev/rls_policies.sql
+  - openspec/specs/academic-courses/spec.md
+  - openspec/specs/auth-access/spec.md
+---
+
+# Capacidad: Ciclo de Vida y Gestión de Evaluaciones (evaluation-lifecycle)
+
+## Purpose
+Gestionar el ciclo de vida, estados de visibilidad, identificación unívoca para acceso rápido (Slug/QR), auditoría de accesos estudiantiles y reglas de autorización para las evaluaciones académicas dentro de los cursos de SmartEval.
+
+---
+
+## 1. Bounded Context y Límites de Responsabilidad
+
+### Responsabilidades Primarias
+- Administrar el ciclo de creación, edición y eliminación de evaluaciones vinculadas a un curso (`ref_curso`) y a un gestor creador (`ref_gestor`).
+- Tipificar la evaluación según su categoría pedagógica (`PRUEBA`, `LABORATORIO`, `TAREA`, `PROYECTO`, `QUIZ`, `OTRO`).
+- Controlar la máquina de estados de visibilidad de la evaluación (`OCULTO` vs. `VISIBLE`).
+- Gestionar la generación de identificadores y URLs amigables (`slug_url`) para habilitar el acceso directo y la resolución de códigos QR en `/e/[slug]`.
+- Orquestar la publicación coordinada y aplicar la **guarda de dependencia de visibilidad**: ningún archivo adjunto puede hacerse visible si la evaluación contenedora permanece en estado `OCULTO`.
+- Despachar eventos de notificación en tiempo real (`EVALUACION_INICIADA`) ante la primera transición a estado `VISIBLE`.
+- Proteger el acceso de los estudiantes a través de [`EvaluationAccessGuard`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/evaluaciones/EvaluationAccessGuard.tsx), verificando si el curso es público o si el estudiante figura en la lista blanca de matrícula.
+- Registrar de forma no bloqueante cada acceso estudiantil en `tabla_acceso` (distinguiendo entre escaneo QR y enlace directo) y auto-suscribir al estudiante a alertas en `tabla_suscripcion`.
+
+### Fuera de Alcance (Non-Goals)
+- No gestiona el contenido interno ni la manipulación de bloques pedagógicos de rúbricas o pautas (responsabilidad de `template-builder`).
+- No maneja la subida física de archivos binarios a buckets de Supabase Storage (responsabilidad de `file-management`).
+- No genera propuestas de ítems ni ejecuta inferencias con modelos LLM (responsabilidad de `ai-material-generation`).
+- No administra la matrícula ni el equipo docente del curso contenedor (responsabilidad de `academic-courses`).
+
+---
+
+## 2. Contratos de Datos e Interfaces
+
+### Tipos de Dominio (TypeScript)
+```typescript
+export type TipoEvaluacion = 'PRUEBA' | 'LABORATORIO' | 'TAREA' | 'PROYECTO' | 'QUIZ' | 'OTRO';
+export type EstadoEvaluacion = 'OCULTO' | 'VISIBLE';
+export type TipoAcceso = 'QR_SCAN' | 'DIRECT_LINK';
+
+export interface Evaluacion {
+    id: string; // UUID v4
+    ref_curso: string;
+    ref_gestor: string;
+    titulo: string;
+    tipo: TipoEvaluacion;
+    slug_url: string;
+    estado: EstadoEvaluacion;
+    created_at: string;
+    updated_at: string;
+    gestor?: Usuario;
+    curso?: Curso;
+    archivos_count?: number;
+}
+
+export interface CreateEvaluationDTO {
+    titulo: string;
+    tipo: TipoEvaluacion;
+    ref_curso: string;
+    ref_gestor: string;
+    estado?: EstadoEvaluacion;
+}
+
+export interface UpdateEvaluationDTO {
+    titulo?: string;
+    tipo?: TipoEvaluacion;
+    estado?: EstadoEvaluacion;
+    slug_url?: string;
+}
+
+export interface RecentEvaluationItem {
+    evaluacion: Evaluacion;
+    ultimo_acceso: string;
+    tipo_acceso: TipoAcceso;
+}
+```
+
+### Contratos de Persistencia (PostgreSQL / Supabase)
+- **`public.tabla_evaluacion`:**
+  - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
+  - `ref_curso UUID NOT NULL REFERENCES public.tabla_curso(id) ON DELETE CASCADE`.
+  - `ref_gestor UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE CASCADE`.
+  - `titulo VARCHAR(255) NOT NULL`.
+  - `tipo public.tipo_evaluacion NOT NULL`.
+  - `slug_url VARCHAR(100) NOT NULL UNIQUE`.
+  - `estado public.estado_evaluacion NOT NULL DEFAULT 'OCULTO'`.
+  - `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`.
+  - `updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`.
+  - `INDEX idx_evaluacion_curso_estado (ref_curso, estado)`.
+- **`public.tabla_acceso`:**
+  - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
+  - `ref_evaluacion UUID NOT NULL REFERENCES public.tabla_evaluacion(id) ON DELETE CASCADE`.
+  - `ref_usuario UUID REFERENCES public.tabla_usuario(id) ON DELETE SET NULL`.
+  - `tipo_acceso public.tipo_acceso NOT NULL DEFAULT 'DIRECT_LINK'`.
+  - `created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()`.
+
+### Funciones RPC de Seguridad (SECURITY DEFINER)
+- `public.fn_puede_gestionar_evaluacion(p_eval_id UUID, p_user_id UUID) RETURNS BOOLEAN`:
+  Verifica si el usuario es `ADMIN`, el creador directo (`ref_gestor`), el docente titular del curso o un co-docente/ayudante registrado en `tabla_gestor_curso`.
+- `public.fn_puede_estudiante_acceder_evaluacion(p_eval_id UUID, p_correo TEXT) RETURNS BOOLEAN`:
+  Resuelve el curso de la evaluación y comprueba si es público o si el correo figura en `tabla_control_acceso`.
+
+---
+
+## 3. Invariantes Críticas del Sistema
+
+> [!IMPORTANT]
+> Las siguientes reglas de negocio garantizan la seguridad y consistencia en el ciclo de vida de las evaluaciones:
+
+- **INV-EVAL-01 (Estado Oculto por Defecto):** Toda evaluación creada sin estado explícito debe instanciarse en estado `OCULTO`. Ningún contenido evaluativo puede nacer público automáticamente.
+- **INV-EVAL-02 (Unicidad y Resistencia de Slug URL):** El atributo `slug_url` debe ser estrictamente único en todo el sistema (`UNIQUE`). Al crearse, se inicializa con un identificador UUID o slug sanitizado único para garantizar que los códigos QR impresos no colisionen jamás.
+- **INV-EVAL-03 (Guarda de Dependencia de Visibilidad Padre-Hijo):** Un archivo dependiente (`tabla_archivo`) **no puede** promoverse a estado `VISIBLE` si la evaluación a la que pertenece se encuentra en estado `OCULTO`. Para publicar un archivo, la evaluación debe estar visible previamente o publicarse coordinadamente mediante `EvaluationService.publishEvaluationWithFile`.
+- **INV-EVAL-04 (Despacho Idempotente de Alerta de Publicación):** La notificación `EVALUACION_INICIADA` solo se dispara cuando la evaluación transiciona de un estado no visible (`OCULTO`) a `VISIBLE`. Si la evaluación ya se encontraba visible y se actualizan otros metadatos, no se despacha ninguna notificación duplicada.
+- **INV-EVAL-05 (Registro No Bloqueante de Acceso y Auto-Suscripción):** Cuando un estudiante accede a la vista de una evaluación, el registro en `tabla_acceso` y la suscripción en `tabla_suscripcion` se ejecutan de forma desacoplada y asíncrona; cualquier fallo transitorio en estas inserciones no debe interrumpir la carga del material para el alumno.
+- **INV-EVAL-06 (Integridad Referencial en Cascada):** Si se elimina un curso, todas sus evaluaciones asociadas se eliminan en cascada (`ON DELETE CASCADE`), arrastrando a su vez los registros de acceso e inscripciones.
+
+---
+
+## 4. Diagramas de Flujo y Estados
+
+### Máquina de Estados de la Evaluación
+```mermaid
+stateDiagram-v2
+    [*] --> OCULTO: Creación inicial (default)
+    OCULTO --> VISIBLE: Docente publica evaluación (setEvaluationVisibility)\n[Despacha EVALUACION_INICIADA]
+    VISIBLE --> OCULTO: Docente oculta evaluación\n[Los archivos quedan inaccesibles para alumnos]
+    VISIBLE --> [*]: Eliminación de evaluación (deleteEvaluation)
+    OCULTO --> [*]: Eliminación de evaluación (deleteEvaluation)
+```
+
+### Flujo de Publicación Coordinada (Guarda de Dependencia)
+```mermaid
+flowchart TD
+    Start["Docente solicita publicar archivo específico"] --> CheckParent["Consultar estado de la evaluación padre"]
+    CheckParent --> IsEvalVisible{"¿Evaluación está en estado VISIBLE?"}
+    IsEvalVisible -- "Sí" --> UpdateFile["FileService.updateFile(estado = VISIBLE)"]
+    IsEvalVisible -- "No (OCULTO)" --> BlockDirect["Rechazar actualización directa del archivo\n(Error: Evaluación en estado OCULTO)"]
+    BlockDirect --> SuggestCoordinated["Ejecutar publishEvaluationWithFile:\n1. Promover Evaluación a VISIBLE\n2. Promover Archivo a VISIBLE"]
+    SuggestCoordinated --> UpdateFile
+    UpdateFile --> Finish["Archivo y Evaluación publicados exitosamente"]
+```
+
+---
+
+## Requirements
+
+### Requirement: Creación de Evaluaciones con Estado Oculto
+El sistema DEBE (SHALL) permitir a los docentes registrar nuevas evaluaciones dentro de sus asignaturas, forzando la asignación del estado `OCULTO` por defecto para prevenir la liberación prematura de material.
+
+#### Scenario: Creación exitosa de evaluación
+- **WHEN** un docente envía título, tipo de evaluación, identificador de curso y su propio identificador de gestor
+- **THEN** el sistema registra la evaluación en `tabla_evaluacion` con estado `OCULTO` y genera su `slug_url` unívoco.
+
+#### Scenario: Rechazo por título vacío
+- **WHEN** se intenta crear una evaluación con un título en blanco o compuesto solo de espacios
+- **THEN** la operación es rechazada con un error explicativo antes de consultar la base de datos.
+
+---
+
+### Requirement: Generación y Unicidad de Slug URL para Códigos QR
+El sistema DEBE (SHALL) asegurar que cada evaluación cuente con un `slug_url` persistente y único que permita resolver su repositorio mediante códigos QR o enlaces directos.
+
+#### Scenario: Consulta de evaluación por slug amigable
+- **WHEN** una petición cliente o escaneo QR invoca `EvaluationService.getEvaluationBySlug` con un slug válido
+- **THEN** el sistema resuelve la evaluación correspondiente junto a los datos del curso y docente titular.
+
+---
+
+### Requirement: Transición de Visibilidad y Despacho Idempotente de Alertas
+El sistema DEBE (SHALL) controlar el cambio de estado de visibilidad y despachar la notificación `EVALUACION_INICIADA` únicamente cuando la evaluación pase efectivamente de `OCULTO` a `VISIBLE`.
+
+#### Scenario: Publicación por primera vez de una evaluación oculta
+- **WHEN** el docente cambia el estado de una evaluación de `OCULTO` a `VISIBLE` mediante `setEvaluationVisibility`
+- **THEN** el estado se actualiza en base de datos y se despacha el evento `EVALUACION_INICIADA` a los estudiantes del curso.
+
+#### Scenario: Actualización de metadatos de evaluación ya visible
+- **WHEN** se actualizan campos de una evaluación que ya se encontraba en estado `VISIBLE`
+- **THEN** se guardan los cambios pero no se despacha ninguna notificación duplicada a los estudiantes.
+
+---
+
+### Requirement: Publicación Coordinada de Evaluación y Archivos Dependientes
+El sistema DEBE (SHALL) aplicar la guarda de dependencia que prohíbe archivos visibles en evaluaciones ocultas, proveyendo un mecanismo atómico para publicar ambos en secuencia.
+
+#### Scenario: Intento de publicar un archivo en evaluación oculta
+- **WHEN** se intenta actualizar directamente un archivo a estado `VISIBLE` cuando su evaluación asociada está en `OCULTO`
+- **THEN** la operación es bloqueada lanzando una excepción por incumplimiento de la guarda de dependencia.
+
+#### Scenario: Publicación coordinada mediante publishEvaluationWithFile
+- **WHEN** el docente invoca `publishEvaluationWithFile` para un archivo y evaluación específicos
+- **THEN** el sistema promueve primero la evaluación a `VISIBLE` y随后 actualiza el archivo a `VISIBLE`, completando la operación exitosamente.
+
+---
+
+### Requirement: Control de Acceso y Protección de Contenido para Estudiantes
+El sistema DEBE (SHALL) restringir la visualización y descarga de archivos de evaluación según el estado de la evaluación y la matrícula del estudiante.
+
+#### Scenario: Estudiante accede a evaluación en estado OCULTO
+- **WHEN** un estudiante ingresa al repositorio `/e/[slug]` de una evaluación que se encuentra en estado `OCULTO`
+- **THEN** `EvaluationAccessGuard` muestra un aviso informativo de que el material aún no está liberado y no carga los enlaces de descarga.
+
+#### Scenario: Estudiante no matriculado intenta ver evaluación restringida
+- **WHEN** un usuario no autorizado intenta acceder a una evaluación perteneciente a un curso con lista de acceso
+- **THEN** el sistema deniega el acceso indicando que no cuenta con los permisos requeridos para esa asignatura.
+
+---
+
+### Requirement: Registro de Acceso y Auto-Suscripción de Alumnos
+El sistema DEBE (SHALL) auditar los ingresos estudiantiles a la evaluación distinguiendo la procedencia del acceso y suscribir automáticamente al alumno para recibir alertas posteriores.
+
+#### Scenario: Acceso mediante escáner QR
+- **WHEN** un estudiante ingresa a la evaluación con el parámetro `?src=qr`
+- **THEN** el sistema inserta un registro en `tabla_acceso` con `tipo_acceso = 'QR_SCAN'` y suscribe al estudiante en `tabla_suscripcion`.
+
+#### Scenario: Acceso mediante enlace directo
+- **WHEN** un estudiante ingresa a la evaluación sin parámetros de QR
+- **THEN** el sistema registra el acceso con `tipo_acceso = 'DIRECT_LINK'`.
+
+---
+
+### Requirement: Autorización de Gestión basada en RLS
+El sistema DEBE (SHALL) hacer cumplir las políticas de seguridad a nivel de fila asegurando que solo el titular, colaboradores autorizados o administradores puedan modificar o borrar evaluaciones.
+
+#### Scenario: Gestor autorizado actualiza evaluación
+- **WHEN** un co-docente o ayudante registrado en `tabla_gestor_curso` actualiza una evaluación
+- **THEN** la función `fn_puede_gestionar_evaluacion` valida su pertenencia al equipo docente y autoriza la actualización en `tabla_evaluacion`.
+
+---
+
+### Requirement: Creación Rápida desde Estado Vacío de Evaluaciones
+La tabla de evaluaciones del curso DEBE (SHALL) proveer un disparador interactivo en su mensaje de estado vacío que permita a los docentes y gestores autorizados abrir el modal de creación de evaluación directamente.
+
+#### Scenario: Disparo de creación desde mensaje de tabla vacía
+- **WHEN** un docente o gestor visualiza la lista de evaluaciones de un curso y no existen evaluaciones creadas
+- **THEN** el componente de estado vacío presenta una llamada a la acción interactiva que, al ser activada, abre el modal de creación de evaluación sin requerir que el usuario busque el botón superior.
+
+### Requirement: Paginación en Vistas y Repositorios de Evaluación
+El sistema DEBE (SHALL) proveer navegación paginada en la tabla docente de evaluaciones y en las vistas de acceso estudiantil para prevenir desbordes de scroll y mantener la estabilidad de los controles de navegación.
+
+#### Scenario: Paginación en tabla docente de evaluaciones
+- **WHEN** un docente o gestor visualiza la nómina de evaluaciones del curso en `/docente/curso/[id_curso]/evaluaciones`
+- **THEN** la tabla segmenta los registros a 10 evaluaciones por página, integrando controles accesibles en el `TableFooter` que permiten navegar sin desplazamientos de scroll.
+
+#### Scenario: Paginación de tarjetas de acceso rápido para estudiantes
+- **WHEN** un estudiante ingresa a su portal `/estudiante` con evaluaciones recientes
+- **THEN** las tarjetas de acceso rápido se paginan a 4 elementos por página utilizando `ListPagination` con resumen cuantitativo.
+
+#### Scenario: Paginación de evaluaciones en detalle de asignatura estudiantil
+- **WHEN** un estudiante consulta las evaluaciones de una asignatura en `/estudiante/curso/[id]`
+- **THEN** el listado segmenta las evaluaciones a 5 tarjetas por página con controles desacoplados y dimensiones táctiles accesibles.
+
+#### Scenario: Paginación de recursos complementarios en vista de evaluación
+- **WHEN** un estudiante accede al repositorio digital `/e/[id]` con múltiples archivos secundarios
+- **THEN** la sección de materiales complementarios y de apoyo pagina a 5 tarjetas por página, preservando las Hero Cards principales intactas en la cabecera.
+
+## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
+
+- [ ] **DEBT-EVAL-01 (Estados de Evaluación Limitados):** El enumerado `estado_evaluacion` solo contempla `OCULTO` y `VISIBLE`. Se recomienda planificar una migración para soportar estados formales de ciclo académico como `EN_PROGRESO`, `FINALIZADA` y `CERRADA`.
+- [ ] **DEBT-EVAL-02 (Fechas Límite en Entidad Evaluación):** Actualmente, las restricciones horarias y fechas de vencimiento están modeladas en `tabla_archivo` (`fecha_disponibilidad`). Se sugiere incorporar columnas nativas `fecha_inicio` y `fecha_cierre` directamente en `tabla_evaluacion` para simplificar la gestión temporal global.
+- [ ] **DEBT-EVAL-03 (Consultas de Conteo Relacional):** `EvaluationService.getEvaluationsByCourse` recupera el conteo de archivos mediante la sintaxis de join de Supabase (`archivos(count)`). Aunque es eficiente, debe monitorearse el rendimiento si las evaluaciones acumulan decenas de versiones de archivos.
+
+---
+
+## 7. Mapeo de Código Fuente (Code Map)
+
+- **Servicios de Evaluación:**
+  - [`frontend/src/services/academic/EvaluationService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/EvaluationService.ts): CRUD de evaluaciones, generador de slugs, control de visibilidad y publicación coordinada.
+  - [`frontend/src/services/academic/FileService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/FileService.ts): Implementación de la guarda de visibilidad padre-hijo.
+  - [`frontend/src/services/academic/StudentService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/StudentService.ts): Registro de acceso (`recordAccess`) y auto-suscripción.
+- **Componentes de Interfaz:**
+  - [`frontend/src/components/evaluaciones/CreateEvalModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/evaluaciones/CreateEvalModal.tsx): Modal docente para creación de evaluaciones.
+  - [`frontend/src/components/evaluaciones/EditEvalModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/evaluaciones/EditEvalModal.tsx): Modal para modificar título y visibilidad.
+  - [`frontend/src/components/evaluaciones/EvaluationsTable.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/evaluaciones/EvaluationsTable.tsx): Grilla docente de evaluaciones con conteo de archivos y acciones rápidas.
+  - [`frontend/src/components/evaluaciones/EvaluationAccessGuard.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/evaluaciones/EvaluationAccessGuard.tsx): Guardián de vista para estudiantes con control de estados y descarga de material.
+  - [`frontend/src/components/evaluaciones/RecentEvaluationsList.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/evaluaciones/RecentEvaluationsList.tsx): Historial de evaluaciones recientes para el estudiante.
+- **Páginas y Rutas:**
+  - `/docente/curso/[id_curso]/evaluaciones`: Vista docente del repositorio de evaluaciones del curso.
+  - `/docente/curso/[id_curso]/evaluacion/[id_evaluacion]`: Detalle y administración de una evaluación específica.
+  - `/e/[id]`: Acceso público o directo vía código QR / enlace para estudiantes.
+- **Base de Datos y Seguridad:**
+  - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): `tabla_evaluacion`, `tabla_acceso`, enums `tipo_evaluacion`, `estado_evaluacion`, y función `fn_puede_gestionar_evaluacion`.
+  - [`backend/dev/rls_policies.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/rls_policies.sql): Políticas RLS de gestión y lectura para evaluaciones y accesos.
+- **Pruebas Automatizadas:**
+  - [`frontend/src/test/EvaluationService.test.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/test/EvaluationService.test.ts): Pruebas de estado por defecto, despachos de eventos y guardas de dependencia coordinadas.

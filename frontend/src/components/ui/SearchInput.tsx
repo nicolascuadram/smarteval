@@ -1,5 +1,5 @@
 import React from 'react';
-import { SearchIcon, XIcon } from '../icons/react/Icons';
+import { SearchIcon, XIcon } from '@components/icons/react/Icons';
 
 export interface SearchInputProps {
     value: string;
@@ -37,13 +37,13 @@ export const SearchInput: React.FC<SearchInputProps> = ({
                 onChange={(e) => onChange(e.target.value)}
                 autoFocus={autoFocus}
                 aria-label={placeholder}
-                className="w-full bg-white border border-border rounded-xl pl-10 pr-9 py-2 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-xs transition-all"
+                className="w-full bg-surface border border-border rounded-xl pl-10 pr-9 py-2 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-xs transition-all"
             />
             {value && (
                 <button
                     type="button"
                     onClick={() => onChange('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading p-0.5 rounded-md transition-colors cursor-pointer"
+                    className="absolute w-7 h-7 flex items-center justify-center right-2 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading hover:bg-tertiary rounded-lg focus-visible:outline-2 focus-visible:outline-primary transition-colors cursor-pointer"
                     title="Limpiar búsqueda"
                     aria-label="Limpiar búsqueda"
                 >

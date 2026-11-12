@@ -189,6 +189,7 @@ describe('EvaluationService & Dependency Guards (Fase 4 Testing)', () => {
                 id: 'file-1',
                 nombre: 'Pauta.pdf',
                 estado_visibilidad: 'VISIBLE',
+                es_destacado: false,
                 tipo_documento: 'INSTRUMENTO',
                 ref_evaluacion: 'eval-1',
                 ref_gestor: 'user-1',

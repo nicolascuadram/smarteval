@@ -4,8 +4,10 @@
  * 
  * Este script realiza una purga transaccional completa de todos los datos
  * (cuentas, cursos, evaluaciones, archivos y registros) manteniendo intacta
- * la estructura de la base de datos (esquema DDL, funciones, triggers, RLS)
- * y re-creando inmediatamente la cuenta de Administrador por defecto.
+ * la estructura de la base de datos (esquema DDL, funciones, triggers, RLS).
+ * 
+ * Tras la purga, la base de datos queda sin usuarios; el administrador debe
+ * ser inicializado mediante el comando 'pnpm run init-admin'.
  * 
  * Uso:
  *   pnpm run db:reset         # Modo interactivo con confirmación
@@ -21,7 +23,6 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const resetSqlPath = path.resolve(rootDir, "backend", "dev", "reset_data.sql");
-const initAdminSqlPath = path.resolve(rootDir, "backend", "dev", "init_admin.sql");
 const storagePhysicalPath = path.resolve(
   rootDir,
   "backend",
@@ -44,10 +45,6 @@ if (!fs.existsSync(resetSqlPath)) {
   console.error(`\n[X] Error: No se encontró el script SQL en: ${resetSqlPath}`);
   process.exit(1);
 }
-if (!fs.existsSync(initAdminSqlPath)) {
-  console.error(`\n[X] Error: No se encontró el script de admin en: ${initAdminSqlPath}`);
-  process.exit(1);
-}
 
 // 2. Comprobar que el servicio PostgreSQL (db) esté listo
 console.log("[*] Comprobando disponibilidad del motor de base de datos...");
@@ -68,7 +65,7 @@ async function executeReset() {
   console.log("\n[*] Iniciando secuencia de reinicio seguro...");
 
   // Fase A: Purga atómica de datos SQL
-  console.log("  [1/4] Vaciando tablas relacionales, usuarios de Auth y metadatos de Storage...");
+  console.log("  [1/3] Vaciando tablas relacionales, usuarios de Auth y metadatos de Storage...");
   const resetSql = fs.readFileSync(resetSqlPath, "utf-8");
   try {
     execSync("docker compose exec -T db psql -U postgres -d postgres", {
@@ -85,7 +82,7 @@ async function executeReset() {
   }
 
   // Fase B: Limpieza de archivos físicos en disco
-  console.log("  [2/4] Purgando almacenamiento físico en disco (volumen de Storage)...");
+  console.log("  [2/3] Purgando almacenamiento físico en disco (volumen de Storage)...");
   let deletedCount = 0;
   if (fs.existsSync(storagePhysicalPath)) {
     try {
@@ -116,25 +113,8 @@ async function executeReset() {
     console.log("        ✓ No existían archivos de almacenamiento previos.");
   }
 
-  // Fase C: Re-creación del Administrador por defecto
-  console.log("  [3/4] Recreando cuenta de Administrador por defecto...");
-  const initAdminSql = fs.readFileSync(initAdminSqlPath, "utf-8");
-  try {
-    execSync("docker compose exec -T db psql -U postgres -d postgres", {
-      cwd: rootDir,
-      input: initAdminSql,
-      encoding: "utf-8",
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    console.log("        ✓ Cuenta de Administrador restablecida.");
-  } catch (error) {
-    console.error("\n[X] Error al recrear el Administrador:");
-    console.error(error.stderr ? error.stderr.toString() : error.message);
-    process.exit(1);
-  }
-
-  // Fase D: Verificación de estado final
-  console.log("  [4/4] Verificando integridad del estado resultante...");
+  // Fase C: Verificación de estado final
+  console.log("  [3/3] Verificando integridad del estado resultante...");
   try {
     const query = "SELECT (SELECT count(*) FROM public.tabla_usuario), (SELECT count(*) FROM auth.users), (SELECT count(*) FROM public.tabla_curso), (SELECT count(*) FROM public.tabla_evaluacion), (SELECT count(*) FROM public.tabla_archivo), (SELECT count(*) FROM public.tabla_registro), (SELECT count(*) FROM storage.objects), (SELECT valor FROM public.tabla_configuracion WHERE clave = 'MODELO_LLM_ACTIVO');";
     const checkResult = execSync("docker compose exec -T db psql -U postgres -d postgres -t -A -F \"|\"", {
@@ -149,8 +129,8 @@ async function executeReset() {
     console.log("\n============================================================");
     console.log("           📊  REPORTE DEL ESTADO POST-REINICIO            ");
     console.log("============================================================");
-    console.log(`  • Cuentas en Sistema:     ${usuarios} (únicamente Admin)`);
-    console.log(`  • Cuentas en Auth:        ${auths} (únicamente Admin)`);
+    console.log(`  • Cuentas en Sistema:     ${usuarios}`);
+    console.log(`  • Cuentas en Auth:        ${auths}`);
     console.log(`  • Asignaturas (Cursos):   ${cursos}`);
     console.log(`  • Evaluaciones y QRs:     ${evals}`);
     console.log(`  • Archivos y Metadatos:   ${archivos}`);
@@ -160,14 +140,14 @@ async function executeReset() {
     console.log("============================================================");
 
     console.log("\n============================================================");
-    console.log("         🔑  CREDENCIALES ACTIVAS DEL ADMINISTRADOR         ");
+    console.log("   ⚠️  INICIALIZACIÓN PENDIENTE DE CUENTA ADMINISTRADOR     ");
     console.log("============================================================");
-    console.log("  Correo Electrónico:  \x1b[32madmin@smarteval.cl\x1b[0m");
-    console.log("  Contraseña:          \x1b[33mAdmin1234!\x1b[0m");
-    console.log("  Rol del Sistema:     \x1b[36mADMIN\x1b[0m");
-    console.log("============================================================");
-    console.log("  Acceso Web:          https://localhost/auth\n");
-    console.log("  ¡Base de datos restablecida a su estado inicial limpio!\n");
+    console.log("  La base de datos ha sido purgada completamente.");
+    console.log("  Para poder levantar el entorno y operar la plataforma,");
+    console.log("  debes crear la cuenta de Administrador ejecutando:\n");
+    console.log("       \x1b[33mpnpm run init-admin\x1b[0m\n");
+    console.log("  (Esto utilizará el 'ADMIN_EMAIL' configurado en tu .env)\n");
+    console.log("============================================================\n");
 
   } catch (error) {
     console.warn("  [!] Aviso: No se pudieron consultar las métricas finales:", error.message);
@@ -185,8 +165,10 @@ if (autoConfirm) {
   console.log("      - Todas las evaluaciones, controles de acceso y archivos subidos");
   console.log("      - Todo el almacenamiento físico en disco de Storage");
   console.log("      - Todos los registros y logs de contenedores\n");
-  console.log("    El esquema DDL, triggers y funciones se mantendrán INTACTOS,");
-  console.log("    y se creará la cuenta Administrador por defecto (admin@smarteval.cl).\n");
+  console.log("    El esquema DDL, triggers y funciones se mantendrán INTACTOS.");
+  console.log("    La cuenta de Administrador NO se recreará automáticamente;\n");
+  console.log("    deberá ser inicializada posteriormente con:\n");
+  console.log("       \x1b[33mpnpm run init-admin\x1b[0m\n");
 
   const rl = readline.createInterface({
     input: process.stdin,

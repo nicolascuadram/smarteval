@@ -4,7 +4,7 @@ import { CourseService } from "../../../../../../../services/CourseService";
 import { EvaluationService } from "../../../../../../../services/EvaluationService";
 import { FileService } from "../../../../../../../services/FileService";
 import { TemplateService } from "../../../../../../../services/TemplateService";
-import { TemplateEditor } from "../../../../../../../components/docente/plantillas/TemplateEditor";
+import { TemplateEditor } from '@components/plantillas/TemplateEditor';
 import {
     crearDocumentoPorTipo,
     type ContextoPlantilla,
@@ -36,7 +36,7 @@ try {
     const adminClient = getAdminClient();
     const [course, evaluation, evaluationFiles] = await Promise.all([
         CourseService.getCourseById(id_curso),
-        EvaluationService.getEvaluationById(id_evaluacion),
+        EvaluationService.getEvaluationById(id_evaluacion, adminClient),
         FileService.getFilesByEvaluation(id_evaluacion, adminClient),
     ]);
 
@@ -51,7 +51,7 @@ try {
     // Contexto precargado para fábricas de plantillas
     const contexto: ContextoPlantilla = {
         cursoNombre: course?.nombre,
-        cursoCodigo: course?.codigo,
+        cursoCodigo: course?.codigo ?? undefined,
         cursoPeriodo: course?.periodo,
         docenteNombre: course?.docente?.nombre_completo || "Docente",
         evaluacionTitulo: evaluation?.titulo,

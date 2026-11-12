@@ -8,7 +8,9 @@ export const GET: APIRoute = async ({ url }) => {
 
     try {
         if (action === 'catalog') {
-            const res = await fetch(`${aiUrl}/api/v1/admin/openrouter-catalog`);
+            const forceRefresh = url.searchParams.get('force_refresh') === 'true';
+            const catalogUrl = `${aiUrl}/api/v1/admin/openrouter-catalog${forceRefresh ? '?force_refresh=true' : ''}`;
+            const res = await fetch(catalogUrl);
             const data = await res.json();
             return new Response(JSON.stringify(data), {
                 status: res.status,

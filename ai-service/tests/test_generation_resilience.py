@@ -1,10 +1,16 @@
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
-from openai import AuthenticationError, RateLimitError, APIConnectionError, APITimeoutError
-from services.generation_service import generation_service
-from services.trace_service import GenerationTracer
 from fastapi.testclient import TestClient
 from main import app
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    RateLimitError,
+)
+from services.generation_service import generation_service
+from services.trace_service import GenerationTracer
 
 client = TestClient(app)
 
@@ -120,3 +126,60 @@ async def test_generate_template_connection_error_handling():
         assert tracer.trace_data["error"] is not None
         assert tracer.trace_data["error"]["status_code"] == 502
         assert tracer.trace_data["error"]["error_type"] == "ConnectionError"
+
+
+@pytest.mark.asyncio
+async def test_cancel_generation_active_job():
+    import asyncio
+    from services.generation_tracker import generation_tracker
+
+    job_id = "test_cancel_123"
+    generation_tracker.register_job(job_id, "eval-test-uuid", "EVALUACION")
+
+    # Crear una tarea asyncio simulada que duerme
+    async def dummy_coro():
+        await asyncio.sleep(10)
+
+    task = asyncio.create_task(dummy_coro())
+    generation_tracker.register_task(job_id, task)
+
+    # Invocar endpoint de cancelación
+    response = client.post(f"/api/v1/generate/cancel/{job_id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] is True
+    assert data["status"] == "CANCELADO"
+    assert data["job_id"] == job_id
+
+    # Verificar que la tarea asyncio fue cancelada o está en proceso de cancelación
+    assert task.cancelling() > 0 or task.cancelled()
+    try:
+        await task
+    except asyncio.CancelledError:
+        pass
+    assert task.cancelled()
+
+    # Verificar estado en tracker
+    job = generation_tracker.get_job(job_id)
+    assert job is not None
+    assert job["status"] == "CANCELADO"
+
+
+def test_cancel_generation_not_found():
+    response = client.post("/api/v1/generate/cancel/job_inexistente_999")
+    assert response.status_code == 404
+
+
+def test_cancel_generation_already_completed():
+    from services.generation_tracker import generation_tracker
+
+    job_id = "test_already_done_456"
+    generation_tracker.register_job(job_id, "eval-test-uuid", "EVALUACION")
+    generation_tracker.complete_job(job_id, "archivo-123", "Prueba Final.pdf")
+
+    response = client.post(f"/api/v1/generate/cancel/{job_id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["success"] is True
+    assert data["status"] == "COMPLETADO"
+

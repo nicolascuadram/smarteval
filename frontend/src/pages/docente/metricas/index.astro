@@ -1,0 +1,13 @@
+---
+import DocenteLayout from "../../../layouts/DocenteLayout.astro";
+import { DocenteMetricsView } from "../../../components/metricas/DocenteMetricsView";
+---
+
+<DocenteLayout
+    title="Métricas"
+    context="global"
+    activeTab="metricas"
+    breadcrumbs={[{ label: "Métricas", href: "/docente/metricas" }]}
+>
+    <DocenteMetricsView client:load />
+</DocenteLayout>

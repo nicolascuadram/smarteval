@@ -1,6 +1,6 @@
 ---
 import DocenteLayout from "../../../../../layouts/DocenteLayout.astro";
-import { EvaluationsTable } from "../../../../../components/docente/evaluaciones/EvaluationsTable";
+import { EvaluationsTable } from '@components/evaluaciones/EvaluationsTable';
 import { CourseService } from "../../../../../services/CourseService";
 
 const { id_curso } = Astro.params;
@@ -27,8 +27,8 @@ try {
     courseId={id_curso}
     breadcrumbs={[
         { label: "Cursos", href: "/docente/cursos" },
-        { label: courseTitle, href: `/docente/curso/${id_curso}/evaluaciones` },
-        { label: "Evaluaciones" },
+        { label: courseTitle, href: `/docente/curso/${id_curso}` },
+        { label: "Evaluaciones", href: `/docente/curso/${id_curso}/evaluaciones` },
     ]}
 >
     <EvaluationsTable client:load courseId={id_curso} />

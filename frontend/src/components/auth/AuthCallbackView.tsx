@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '../../utils/supabase';
-import { loadUserProfile } from '../../stores/authStore';
-import { getHomeRouteByRole } from '../../utils/auth-helpers';
+import { AuthService } from '@services/access/AuthService';
+import { loadUserProfile } from '@core/stores/authStore';
+import { getHomeRouteByRole } from '@core/utils/auth-helpers';
 import {
     CircleCheckIcon,
     AlertCircleIcon,
     RotateCwIcon,
     LogInIcon,
     ShieldAlertIcon,
-} from '../icons/react/Icons';
+} from '@components/icons/react/Icons';
 
 type CallbackStatus = 'verifying' | 'success' | 'unauthorized_domain' | 'error';
 
@@ -31,7 +31,7 @@ export const AuthCallbackView: React.FC = () => {
 
             if (!isDomainValid) {
                 try {
-                    await supabase.auth.signOut();
+                    await AuthService.signOut();
                 } catch (err) {
                     console.error('Error cerrando sesión no autorizada:', err);
                 }
@@ -43,6 +43,25 @@ export const AuthCallbackView: React.FC = () => {
                     );
                 }
                 return;
+            }
+
+            if (email.endsWith('@utalca.cl')) {
+                const isAutorizado = await AuthService.isDocenteAutorizado(email);
+                if (!isAutorizado) {
+                    try {
+                        await AuthService.signOut();
+                    } catch (err) {
+                        console.error('Error cerrando sesión no autorizada:', err);
+                    }
+
+                    if (isMounted) {
+                        setStatus('unauthorized_domain');
+                        setErrorMessage(
+                            'Acceso denegado: Tu correo institucional (@utalca.cl) no se encuentra autorizado en la lista blanca de docentes. Solicita acceso al administrador de SmartEval.'
+                        );
+                    }
+                    return;
+                }
             }
 
             if (isMounted) {
@@ -90,10 +109,10 @@ export const AuthCallbackView: React.FC = () => {
             // 2. Si viene código de autorización PKCE, intercambiarlo por sesión
             if (searchParams.has('code')) {
                 try {
-                    const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(
+                    const data = await AuthService.exchangeCodeForSession(
                         searchParams.get('code')!
                     );
-                    if (!exchangeError && data?.user) {
+                    if (data?.user) {
                         await processUser(data.user);
                         return;
                     }
@@ -105,7 +124,7 @@ export const AuthCallbackView: React.FC = () => {
             // 3. Suscribirse a cambios del estado de autenticación (procesa tokens en hash)
             const {
                 data: { subscription },
-            } = supabase.auth.onAuthStateChange(async (event, session) => {
+            } = AuthService.onAuthStateChange(async (event, session) => {
                 if (!isMounted) return;
                 if ((event === 'SIGNED_IN' || event === 'USER_UPDATED' || session) && session?.user) {
                     await processUser(session.user);
@@ -115,12 +134,9 @@ export const AuthCallbackView: React.FC = () => {
 
             // 4. Verificar si ya existe una sesión activa
             try {
-                const {
-                    data: { session },
-                    error: sessionError,
-                } = await supabase.auth.getSession();
+                const session = await AuthService.getSession();
 
-                if (session?.user && !sessionError) {
+                if (session?.user) {
                     await processUser(session.user);
                     return;
                 }
@@ -152,7 +168,7 @@ export const AuthCallbackView: React.FC = () => {
     }, []);
 
     return (
-        <div className="w-full max-w-md bg-white border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
+        <div className="w-full max-w-md bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col items-center text-center gap-6">
             {status === 'verifying' && (
                 <>
                     <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center">
@@ -171,7 +187,7 @@ export const AuthCallbackView: React.FC = () => {
 
             {status === 'success' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-success-bg text-success flex items-center justify-center">
                         <CircleCheckIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">
@@ -182,7 +198,7 @@ export const AuthCallbackView: React.FC = () => {
                             Sesión iniciada correctamente. Redirigiendo a tu portal institucional...
                         </p>
                     </div>
-                    <div className="w-full bg-emerald-50 text-emerald-800 text-xs rounded-lg p-3 border border-emerald-200">
+                    <div className="w-full bg-success-bg text-success text-xs rounded-lg p-3 border border-success-border">
                         Redirigiendo a tu portal en unos instantes...
                     </div>
                 </>
@@ -190,7 +206,7 @@ export const AuthCallbackView: React.FC = () => {
 
             {status === 'unauthorized_domain' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-red-50 text-error flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-error-bg text-error flex items-center justify-center">
                         <ShieldAlertIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">
@@ -202,7 +218,7 @@ export const AuthCallbackView: React.FC = () => {
                                 'Acceso denegado: Únicamente se permite el acceso a cuentas institucionales de la Universidad de Talca (@utalca.cl o @alumnos.utalca.cl).'}
                         </p>
                     </div>
-                    <div className="w-full bg-amber-50 text-amber-800 text-xs rounded-lg p-3 border border-amber-200 text-start">
+                    <div className="w-full bg-warning-bg text-warning text-xs rounded-lg p-3 border border-warning-border text-start">
                         Por motivos de seguridad, solo los correos corporativos o de estudiante oficiales de la UTalca pueden acceder a la plataforma.
                     </div>
                     <div className="w-full pt-2">
@@ -219,7 +235,7 @@ export const AuthCallbackView: React.FC = () => {
 
             {status === 'error' && (
                 <>
-                    <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
+                    <div className="w-16 h-16 rounded-full bg-warning-bg text-warning flex items-center justify-center">
                         <AlertCircleIcon size={36} />
                     </div>
                     <div className="flex flex-col gap-2">
