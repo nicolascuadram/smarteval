@@ -134,12 +134,12 @@ describe('AuthService - Recuperación de Contraseña con Brevo (Fase 2)', () => 
     });
 
     describe('3. updatePassword', () => {
-        it('debe rechazar contraseñas con menos de 6 caracteres', async () => {
+        it('debe rechazar contraseñas que no cumplan la política de seguridad estricta', async () => {
             await expect(AuthService.updatePassword('12345')).rejects.toThrow(
-                'La contraseña debe tener al menos 6 caracteres.'
+                'La contraseña debe cumplir con las políticas de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y carácter especial).'
             );
             await expect(AuthService.updatePassword('')).rejects.toThrow(
-                'La contraseña debe tener al menos 6 caracteres.'
+                'La contraseña debe cumplir con las políticas de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y carácter especial).'
             );
         });
 
@@ -186,9 +186,9 @@ describe('AuthService - Recuperación de Contraseña con Brevo (Fase 2)', () => 
             );
         });
 
-        it('debe rechazar contraseñas con menos de 6 caracteres', async () => {
+        it('debe rechazar contraseñas que no cumplan la política de seguridad estricta', async () => {
             await expect(AuthService.signUp('alumno@alumnos.utalca.cl', '12345')).rejects.toThrow(
-                'La contraseña debe tener al menos 6 caracteres.'
+                'La contraseña debe cumplir con las políticas de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y carácter especial).'
             );
         });
 
