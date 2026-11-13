@@ -4,6 +4,7 @@ import { useAuth } from '@core/hooks/useAuth';
 import { loadUserProfile } from '@core/stores/authStore';
 import { getHomeRouteByRole, isAuthorizedForPath } from '@core/utils/auth-helpers';
 import { feedback } from '@core/utils/feedback';
+import { validatePasswordStrength } from '@core/utils/password-validator';
 import { EyeIcon, EyeOffIcon, MailIcon, RotateCwIcon, AlertCircleIcon } from '@components/icons/react/Icons';
 import { Modal } from '@components/ui';
 
@@ -104,6 +105,16 @@ export const AuthForm = () => {
         e.preventDefault();
         const cleanEmail = email.trim();
         setLoading(true);
+
+        const passwordValidation = validatePasswordStrength(password);
+        if (!passwordValidation.isValid) {
+            feedback.error(
+                'Contraseña no segura',
+                'La contraseña debe contener al menos 12 caracteres, incluir mayúsculas, minúsculas, números y un carácter especial.'
+            );
+            setLoading(false);
+            return;
+        }
 
         try {
             const data = await AuthService.signUp(cleanEmail, password);

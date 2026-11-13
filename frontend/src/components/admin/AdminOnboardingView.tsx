@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@core/hooks/useAuth';
 import { AuthService } from '@services/access/AuthService';
 import { feedback } from '@core/utils/feedback';
+import { validatePasswordStrength } from '@core/utils/password-validator';
 import { Logo } from '@components/ui/Logo';
 import {
     MailIcon,
@@ -10,7 +11,6 @@ import {
     EyeOffIcon,
     CheckIcon,
     CircleCheckIcon,
-    ShieldCheckIcon,
     RotateCwIcon,
     AlertCircleIcon,
     LogOutIcon,
@@ -77,42 +77,11 @@ export const AdminOnboardingView: React.FC<AdminOnboardingViewProps> = ({ initia
         return () => clearInterval(interval);
     }, [countdown]);
 
-    // Reglas de seguridad de contraseña
-    const passwordRules = useMemo(() => {
-        return [
-            {
-                id: 'length',
-                label: 'Mínimo 12 caracteres',
-                valid: password.length >= 12,
-            },
-            {
-                id: 'uppercase',
-                label: 'Al menos una letra mayúscula (A-Z)',
-                valid: /[A-Z]/.test(password),
-            },
-            {
-                id: 'lowercase',
-                label: 'Al menos una letra minúscula (a-z)',
-                valid: /[a-z]/.test(password),
-            },
-            {
-                id: 'number',
-                label: 'Al menos un dígito numérico (0-9)',
-                valid: /[0-9]/.test(password),
-            },
-            {
-                id: 'special',
-                label: 'Al menos un carácter especial (!@#$%^&*...)',
-                valid: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
-            },
-        ];
-    }, [password]);
-
-    const passedRulesCount = useMemo(() => {
-        return passwordRules.filter((r) => r.valid).length;
-    }, [passwordRules]);
-
-    const allRulesPassed = passedRulesCount === 5;
+    // Reglas de seguridad de contraseña estandarizadas
+    const passwordValidation = useMemo(() => validatePasswordStrength(password), [password]);
+    const passwordRules = passwordValidation.rules;
+    const passedRulesCount = passwordValidation.passedCount;
+    const allRulesPassed = passwordValidation.isValid;
     const passwordsMatch = password.length > 0 && password === confirmPassword;
     const canSubmitStep2 = allRulesPassed && passwordsMatch && !isSubmitting;
 
