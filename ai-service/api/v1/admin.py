@@ -40,7 +40,7 @@ class ProbeEmbeddingDTO(BaseModel):
 
 
 class MigrateDimensionDTO(BaseModel):
-    new_dimension: int = Field(..., description="Nueva dimensión vectorial para la base de datos", ge=128, le=4096)
+    new_dimension: int = Field(..., description="Nueva dimensión vectorial para la base de datos", ge=128, le=16000)
 
 
 @router.get("/config")

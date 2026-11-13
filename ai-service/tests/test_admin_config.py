@@ -116,6 +116,51 @@ def test_migrate_dimension():
         assert data["new_dimension"] == 1024
 
 
+@pytest.mark.parametrize("high_dim", [2048, 3072, 4096, 16000])
+def test_migrate_dimension_high_dimensions(high_dim):
+    with patch("api.v1.admin.get_supabase_client") as mock_client:
+        mock_rpc = MagicMock()
+        mock_rpc.execute.return_value = MagicMock(data=None)
+        mock_client.return_value.rpc.return_value = mock_rpc
+
+        response = client.post("/api/v1/admin/migrate-dimension", json={"new_dimension": high_dim})
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "success"
+        assert data["new_dimension"] == high_dim
+        mock_client.return_value.rpc.assert_called_with(
+            "cambiar_dimension_embeddings",
+            {"nueva_dimension": high_dim},
+        )
+
+
+def test_migrate_dimension_exceeds_max_limit():
+    response = client.post("/api/v1/admin/migrate-dimension", json={"new_dimension": 16001})
+    assert response.status_code == 422
+
+
+def test_migrate_dimension_below_min_limit():
+    response = client.post("/api/v1/admin/migrate-dimension", json={"new_dimension": 64})
+    assert response.status_code == 422
+
+
+def test_probe_embedding_high_dimension_nemotron():
+    with patch("services.config_service.config_service.get_active_api_key", return_value="dummy-key"):
+        with patch("services.config_service.config_service.get_embedding_dimension", return_value=1536):
+            with patch("openai.resources.embeddings.AsyncEmbeddings.create", side_effect=Exception("No credits")):
+                response = client.post(
+                    "/api/v1/admin/probe-embedding",
+                    json={"model_id": "nvidia/nemotron-3-embed-1b"},
+                )
+                assert response.status_code == 200
+                data = response.json()
+                assert data["model_id"] == "nvidia/nemotron-3-embed-1b"
+                assert data["detected_dimension"] == 2048
+                assert data["current_db_dimension"] == 1536
+                assert data["is_compatible"] is False
+                assert data["source"] == "known_registry"
+
+
 def test_openrouter_catalog_fallback_on_network_error():
     # Cuando httpx falla, debe entregar el catálogo de contingencia
     with patch("httpx.AsyncClient.get", side_effect=Exception("Connection refused")):
