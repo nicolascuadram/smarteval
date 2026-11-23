@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { AuthService } from '@services/access/AuthService';
 import { feedback } from '@core/utils/feedback';
+import { validatePasswordStrength } from '@core/utils/password-validator';
+import { PasswordStrengthMeter } from '@components/auth/PasswordStrengthMeter';
 import {
     EyeIcon,
     EyeOffIcon,
@@ -107,16 +109,19 @@ export const ResetPasswordForm: React.FC = () => {
     }, []);
 
     // Validaciones en tiempo real
-    const isMinLength = password.length >= 6;
+    const passwordValidation = validatePasswordStrength(password);
     const isMatch = password === confirmPassword && confirmPassword.length > 0;
     const hasConfirm = confirmPassword.length > 0;
-    const canSubmit = isMinLength && isMatch && !loading;
+    const canSubmit = passwordValidation.isValid && isMatch && !loading;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!isMinLength) {
-            feedback.error('Contraseña inválida', 'La contraseña debe contener al menos 6 caracteres.');
+        if (!passwordValidation.isValid) {
+            feedback.error(
+                'Contraseña inválida',
+                'La contraseña debe cumplir con las políticas de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y carácter especial).'
+            );
             return;
         }
 
@@ -267,7 +272,7 @@ export const ResetPasswordForm: React.FC = () => {
                             autoComplete="new-password"
                             className={`w-full bg-surface border border-border rounded-lg pl-4 pr-11 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary text-heading transition-colors ${!showPassword ? 'secure-password-mask' : ''}`}
                             style={!showPassword ? ({ WebkitTextSecurity: 'disc' } as React.CSSProperties) : undefined}
-                            placeholder="Mínimo 6 caracteres"
+                            placeholder="••••••••••••"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={loading}
@@ -319,17 +324,20 @@ export const ResetPasswordForm: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Validaciones en tiempo real */}
-                <div className="bg-tertiary/40 rounded-lg p-3 text-xs space-y-1.5 border border-border/50">
-                    <div className={`flex items-center gap-1.5 ${isMinLength ? 'text-success font-medium' : 'text-neutral'}`}>
-                        <CircleCheckIcon size={14} className={isMinLength ? 'text-success' : 'text-neutral/60'} />
-                        <span>Mínimo 6 caracteres</span>
+                {/* Medidor de Fortaleza de Contraseña */}
+                <PasswordStrengthMeter password={password} />
+
+                {/* Validación de coincidencia de contraseñas */}
+                {hasConfirm && (
+                    <div className={`flex items-center gap-1.5 text-xs px-1 ${isMatch ? 'text-success font-medium' : 'text-error font-medium'}`}>
+                        {isMatch ? (
+                            <CircleCheckIcon size={14} className="text-success" />
+                        ) : (
+                            <AlertCircleIcon size={14} className="text-error" />
+                        )}
+                        <span>{isMatch ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden'}</span>
                     </div>
-                    <div className={`flex items-center gap-1.5 ${hasConfirm ? (isMatch ? 'text-success font-medium' : 'text-error font-medium') : 'text-neutral'}`}>
-                        <CircleCheckIcon size={14} className={hasConfirm ? (isMatch ? 'text-success' : 'text-error') : 'text-neutral/60'} />
-                        <span>Las contraseñas coinciden</span>
-                    </div>
-                </div>
+                )}
 
                 {/* Botón: Guardar Nueva Contraseña */}
                 <button
