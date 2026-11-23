@@ -776,7 +776,7 @@ COMMENT ON TABLE public.tabla_configuracion_ia IS 'Configuración global de Inte
 INSERT INTO public.tabla_configuracion_ia (id) VALUES (1)
 ON CONFLICT (id) DO NOTHING;
 
--- Función para cambiar dimensión de embeddings dinámicamente
+-- Función para cambiar dimensión de embeddings dinámicamente con soporte de alta dimensionalidad (> 2000)
 CREATE OR REPLACE FUNCTION public.cambiar_dimension_embeddings(nueva_dimension INT)
 RETURNS VOID
 LANGUAGE plpgsql
@@ -784,8 +784,23 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 BEGIN
+    -- 1. Vaciar la tabla de vectores previa para evitar incompatibilidad de dimensiones
     TRUNCATE TABLE public.tabla_vector;
+
+    -- 2. Eliminar el índice HNSW existente para permitir la alteración a cualquier dimensión (hasta 16.000)
+    DROP INDEX IF EXISTS public.idx_contexto_embeddings_hnsw;
+
+    -- 3. Modificar la columna al nuevo tamaño vectorial
     EXECUTE format('ALTER TABLE public.tabla_vector ALTER COLUMN embedding TYPE VECTOR(%s);', nueva_dimension);
+
+    -- 4. Recrear el índice HNSW únicamente si la dimensión es soportada (<= 2000 dimensiones)
+    -- Si la dimensión es mayor a 2000 (ej. 2048, 3072, 4096), pgvector realiza búsqueda exacta KNN (Sequential Scan SIMD)
+    -- con 100% de recall y altísimo rendimiento en la escala del sistema.
+    IF nueva_dimension <= 2000 THEN
+        EXECUTE 'CREATE INDEX IF NOT EXISTS idx_contexto_embeddings_hnsw ON public.tabla_vector USING hnsw (embedding vector_cosine_ops);';
+    END IF;
+
+    -- 5. Recrear match_documents con la nueva dimensión
     EXECUTE format('
         CREATE OR REPLACE FUNCTION public.match_documents (
             query_embedding VECTOR(%s),
@@ -818,10 +833,12 @@ BEGIN
         $func$;
     ', nueva_dimension);
 
+    -- 6. Actualizar configuración global
     UPDATE public.tabla_configuracion_ia
     SET dimension_embedding = nueva_dimension, updated_at = NOW()
     WHERE id = 1;
 
+    -- 7. Invalidar estado de indexación de archivos
     UPDATE public.tabla_archivo
     SET estado_indexacion = 'NOT_INDEXED'
     WHERE id IS NOT NULL;

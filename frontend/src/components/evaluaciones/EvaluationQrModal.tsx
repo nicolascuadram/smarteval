@@ -39,7 +39,7 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
             if (e.key === 'Escape') {
                 setIsProjecting(false);
                 if (document.fullscreenElement) {
-                    document.exitFullscreen().catch(() => {});
+                    document.exitFullscreen().catch(() => { });
                 }
             }
         };
@@ -72,7 +72,7 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
     const handleExitProjecting = () => {
         setIsProjecting(false);
         if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
+            document.exitFullscreen().catch(() => { });
         }
     };
 
@@ -147,11 +147,9 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
                                 <span className="text-xs font-bold text-primary uppercase tracking-wider">
                                     Modo Proyección en Aula
                                 </span>
-                                <span className="text-xs text-neutral">|</span>
-                                <span className="text-xs text-neutral font-medium">SmartEval Live</span>
                             </div>
                             <p className="text-xs text-neutral hidden sm:block">
-                                Universidad de Talca • Plataforma Pedagógica
+                                SmartEval
                             </p>
                         </div>
                     </div>
@@ -160,7 +158,7 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
                         <button
                             type="button"
                             onClick={toggleFullscreen}
-                            className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-surface text-heading text-xs font-semibold hover:bg-secondary transition-colors cursor-pointer"
+                            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 min-h-10 rounded-xl border border-border bg-surface text-heading text-xs font-semibold hover:bg-secondary transition-colors cursor-pointer"
                             title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
                         >
                             {isFullscreen ? <Minimize2Icon size={16} /> : <Maximize2Icon size={16} />}
@@ -169,7 +167,7 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
                         <button
                             type="button"
                             onClick={handleExitProjecting}
-                            className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl bg-secondary hover:bg-tertiary border border-border text-heading text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-2 px-4 py-2 min-h-10 rounded-xl bg-secondary hover:bg-tertiary border border-border text-heading text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                         >
                             <span>Salir</span>
                             <kbd className="px-1.5 py-0.5 text-[10px] bg-surface rounded border border-border text-neutral font-mono shadow-2xs">ESC</kbd>
@@ -261,7 +259,7 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
 
                 {/* Pie de Página Institucional */}
                 <footer className="w-full flex justify-between items-center shrink-0 border-t border-border/60 pt-3 text-xs text-neutral">
-                    <span className="font-medium">Universidad de Talca • SmartEval</span>
+                    <span className="font-medium">Universidad de Talca</span>
                     <span className="hidden sm:inline">Presiona <kbd className="px-1.5 py-0.5 text-[10px] bg-secondary rounded border border-border text-heading font-mono shadow-2xs">ESC</kbd> para salir</span>
                 </footer>
             </div>

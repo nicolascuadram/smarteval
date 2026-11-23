@@ -1,5 +1,6 @@
 import { supabase } from '../../utils/supabase';
 import type { Usuario } from '../../types/database.types';
+import { validatePasswordStrength } from '@core/utils/password-validator';
 
 export class AuthService {
     // Valida si un correo pertenece a la Universidad de Talca (@utalca.cl o @alumnos.utalca.cl)
@@ -84,8 +85,8 @@ export class AuthService {
             throw new Error('Debes utilizar un correo institucional (@utalca.cl o @alumnos.utalca.cl).');
         }
 
-        if (password.length < 6) {
-            throw new Error('La contraseña debe tener al menos 6 caracteres.');
+        if (!validatePasswordStrength(password).isValid) {
+            throw new Error('La contraseña debe cumplir con las políticas de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y carácter especial).');
         }
 
         let rol: 'ESTUDIANTE' | 'DOCENTE' = 'ESTUDIANTE';
@@ -160,8 +161,8 @@ export class AuthService {
             throw new Error('Las cuentas de docentes deben pertenecer exclusivamente al dominio @utalca.cl.');
         }
 
-        if (password.length < 6) {
-            throw new Error('La contraseña debe tener al menos 6 caracteres.');
+        if (!validatePasswordStrength(password).isValid) {
+            throw new Error('La contraseña debe cumplir con las políticas de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y carácter especial).');
         }
 
         // 1. Crear el usuario en Supabase Auth con metadata de rol DOCENTE
@@ -268,8 +269,8 @@ export class AuthService {
 
     // Actualizar la contraseña del usuario en sesión activa de recuperación
     static async updatePassword(newPassword: string) {
-        if (!newPassword || newPassword.length < 6) {
-            throw new Error('La contraseña debe tener al menos 6 caracteres.');
+        if (!newPassword || !validatePasswordStrength(newPassword).isValid) {
+            throw new Error('La contraseña debe cumplir con las políticas de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y carácter especial).');
         }
 
         const { data, error } = await supabase.auth.updateUser({
