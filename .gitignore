@@ -32,10 +32,6 @@ pnpm-debug.log*
 # docs
 docs/
 
-# agents
-.agents/
-skills-lock.json
-
 # runtime volumes & database data
 backend/volumes/db/data/
 
