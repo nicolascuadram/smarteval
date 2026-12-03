@@ -509,20 +509,9 @@ USING (
     OR CURRENT_USER = 'service_role'
 )
 WITH CHECK (
-    (
-        public.fn_puede_gestionar_evaluacion(ref_evaluacion, (SELECT auth.uid()))
-        OR public.fn_es_admin((SELECT auth.uid()))
-        OR CURRENT_USER = 'service_role'
-    )
-    AND (
-        estado_visibilidad != 'VISIBLE'::public.estado_visibilidad_archivo
-        OR EXISTS (
-            SELECT 1
-            FROM public.tabla_evaluacion e
-            WHERE e.id = ref_evaluacion
-              AND e.estado = 'VISIBLE'::public.estado_evaluacion
-        )
-    )
+    public.fn_puede_gestionar_evaluacion(ref_evaluacion, (SELECT auth.uid()))
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
 );
 
 CREATE POLICY "Permitir eliminar archivos"

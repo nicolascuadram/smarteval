@@ -12,6 +12,7 @@ import {
     BookOpenIcon,
     Maximize2Icon,
     Minimize2Icon,
+    InfoIcon,
 } from '@components/icons/react/Icons';
 import type { Curso } from '@core/types/database.types';
 
@@ -215,6 +216,14 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                             </div>
                         </div>
 
+                        {/* Aviso de acceso institucional en proyector */}
+                        <div className="p-3 rounded-xl bg-tertiary/70 border border-border flex items-start gap-2.5 text-xs text-neutral">
+                            <InfoIcon size={16} className="text-primary shrink-0 mt-0.5" />
+                            <span>
+                                <strong className="text-heading">Requiere cuenta institucional:</strong> este QR dirige al portal de la asignatura (a diferencia del QR individual de una evaluación, que permite acceso a invitados en cursos públicos).
+                            </span>
+                        </div>
+
                         {/* Acceso Directo por Enlace */}
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 p-3 bg-secondary/30 rounded-xl border border-border/70">
                             <div className="min-w-0 flex-1">
@@ -316,7 +325,15 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                         )}
                     </div>
                     <span className="text-xs text-neutral text-center max-w-xs">
-                        Los estudiantes que escaneen este código accederán directamente al portal del curso.
+                        Los estudiantes que escaneen este código accederán al portal de la asignatura.
+                    </span>
+                </div>
+
+                {/* Aviso sobre inicio de sesión institucional */}
+                <div className="p-3 rounded-xl bg-tertiary/70 border border-border flex items-start gap-2.5 text-xs text-neutral">
+                    <InfoIcon size={16} className="text-primary shrink-0 mt-0.5" />
+                    <span>
+                        Este código QR dirige al portal de la asignatura y requiere que el estudiante inicie sesión con su cuenta institucional (a diferencia del QR de una evaluación, que permite acceso directo a invitados en cursos públicos).
                     </span>
                 </div>
 

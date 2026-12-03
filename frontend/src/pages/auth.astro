@@ -10,7 +10,15 @@ import AuthSection from "../components/auth/AuthSection.astro";
     backUrl="/"
     requireAuth={false}
 >
-    <div class="w-full flex flex-col items-center justify-center">
+    <div class="w-full flex flex-col items-center justify-center gap-4">
         <AuthSection />
+        <p class="text-center pb-2">
+            <a
+                href="/privacidad"
+                class="text-xs text-neutral hover:text-primary underline-offset-4 hover:underline transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 rounded"
+            >
+                Política de Privacidad y Uso de Datos
+            </a>
+        </p>
     </div>
 </EstudianteLayout>

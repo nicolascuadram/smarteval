@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StudentService, type StudentCourseDetail } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
 import { ListPagination } from '@components/ui';
+import type { TipoEvaluacion } from '@core/types/database.types';
+import { formatTipoEvaluacion } from '@core/utils/formatters';
 import {
     CalendarIcon,
     UserRoundIcon,
@@ -12,7 +14,19 @@ import {
     CircleCheckIcon,
     ShieldCheckIcon,
     FileTextIcon,
+    SearchIcon,
+    XIcon,
+    ListFilterIcon,
 } from '@components/icons/react/Icons';
+
+const EVALUATION_TYPES: TipoEvaluacion[] = [
+    'PRUEBA',
+    'LABORATORIO',
+    'TAREA',
+    'PROYECTO',
+    'QUIZ',
+    'OTRO',
+];
 
 interface StudentCourseDetailViewProps {
     courseId: string;
@@ -22,6 +36,8 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
     const { user, loading: authLoading } = useAuth();
     const [detail, setDetail] = useState<StudentCourseDetail | null>(null);
     const [loading, setLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [tipoFilter, setTipoFilter] = useState<'ALL' | TipoEvaluacion>('ALL');
 
     useEffect(() => {
         if (authLoading) return;
@@ -47,8 +63,22 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
         };
     }, [authLoading, courseId, user?.id]);
 
-    const visibleEvaluaciones = detail?.evaluaciones?.filter((ev) => ev.estado === 'VISIBLE') || [];
-    const pagination = usePagination(visibleEvaluaciones, 5, [courseId]);
+    const visibleEvaluaciones = useMemo(
+        () => detail?.evaluaciones?.filter((ev) => ev.estado === 'VISIBLE') || [],
+        [detail?.evaluaciones]
+    );
+
+    const filteredEvaluaciones = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+        return visibleEvaluaciones.filter((ev) => {
+            const matchesTipo = tipoFilter === 'ALL' || ev.tipo === tipoFilter;
+            if (!matchesTipo) return false;
+            if (!query) return true;
+            return ev.titulo.toLowerCase().includes(query);
+        });
+    }, [visibleEvaluaciones, searchQuery, tipoFilter]);
+
+    const pagination = usePagination(filteredEvaluaciones, 5, [courseId, searchQuery, tipoFilter]);
 
     if (loading) {
         return (
@@ -100,19 +130,19 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
         <div className="flex flex-col gap-6">
             {/* Banner de Modo Ayudante si el estudiante tiene asignación */}
             {isAyudante && (
-                <div className="bg-heading border border-heading text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 overflow-hidden">
+                <div className="bg-tertiary border border-primary/25 text-heading rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 overflow-hidden">
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                        <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-secondary flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0 mt-0.5">
                             <ShieldCheckIcon size={20} />
                         </div>
                         <div className="flex flex-col min-w-0 flex-1">
-                            <span className="text-badge font-bold uppercase tracking-wider text-secondary">
+                            <span className="text-badge font-bold uppercase tracking-wider text-primary">
                                 Permisos de Equipo Docente
                             </span>
-                            <h2 className="text-sm sm:text-base font-bold text-white leading-tight">
+                            <h2 className="text-sm sm:text-base font-bold text-heading leading-tight">
                                 Eres Ayudante en este curso
                             </h2>
-                            <p className="text-xs text-secondary mt-1 leading-relaxed">
+                            <p className="text-xs text-body mt-1 leading-relaxed">
                                 Tienes acceso concedido para colaborar en la administración de evaluaciones, archivos e instrumentos académicos.
                             </p>
                         </div>
@@ -120,7 +150,7 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
 
                     <a
                         href={`/docente/curso/${curso.id}/evaluaciones`}
-                        className="w-full sm:w-auto bg-surface hover:bg-tertiary text-primary active:scale-95 transition-all font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-xs shrink-0 no-underline"
+                        className="btn btn-primary w-full sm:w-auto font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shrink-0 no-underline shadow-2xs"
                     >
                         <FolderIcon size={16} />
                         <span>Ir al Panel de Gestor</span>
@@ -193,19 +223,86 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
 
             {/* Listado de Evaluaciones */}
             <section className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <h2 className="text-base font-bold text-heading tracking-tight flex items-center gap-2">
                         <span>Evaluaciones de la Asignatura</span>
                         <span className="text-xs font-semibold text-neutral px-2 py-0.5 bg-tertiary rounded-full">
                             {visibleEvaluaciones.length}
                         </span>
                     </h2>
+
+                    {visibleEvaluaciones.length > 0 && (
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+                            <div className="relative w-full sm:w-56">
+                                <input
+                                    type="text"
+                                    id="search-course-evaluations"
+                                    name="search"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Buscar evaluación..."
+                                    className="w-full min-h-[40px] bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs"
+                                />
+                                <SearchIcon
+                                    size={16}
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading"
+                                        aria-label="Limpiar búsqueda"
+                                    >
+                                        <XIcon size={14} />
+                                    </button>
+                                )}
+                            </div>
+
+                            <div className="relative w-full sm:w-44">
+                                <ListFilterIcon
+                                    size={15}
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder pointer-events-none"
+                                />
+                                <select
+                                    id="filter-course-evaluations-type"
+                                    value={tipoFilter}
+                                    onChange={(e) => setTipoFilter(e.target.value as 'ALL' | TipoEvaluacion)}
+                                    aria-label="Filtrar por tipo de evaluación"
+                                    className="w-full min-h-[40px] bg-surface border border-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-heading focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs cursor-pointer"
+                                >
+                                    <option value="ALL">Todos los tipos</option>
+                                    {EVALUATION_TYPES.map((tipo) => (
+                                        <option key={tipo} value={tipo}>
+                                            {formatTipoEvaluacion(tipo)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {visibleEvaluaciones.length === 0 ? (
                     <div className="bg-surface border border-border rounded-2xl p-6 text-center text-xs text-neutral flex flex-col items-center gap-2">
                         <FileTextIcon size={24} className="text-placeholder" />
                         <span>Este curso aún no tiene evaluaciones publicadas.</span>
+                    </div>
+                ) : filteredEvaluaciones.length === 0 ? (
+                    <div className="bg-surface border border-border rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-3 shadow-2xs">
+                        <p className="text-xs sm:text-sm text-neutral">
+                            No se encontraron evaluaciones que coincidan con los filtros aplicados.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setTipoFilter('ALL');
+                            }}
+                            className="btn btn-secondary btn-sm text-xs font-semibold rounded-xl"
+                        >
+                            Limpiar filtros
+                        </button>
                     </div>
                 ) : (
                     <>

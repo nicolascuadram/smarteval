@@ -59,6 +59,21 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
 
     const isPdf = file ? (file.tipo_mime.includes('pdf') || file.nombre.toLowerCase().endsWith('.pdf')) : false;
 
+    const initialVisibilidad: EstadoVisibilidadArchivo = file
+        ? file.estado_visibilidad || (file.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE')
+        : 'OCULTO';
+
+    const initialScheduledDate = file?.fecha_disponibilidad
+        ? (() => {
+              const d = new Date(file.fecha_disponibilidad);
+              return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+          })()
+        : '';
+
+    const visibilityChanged =
+        visibilidad !== initialVisibilidad ||
+        (visibilidad === 'PROGRAMADO' && scheduledDate !== initialScheduledDate);
+
     useEffect(() => {
         if (file) {
             setNombre(file.nombre);
@@ -67,9 +82,9 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
             setQrPosition('TOP_RIGHT');
             setShowEvalPrompt(false);
 
-            const initialVisibilidad: EstadoVisibilidadArchivo =
+            const initVis: EstadoVisibilidadArchivo =
                 file.estado_visibilidad || (file.fecha_disponibilidad ? 'PROGRAMADO' : 'VISIBLE');
-            setVisibilidad(initialVisibilidad);
+            setVisibilidad(initVis);
 
             if (file.fecha_disponibilidad) {
                 const d = new Date(file.fecha_disponibilidad);
@@ -113,14 +128,17 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                 });
             }
 
-            // 2. Actualizar los demás metadatos (nombre, tipo, visibilidad, fecha)
-            const updated = await FileService.updateFile(file.id, {
+            // 2. Actualizar metadatos sin tocar estado_visibilidad
+            let updated = await FileService.updateFileMetadata(file.id, {
                 nombre,
                 tipo_documento: tipoDoc,
-                estado_visibilidad: visibilidad,
-                fecha_disponibilidad: fechaDisponibilidad,
                 qr_inyectado: injectQr,
             });
+
+            // 3. Actualizar visibilidad en query separada solo si cambió o si se publicó la evaluación
+            if (visibilityChanged || publishEvaluationFirst) {
+                updated = await FileService.updateFileVisibility(file.id, visibilidad, fechaDisponibilidad);
+            }
 
             feedback.success('Configuración guardada', `Se actualizaron los parámetros de "${updated.nombre}".`);
             setShowEvalPrompt(false);
@@ -148,7 +166,7 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
             }
         }
 
-        if (visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO') {
+        if (visibilityChanged && visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO') {
             setShowEvalPrompt(true);
             return;
         }
@@ -204,7 +222,15 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                         <div className="bg-warning-bg border border-warning-border text-warning text-xs px-3.5 py-2.5 rounded-xl flex items-start gap-2 animate-in fade-in duration-100">
                             <AlertCircleIcon size={15} className="text-warning shrink-0 mt-0.5" />
                             <span>
-                                La evaluación está actualmente <strong>Oculta</strong>. Al guardar el archivo como visible, se solicitará hacer visible la evaluación.
+                                {visibilityChanged ? (
+                                    <>
+                                        La evaluación está actualmente <strong>Oculta</strong>. Al guardar el archivo como visible, se solicitará hacer visible la evaluación.
+                                    </>
+                                ) : (
+                                    <>
+                                        La evaluación está actualmente <strong>Oculta</strong>; este archivo permanecerá retenido para estudiantes hasta que publiques la evaluación.
+                                    </>
+                                )}
                             </span>
                         </div>
                     )}

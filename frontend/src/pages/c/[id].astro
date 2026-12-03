@@ -14,6 +14,7 @@ const isQr = srcParam === "qr";
 
 let course: Curso | null = null;
 let isPublic = false;
+let requiresAuth = false;
 let accessDenied = false;
 let error: string | null = null;
 
@@ -29,16 +30,13 @@ if (!id) {
             isPublic = await StudentAccessService.isCoursePublic(course.id);
             const user = await getAuthenticatedUser(Astro.request, Astro.url);
 
-            if (isPublic) {
-                // Curso público: redirigir directamente al curso
+            if (!user) {
+                requiresAuth = true;
+            } else if (isPublic) {
+                // Curso público con sesión activa: redirigir directamente al portal del curso
                 return Astro.redirect(`/estudiante/curso/${course.id}`);
             } else {
                 // Curso restringido: permitir a titular, gestores, ADMIN o estudiantes en lista blanca
-                if (!user) {
-                    const returnUrl = encodeURIComponent(`/c/${course.id}${isQr ? "?src=qr" : ""}`);
-                    return Astro.redirect(`/auth?redirect=${returnUrl}`);
-                }
-
                 let hasAccess = course.ref_docente === user.id;
 
                 if (!hasAccess) {
@@ -79,6 +77,9 @@ if (!id) {
         error = "Ocurrió un error al verificar el acceso a la asignatura.";
     }
 }
+const returnUrl = course
+    ? encodeURIComponent(`/c/${course.id}${isQr ? "?src=qr" : ""}`)
+    : "";
 ---
 
 <EstudianteLayout
@@ -89,7 +90,56 @@ if (!id) {
     requireAuth={false}
 >
     <div class="w-full max-w-xl mx-auto py-8">
-        {accessDenied && course ? (
+        {requiresAuth && course ? (
+            <div class="bg-surface rounded-3xl border border-border p-6 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5 max-w-xl mx-auto">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <span class="px-3 py-1 text-micro font-bold uppercase rounded-full bg-primary/10 text-primary border border-primary/20 self-center">
+                        {isPublic ? "Acceso Institucional" : "Acceso Restringido"}
+                    </span>
+                    <h1 class="text-xl sm:text-2xl font-bold text-heading">
+                        {course.nombre}
+                    </h1>
+                    {(course.codigo || course.periodo) && (
+                        <p class="text-xs font-semibold text-neutral tabular-nums">
+                            {course.codigo ? `${course.codigo} • ` : ""}{course.periodo}
+                        </p>
+                    )}
+                    <p class="text-neutral text-xs sm:text-sm leading-relaxed mt-1">
+                        {isPublic
+                            ? "El acceso al portal completo de esta asignatura requiere iniciar sesión con tu cuenta institucional (@utalca.cl o @alumnos.utalca.cl)."
+                            : "El docente ha configurado esta asignatura con acceso restringido. Inicia sesión con tu cuenta institucional para verificar tu autorización."}
+                    </p>
+                </div>
+
+                <div class="p-3.5 bg-tertiary/70 border border-border rounded-xl flex items-start gap-2.5 text-xs text-neutral w-full text-left">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary shrink-0 mt-0.5" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 16v-4"></path>
+                        <path d="M12 8h.01"></path>
+                    </svg>
+                    <span>
+                        {isPublic
+                            ? "Para acceder como invitado sin iniciar sesión a una evaluación pública, debes escanear el código QR específico de esa evaluación."
+                            : "Solo los estudiantes registrados por el docente en la nómina del curso podrán ingresar al portal de la asignatura."}
+                    </span>
+                </div>
+
+                <a
+                    href={`/auth?redirect=${returnUrl}`}
+                    class="btn btn-primary min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-xs w-full sm:w-auto"
+                >
+                    <span>Iniciar Sesión Institucional</span>
+                    <ArrowRightIcon size={16} />
+                </a>
+            </div>
+        ) : accessDenied && course ? (
             <div class="bg-surface rounded-3xl border border-border p-8 sm:p-10 text-center shadow-xs flex flex-col items-center gap-5">
                 <div class="w-16 h-16 rounded-2xl bg-warning-bg text-warning border border-warning-border flex items-center justify-center">
                     <GraduationCapIcon size={36} />

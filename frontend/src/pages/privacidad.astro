@@ -1,0 +1,110 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ShieldCheckIcon from "@assets/icons/ShieldCheckIcon.astro";
+import ArrowRightIcon from "@assets/icons/ArrowRightIcon.astro";
+---
+
+<Layout
+    title="Política de Privacidad y Uso de Datos | SmartEval"
+    description="Información transparente sobre el tratamiento de identidad institucional, trazabilidad QR, notificaciones Web Push, IA documental y seguridad en SmartEval."
+>
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 flex flex-col gap-8">
+        <header class="bg-surface border border-border rounded-3xl p-6 sm:p-10 shadow-xs flex flex-col gap-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-micro font-bold uppercase tracking-wider self-start">
+                <ShieldCheckIcon size={14} />
+                <span>Transparencia Institucional</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-heading tracking-tight">
+                Política de Privacidad y Uso de Datos
+            </h1>
+
+            <p class="text-sm sm:text-base text-body leading-relaxed">
+                SmartEval es una plataforma académica desarrollada para la <strong>Universidad de Talca</strong>. Este documento describe de forma clara y honesta qué datos técnicos y académicos procesamos, con qué finalidad y cómo protegemos la información de docentes y estudiantes.
+            </p>
+        </header>
+
+        <div class="flex flex-col gap-5">
+            <section class="bg-surface border border-border rounded-2xl p-6 shadow-xs flex flex-col gap-2.5">
+                <h2 class="text-lg font-bold text-heading">
+                    1. Identidad y acceso institucional
+                </h2>
+                <p class="text-sm text-body leading-relaxed">
+                    El acceso autenticado a SmartEval opera mediante cuentas institucionales de la Universidad de Talca (<code class="text-xs font-mono bg-tertiary px-1.5 py-0.5 rounded border border-border">@utalca.cl</code> para docentes y administración, y <code class="text-xs font-mono bg-tertiary px-1.5 py-0.5 rounded border border-border">@alumnos.utalca.cl</code> para estudiantes), integradas con <strong>Microsoft Entra ID</strong>.
+                </p>
+                <p class="text-sm text-neutral leading-relaxed">
+                    Los permisos se asignan según rol (<span class="font-semibold text-heading">ESTUDIANTE</span>, <span class="font-semibold text-heading">DOCENTE</span>, <span class="font-semibold text-heading">ADMIN</span>) y, cuando corresponde, autorización contextual para ayudantes o listas blancas de asignaturas restringidas.
+                </p>
+            </section>
+
+            <section class="bg-surface border border-border rounded-2xl p-6 shadow-xs flex flex-col gap-2.5">
+                <h2 class="text-lg font-bold text-heading">
+                    2. Trazabilidad de acceso mediante códigos QR
+                </h2>
+                <p class="text-sm text-body leading-relaxed">
+                    Las evaluaciones alojadas en asignaturas configuradas como públicas permiten el acceso directo mediante código QR (identificado técnicamente con el parámetro <code class="text-xs font-mono bg-tertiary px-1.5 py-0.5 rounded border border-border">?src=qr</code>) sin exigir que el estudiante inicie sesión.
+                </p>
+                <p class="text-sm text-neutral leading-relaxed">
+                    Cuando accedes sin cuenta a una evaluación pública, la trazabilidad de descarga o visualización se registra de forma <strong>anónima</strong> para métricas agregadas del curso. Si decides iniciar sesión institucional (por ejemplo, para ingresar al portal completo de una asignatura), el acceso queda asociado a tu usuario autenticado.
+                </p>
+            </section>
+
+            <section class="bg-surface border border-border rounded-2xl p-6 shadow-xs flex flex-col gap-2.5">
+                <h2 class="text-lg font-bold text-heading">
+                    3. Notificaciones Web Push (VAPID) revocables
+                </h2>
+                <p class="text-sm text-body leading-relaxed">
+                    La aplicación web progresiva (PWA) ofrece notificaciones Web Push basadas en el estándar <strong>VAPID</strong> para avisar oportunamente sobre nuevas evaluaciones, pautas o material académico publicado en tus cursos.
+                </p>
+                <p class="text-sm text-neutral leading-relaxed">
+                    La suscripción es completamente voluntaria, requiere tu consentimiento explícito en el navegador y almacena únicamente el endpoint técnico y las llaves criptográficas de entrega. Puedes revocarla en cualquier momento desde tu <a href="/estudiante/perfil" class="text-primary font-semibold hover:underline">perfil de estudiante</a> o desde los permisos de tu navegador.
+                </p>
+            </section>
+
+            <section class="bg-surface border border-border rounded-2xl p-6 shadow-xs flex flex-col gap-2.5">
+                <h2 class="text-lg font-bold text-heading">
+                    4. Procesamiento documental con Inteligencia Artificial (OpenRouter)
+                </h2>
+                <p class="text-sm text-body leading-relaxed">
+                    Para asistir a los docentes en la generación y estructuración de instrumentos de evaluación (flujos RAG y plantillas), SmartEval utiliza modelos de lenguaje a través de <strong>OpenRouter</strong>.
+                </p>
+                <div class="p-3.5 rounded-xl bg-tertiary/70 border border-border text-xs sm:text-sm text-body">
+                    <strong class="text-heading">Garantía de aislamiento de datos:</strong> hacia los proveedores de IA se envían exclusivamente fragmentos de materiales académicos y documentos subidos por el docente. <strong>Nunca</strong> se envían datos personales, correos, identificadores ni registros de estudiantes.
+                </div>
+            </section>
+
+            <section class="bg-surface border border-border rounded-2xl p-6 shadow-xs flex flex-col gap-2.5">
+                <h2 class="text-lg font-bold text-heading">
+                    5. Seguridad técnica de la infraestructura
+                </h2>
+                <p class="text-sm text-body leading-relaxed">
+                    Toda comunicación entre tu navegador y los servicios de SmartEval se transmite cifrada mediante <strong>TLS/HTTPS</strong>. En la capa de persistencia, la base de datos PostgreSQL (Supabase) aplica políticas estrictas de <strong>seguridad a nivel de fila (RLS)</strong> para garantizar que cada usuario solo acceda a los recursos autorizados.
+                </p>
+                <p class="text-sm text-neutral leading-relaxed">
+                    Los archivos, documentos y evaluaciones en PDF se resguardan en <strong>buckets de almacenamiento privados</strong> y se entregan mediante URLs firmadas o controles de acceso validados en servidor.
+                </p>
+            </section>
+        </div>
+
+        <footer class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-border">
+            <span class="text-xs text-neutral">
+                SmartEval • Universidad de Talca
+            </span>
+            <div class="flex items-center gap-3">
+                <a
+                    href="/"
+                    class="btn btn-secondary min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                >
+                    <span>Volver al Inicio</span>
+                </a>
+                <a
+                    href="/auth"
+                    class="btn btn-primary min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                >
+                    <span>Iniciar Sesión</span>
+                    <ArrowRightIcon size={15} />
+                </a>
+            </div>
+        </footer>
+    </main>
+</Layout>

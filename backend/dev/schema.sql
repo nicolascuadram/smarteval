@@ -1203,6 +1203,43 @@ COMMENT ON FUNCTION public.fn_completar_onboarding_admin() IS
 GRANT EXECUTE ON FUNCTION public.fn_completar_onboarding_admin() TO authenticated;
 
 -- =========================================================================
+-- TRIGGER DE VALIDACIÓN DE VISIBILIDAD DE ARCHIVOS (INV-FILE-01)
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_validar_visibilidad_archivo()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_eval_estado public.estado_evaluacion;
+BEGIN
+    IF (TG_OP = 'INSERT' AND NEW.estado_visibilidad = 'VISIBLE'::public.estado_visibilidad_archivo)
+       OR (TG_OP = 'UPDATE' AND OLD.estado_visibilidad IS DISTINCT FROM NEW.estado_visibilidad
+           AND NEW.estado_visibilidad = 'VISIBLE'::public.estado_visibilidad_archivo) THEN
+        SELECT estado INTO v_eval_estado
+        FROM public.tabla_evaluacion
+        WHERE id = NEW.ref_evaluacion;
+
+        IF v_eval_estado = 'OCULTO'::public.estado_evaluacion THEN
+            RAISE EXCEPTION 'No es posible publicar un archivo como VISIBLE mientras la evaluación asociada esté OCULTO.';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_validar_visibilidad_archivo() IS
+'Impide insertar o transicionar un archivo a VISIBLE mientras su evaluación asociada se encuentre en estado OCULTO, permitiendo editar metadatos de archivos ya visibles.';
+
+DROP TRIGGER IF EXISTS trg_validar_visibilidad_archivo ON public.tabla_archivo;
+CREATE TRIGGER trg_validar_visibilidad_archivo
+    BEFORE INSERT OR UPDATE ON public.tabla_archivo
+    FOR EACH ROW
+    EXECUTE FUNCTION public.fn_validar_visibilidad_archivo();
+
+-- =========================================================================
 -- TABLA DE CONTROL DE MIGRACIONES (_schema_migrations)
 -- =========================================================================
 CREATE TABLE IF NOT EXISTS public._schema_migrations (

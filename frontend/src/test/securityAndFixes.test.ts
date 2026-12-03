@@ -249,7 +249,7 @@ describe('Seguridad y Correcciones Sub-ola 4A (SEC-01, SEC-02, UX-04.1)', () => 
                 FileService.uploadPhysicalFile(fakeFile, {
                     ref_evaluacion: 'eval-1',
                     ref_gestor: 'doc-1',
-                    tipo_documento: 'GUIA',
+                    tipo_documento: 'DOCUMENTO',
                     estado_visibilidad: 'PROGRAMADO',
                     fecha_disponibilidad: null,
                 })
