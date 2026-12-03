@@ -173,5 +173,46 @@ def test_notify_generation_error_with_explicit_course_id():
     assert mock_notif_table.insert.called
     payload = mock_notif_table.insert.call_args[0][0]
     assert payload["ref_curso"] == "curso_explicit_999"
-    assert payload["url_destino"] == "/docente/curso/curso_explicit_999/evaluacion/eval_explicit"
+    assert payload["url_destino"] == "/docente/curso/curso_explicit_999/evaluacion/eval_explicit/generar-ia"
     assert payload["titulo"] == "Error en generación: Rúbrica de Proyecto"
+
+
+def test_notify_generation_error_without_course_id_uses_safe_fallback():
+    """
+    Verifica que si course_id es None y no se logra resolver desde tabla_evaluacion,
+    url_destino use el fallback seguro '/docente/cursos' en lugar de una ruta 404.
+    """
+    mock_supabase = MagicMock()
+
+    mock_eval_table = MagicMock()
+    mock_eval_table.select.return_value.eq.return_value.single.return_value.execute.side_effect = Exception("DB timeout")
+
+    mock_notif_table = MagicMock()
+    mock_notif_table.insert.return_value.execute.return_value.data = [
+        {"id": "notif_err_fallback"}
+    ]
+
+    def table_router(table_name):
+        if table_name == "tabla_evaluacion":
+            return mock_eval_table
+        if table_name == "tabla_notificacion":
+            return mock_notif_table
+        return MagicMock()
+
+    mock_supabase.table.side_effect = table_router
+
+    service = TemplatePersistenceService(bucket_name="material-evaluaciones")
+
+    with patch("services.template_persistence_service.get_supabase_client", return_value=mock_supabase):
+        res = service.notify_generation_error(
+            eval_id="eval_orphan",
+            ref_gestor="docente_1",
+            doc_name="Prueba Sin Curso",
+            error_msg="Error de conexión",
+            course_id=None,
+        )
+
+    assert res == {"id": "notif_err_fallback"}
+    payload = mock_notif_table.insert.call_args[0][0]
+    assert payload["ref_curso"] is None
+    assert payload["url_destino"] == "/docente/cursos"

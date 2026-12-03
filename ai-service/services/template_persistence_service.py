@@ -240,7 +240,11 @@ class TemplatePersistenceService:
             "tipo_evento": "IA_GENERACION_ERROR",
             "titulo": f"Error en generación: {clean_doc_name}",
             "mensaje": f'No se pudo completar la estructuración de "{clean_doc_name}". {error_msg}',
-            "url_destino": f"/docente/curso/{course_id}/evaluacion/{eval_id}" if course_id else f"/evaluacion/{eval_id}",
+            "url_destino": (
+                f"/docente/curso/{course_id}/evaluacion/{eval_id}/generar-ia"
+                if course_id
+                else "/docente/cursos"
+            ),
             "metadata": {
                 "eval_id": eval_id,
                 "nombre_documento": doc_name,
