@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CheckIcon, ChevronDownIcon } from '@components/icons/react/Icons';
 
 export interface FilterSelectOption {
@@ -30,11 +30,31 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
     align = 'right',
 }) => {
     const [open, setOpen] = useState(false);
+    const [placement, setPlacement] = useState<'down' | 'up'>('down');
+    const [maxMenuHeight, setMaxMenuHeight] = useState<number>(256);
     const containerRef = useRef<HTMLDivElement>(null);
     const autoId = useId();
     const listboxId = `${id || autoId}-listbox`;
 
     const selectedOption = options.find((opt) => opt.value === value) || options[0];
+
+    const updateMenuPosition = useCallback(() => {
+        if (!containerRef.current || typeof window === 'undefined') return;
+        const rect = containerRef.current.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom - 12;
+        const spaceAbove = rect.top - 12;
+        const neededHeight = Math.min(268, options.length * 38 + 16);
+        const shouldFlipUp = spaceBelow < neededHeight && spaceAbove > spaceBelow;
+
+        setPlacement(shouldFlipUp ? 'up' : 'down');
+        const availableSpace = shouldFlipUp ? spaceAbove : spaceBelow;
+        setMaxMenuHeight(Math.min(256, Math.max(120, Math.floor(availableSpace - 8))));
+    }, [options.length]);
+
+    useLayoutEffect(() => {
+        if (!open) return;
+        updateMenuPosition();
+    }, [open, updateMenuPosition]);
 
     useEffect(() => {
         if (!open) return;
@@ -51,14 +71,18 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
             }
         };
 
+        window.addEventListener('resize', updateMenuPosition);
+        window.addEventListener('scroll', updateMenuPosition, true);
         document.addEventListener('mousedown', handlePointerDown);
         document.addEventListener('keydown', handleKeyDown);
 
         return () => {
+            window.removeEventListener('resize', updateMenuPosition);
+            window.removeEventListener('scroll', updateMenuPosition, true);
             document.removeEventListener('mousedown', handlePointerDown);
             document.removeEventListener('keydown', handleKeyDown);
         };
-    }, [open]);
+    }, [open, updateMenuPosition]);
 
     const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
         if (disabled || options.length === 0) return;
@@ -114,9 +138,10 @@ export const FilterSelect: React.FC<FilterSelectProps> = ({
                     id={listboxId}
                     role="listbox"
                     aria-label={ariaLabel}
-                    className={`absolute top-full mt-1.5 min-w-full w-max max-w-[300px] max-h-64 overflow-y-auto bg-surface border border-border rounded-xl shadow-lg p-1.5 z-30 flex flex-col gap-0.5 ${
-                        align === 'left' ? 'left-0' : 'right-0'
-                    }`}
+                    style={{ maxHeight: `${maxMenuHeight}px` }}
+                    className={`absolute min-w-full w-max max-w-[300px] overflow-y-auto bg-surface border border-border rounded-xl shadow-lg p-1.5 z-30 flex flex-col gap-0.5 ${
+                        placement === 'up' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                    } ${align === 'left' ? 'left-0' : 'right-0'}`}
                 >
                     {options.map((opt) => {
                         const isSelected = opt.value === value;

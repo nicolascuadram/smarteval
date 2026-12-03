@@ -204,11 +204,19 @@ El sistema DEBE (SHALL) permitir a los gestores subir documentos de cualquier fo
 - **THEN** el sistema elimina inmediatamente `[storagePath, rawStoragePath]` del bucket de almacenamiento y arroja una excepción al cliente.
 
 ### Requirement: Guarda de Dependencia de Visibilidad de Archivos
-El sistema DEBE (SHALL) bloquear cualquier intento de publicar un archivo como visible si la evaluación a la que pertenece se encuentra en estado oculto.
+El sistema DEBE (SHALL) bloquear la creación o nueva transición de un archivo hacia `VISIBLE` cuando la evaluación contenedora está en `OCULTO`, permitiendo en cambio editar metadatos de archivos que ya estaban en `VISIBLE` mediante la separación entre `FileService.updateFileMetadata` y `FileService.updateFileVisibility`.
 
 #### Scenario: Intento de subir o actualizar archivo a VISIBLE en evaluación oculta
-- **WHEN** un usuario solicita asignar `estado_visibilidad = 'VISIBLE'` a un archivo cuya evaluación contenedora tiene `estado = 'OCULTO'`
-- **THEN** la operación es rechazada en la capa de servicios (`FileService.ts`) y por la política RLS de `tabla_archivo` (incluido el guardado desde `TemplateService.ts`).
+- **WHEN** un usuario solicita insertar un archivo con `estado_visibilidad = 'VISIBLE'` o transicionar un archivo desde `OCULTO` o `PROGRAMADO` hacia `VISIBLE` mientras la evaluación contenedora tiene `estado = 'OCULTO'`
+- **THEN** la operación es rechazada en la capa de servicios (`FileService.updateFileVisibility` / `uploadPhysicalFile` / `registerExternalMedia`) y por el trigger `trg_validar_visibilidad_archivo` en `tabla_archivo` (incluido el guardado desde `TemplateService.ts`).
+
+#### Scenario: Edición de metadatos de un archivo ya VISIBLE en evaluación oculta
+- **WHEN** un docente edita únicamente metadatos (`nombre`, `tipo_documento`, `qr_inyectado` o `es_destacado`) en `FileSettingsModal.tsx` o mediante `FileService.updateFileMetadata` sobre un archivo que ya posee `estado_visibilidad = 'VISIBLE'` dentro de una evaluación en `OCULTO`
+- **THEN** el sistema actualiza los metadatos exitosamente sin modificar `estado_visibilidad`, preservando su configuración para cuando la evaluación sea publicada.
+
+#### Scenario: Re-procesamiento de QR en archivo ya VISIBLE con evaluación oculta
+- **WHEN** el docente ejecuta `FileService.reprocessPdfQr` sobre un PDF con `estado_visibilidad = 'VISIBLE'` cuya evaluación está en `OCULTO`
+- **THEN** `reprocessPdfQr` invoca `FileService.updateFileMetadata` actualizando `qr_inyectado` sin intentar una transición de visibilidad ni ser bloqueado por RLS o trigger.
 
 ---
 
@@ -362,6 +370,40 @@ La tabla de archivos y recursos de evaluación DEBE (SHALL) ofrecer una llamada 
 #### Scenario: Disparo de subida desde mensaje de tabla vacía
 - **WHEN** un docente, administrador o ayudante autorizado (`tabla_gestor_curso`) accede a la pestaña de archivos de una evaluación sin recursos registrados
 - **THEN** el componente `FilesTable.tsx` incluye un botón interactivo resaltado que al ser pulsado abre el modal de subida o nuevo archivo.
+
+### Requirement: Filtrado de Materiales Complementarios en Vista Estudiantil
+El sistema DEBE (SHALL) permitir al estudiante filtrar el listado inferior de materiales complementarios (`secondaryFiles`) en `EvaluationAccessGuard.tsx` por tipo de documento (`TODOS`, `DOCUMENTO`, `INSTRUMENTO`, `APOYO`), manteniendo siempre intactas y visibles las 2 *Hero Cards* oficiales superiores y reiniciando la paginación secundaria al cambiar el filtro.
+
+#### Scenario: Preservación de Hero Cards al filtrar materiales complementarios
+- **WHEN** el estudiante selecciona cualquier categoría (`DOCUMENTO`, `INSTRUMENTO` o `APOYO`) en los controles de filtro de la sección de materiales complementarios de `EvaluationAccessGuard.tsx`
+- **THEN** las 2 *Hero Cards* superiores (`officialDoc` y `officialInst`) permanecen completamente intactas sin ocultarse ni alterarse, y el filtro actúa exclusivamente sobre `secondaryFiles`.
+
+#### Scenario: Filtrado por tipo de material y reseteo de paginación secundaria
+- **WHEN** el estudiante cambia el filtro de tipo de documento en `secondaryFiles` desde `'TODOS'` a `'APOYO'` (u otra categoría)
+- **THEN** la lista inferior muestra únicamente los archivos secundarios cuyo `tipo_documento` coincide con la categoría elegida y `secondaryPagination` (`usePagination` de 5 elementos por página) se reinicia automáticamente a la página 1.
+
+#### Scenario: Estado vacío cuando una categoría no tiene materiales complementarios
+- **WHEN** existen archivos en `secondaryFiles` pero ninguno corresponde al `tipo_documento` seleccionado en el filtro
+- **THEN** la sección inferior muestra un aviso claro de que no hay materiales complementarios para esa categoría con opción de volver a `'TODOS'`, conservando visibles los controles de filtro y las *Hero Cards* superiores.
+
+### Requirement: Indicadores No Destructivos de Visibilidad Retenida en Evaluación Oculta
+Al ocultar una evaluación, el sistema DEBE (SHALL) conservar intactos los estados `VISIBLE` y `PROGRAMADO` de sus archivos en base de datos y reflejar dicha retención contextual en la interfaz docente (`FileRowItem.tsx` y `FilesTable.tsx`) sin destruir la configuración previa.
+
+#### Scenario: Badge de advertencia en archivo Visible dentro de evaluación oculta
+- **WHEN** `evaluationEstado === 'OCULTO'` y un archivo en `FileRowItem.tsx` tiene estado `'Visible'`
+- **THEN** el botón de estado muestra el indicador `[ ! Visible ]` con clases de advertencia (`bg-warning-bg text-warning border-warning-border`), ícono `AlertCircleIcon` y un tooltip accesible indicando que el archivo está marcado como visible pero oculto para estudiantes mientras la evaluación no sea publicada.
+
+#### Scenario: Tooltip JIT en archivo Programado dentro de evaluación oculta
+- **WHEN** `evaluationEstado === 'OCULTO'` y un archivo en `FileRowItem.tsx` tiene estado `'Programado'`
+- **THEN** el botón de estado muestra un tooltip accesible JIT informando que el archivo está programado pero permanecerá inaccesible para estudiantes mientras la evaluación siga oculta.
+
+#### Scenario: Franja contextual compacta con acción rápida de publicación en tabla de archivos
+- **WHEN** la evaluación tiene `estado === 'OCULTO'` y existe al menos 1 archivo (`>= 1`) con `estado_visibilidad === 'VISIBLE'` en `FilesTable.tsx`
+- **THEN** se renderiza una franja contextual compacta sobre la tabla advirtiendo que hay materiales visibles retenidos por el estado oculto de la evaluación, incluyendo un botón `"Publicar evaluación"` que al pulsarse ejecuta la publicación de la evaluación.
+
+#### Scenario: Ocultamiento de franja contextual cuando la evaluación es visible o no hay archivos visibles
+- **WHEN** la evaluación cambia a `estado === 'VISIBLE'` o ninguno de sus archivos tiene `estado_visibilidad === 'VISIBLE'`
+- **THEN** la franja contextual compacta no se renderiza en `FilesTable.tsx` y los archivos visibles muestran su badge estándar `Visible`.
 
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 

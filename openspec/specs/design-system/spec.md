@@ -84,3 +84,25 @@ El sistema DEBE (SHALL) proveer paginación universal desacoplada de scroll medi
 #### Scenario: Inmutabilidad estricta de scroll al cambiar de página
 - **WHEN** el usuario acciona los botones de página anterior o siguiente en `TableFooter` o `ListPagination`
 - **THEN** el sistema no invoca `window.scrollTo` ni altera la posición de desplazamiento de la ventana.
+
+### Requirement: Banner Contextual de Ayudante con Superficie Clara Institucional
+El banner de Modo Ayudante en [`StudentCourseDetailView.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/StudentCourseDetailView.tsx) DEBE (SHALL) renderizarse sobre una superficie clara institucional con acento Azul Académico UTalca, prohibiendo fondos oscuros invertidos (`bg-heading text-white`).
+
+#### Scenario: Renderizado del banner de ayudante con tokens claros institucionales
+- **WHEN** un estudiante con rol de ayudante (`isAyudante === true`) visualiza `/estudiante/curso/[id]` en `StudentCourseDetailView.tsx`
+- **THEN** el banner utiliza superficie `bg-tertiary border border-primary/25 text-heading`, el contenedor del ícono aplica `bg-primary/10 text-primary`, los textos mantienen contraste legible (`text-primary`, `text-heading`, `text-neutral`) y el enlace `"Ir al Panel de Gestor"` utiliza `btn btn-primary`.
+
+#### Scenario: Cumplimiento con detector estático de diseño
+- **WHEN** se ejecuta `pnpm run design:detect` tras actualizar el banner de ayudante
+- **THEN** la verificación estática finaliza sin infracciones ni anti-patrones visuales.
+
+### Requirement: Página de Error 404 Institucional
+El sistema DEBE (SHALL) proveer una página SSR personalizada `frontend/src/pages/404.astro` integrada con `Layout.astro` y los tokens normativos de `DESIGN.md`, presentando un mensaje claro en español y acciones de recuperación accesibles ante rutas inexistentes.
+
+#### Scenario: Navegación a ruta inexistente en SmartEval
+- **WHEN** un usuario solicita una ruta inexistente en el servidor Astro SSR
+- **THEN** el servidor responde con código HTTP `404` renderizando `frontend/src/pages/404.astro` dentro de `Layout.astro`, utilizando superficie `bg-surface`, borde `border-border`, tipografía `Public Sans` con un único `h1` y sin anti-patrones detectados por `pnpm run design:detect`.
+
+#### Scenario: Acciones de recuperación y accesibilidad en 404
+- **WHEN** el usuario visualiza la página `404.astro` en escritorio o dispositivo móvil
+- **THEN** dispone de un mensaje claro en español y tres controles accionables con área táctil mínima de `44px` (`min-h-[44px]`) y foco visible: *Ir al Inicio* (`href="/"`), *Escanear QR* (`href="/escaner"`) y *Volver atrás* (`history.back()` con respaldo a `/`).
