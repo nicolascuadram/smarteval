@@ -273,7 +273,7 @@ El sistema DEBE (SHALL) filtrar y listar los modelos con capacidad visual (`is_v
 | `frontend/src/pages/api/admin/config-ia.ts` | Proxy BFF autenticado (`ADMIN`) entre Astro y `/api/v1/admin/*` de `ai-service`. |
 | `ai-service/api/v1/admin.py` | Endpoints FastAPI (`/api/v1/admin/*`) protegidos con `X-Internal-Admin-Key`. |
 | `ai-service/services/config_service.py` | Servicio de lectura/escritura del Singleton `tabla_configuracion_ia`, caché y enmascaramiento. |
-| `backend/dev/schema.sql` (L184, L757-L846) | DDL de `tabla_docente_autorizado`, `tabla_configuracion_ia` y RPC `cambiar_dimension_embeddings`. |
-| `backend/dev/rls_policies.sql` (L587-L625) | Políticas RLS `admin_manage_config_ia` y `"Admin gestiona docentes autorizados"`. |
+| `backend/dev/schema.sql` (L184, L765-L854) | DDL de `tabla_docente_autorizado`, `tabla_configuracion_ia` y RPC `cambiar_dimension_embeddings`. |
+| `backend/dev/rls_policies.sql` (L823-L863) | Políticas RLS `admin_manage_config_ia` y `"Admin gestiona docentes autorizados"`. |
 | `frontend/src/test/AdminIaService.test.ts` | Suite Vitest de pruebas unitarias para `AdminIaService`. |
-| `ai-service/tests/test_admin_config.py` | Suite Pytest de 13 funciones (16 casos de prueba) para configuración, sondas y catálogos. |
+| `ai-service/tests/test_admin_config.py` | Suite Pytest de 16 funciones (29 casos de prueba) para configuración, `X-Internal-Admin-Key`, sondas y catálogos. |

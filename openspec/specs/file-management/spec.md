@@ -61,15 +61,14 @@ export interface Archivo {
     origen: OrigenDocumento;
     qr_inyectado: boolean;
     estado_visibilidad: EstadoVisibilidadArchivo;
-    fecha_disponibilidad?: string | null;
-    es_destacado: boolean;
+    fecha_disponibilidad: string | null;
+    es_destacado?: boolean;
     datos_plantilla?: any | null;
     es_contexto_ia: boolean;
     estado_indexacion: EstadoIndexacion;
     created_at: string;
     updated_at: string;
     gestor?: Usuario;
-    evaluacion?: Evaluacion;
     chunks_count?: number;
 }
 
@@ -104,7 +103,7 @@ export interface UpdateFileDTO {
   - `estado_indexacion public.estado_indexacion NOT NULL DEFAULT 'NOT_INDEXED'`.
   - `CONSTRAINT chk_archivo_datos_plantilla CHECK (datos_plantilla IS NULL OR origen IN ('PLANTILLA', 'IA'))`.
   - Índice parcial único `idx_archivo_destacado_unico` sobre `(ref_evaluacion, tipo_documento)` `WHERE es_destacado = TRUE AND tipo_documento IN ('DOCUMENTO', 'INSTRUMENTO')`.
-  - RPC `fn_asignar_archivo_destacado(p_archivo_id UUID, p_es_destacado BOOLEAN)` (`SECURITY DEFINER`) para alternar atómicamente el material oficial destacado.
+  - RPC `fn_asignar_archivo_destacado(p_archivo_id UUID) RETURNS BOOLEAN` (`SECURITY DEFINER`) para alternar atómicamente (modo *toggle*) el material oficial destacado.
 - **Bucket Supabase Storage:** `material-evaluaciones`
   - Visibilidad: Privada (`public: false`).
   - Límite de tamaño: 50 MB (`52428800 bytes`).
@@ -118,7 +117,7 @@ export interface UpdateFileDTO {
 > [!IMPORTANT]
 > Reglas técnicas y de seguridad inviolables del dominio de archivos:
 
-- **INV-FILE-01 (Guarda de Dependencia de Visibilidad):** Ningún archivo puede crearse ni actualizarse al estado `VISIBLE` si la evaluación asociada (`tabla_evaluacion.estado`) se encuentra en `OCULTO`. Cualquier intento es rechazado en la capa de servicios (`FileService.ts` y `TemplateService.saveTemplateDocument`) y en las políticas RLS endurecidas de `tabla_archivo` mediante `fn_puede_gestionar_evaluacion` y verificación del estado padre (`SEC-04`).
+- **INV-FILE-01 (Guarda de Dependencia de Visibilidad):** Ningún archivo puede crearse ni actualizarse al estado `VISIBLE` si la evaluación asociada (`tabla_evaluacion.estado`) se encuentra en `OCULTO`. Cualquier intento es rechazado en la capa de servicios (`FileService.ts`) y en las políticas RLS endurecidas de `tabla_archivo` (sobre las cuales descansa `TemplateService.saveTemplateDocument`) mediante `fn_puede_gestionar_evaluacion` y verificación del estado padre (`SEC-04`).
 - **INV-FILE-02 (Unicidad y Resistencia de Storage Path):** La ruta física `storage_path` es estrictamente única a nivel de base de datos (`uq_storage_path`) para evitar sobreescrituras involuntarias entre versiones o evaluaciones distintas.
 - **INV-FILE-03 (Copia Raw de Respaldo para PDFs):** Al subir cualquier archivo PDF, el sistema almacena simultáneamente la versión activa estampada y una copia limpia con sufijo `_raw.pdf` en Storage. Esta copia permite que el docente alterne, mueva o elimine la estampa del código QR sin pérdida de calidad ni necesidad de re-subir el archivo original.
 - **INV-FILE-04 (Consistencia de Disponibilidad Programada):** Si un archivo se marca como `PROGRAMADO`, debe proveerse una `fecha_disponibilidad` estrictamente futura (`> Date.now()`), validada con atributo `min` en los modales UI y verificada en `FileService.ts`. Si el estado cambia a `OCULTO` o `VISIBLE`, la `fecha_disponibilidad` debe purgarse (`null`).
@@ -209,7 +208,7 @@ El sistema DEBE (SHALL) bloquear cualquier intento de publicar un archivo como v
 
 #### Scenario: Intento de subir o actualizar archivo a VISIBLE en evaluación oculta
 - **WHEN** un usuario solicita asignar `estado_visibilidad = 'VISIBLE'` a un archivo cuya evaluación contenedora tiene `estado = 'OCULTO'`
-- **THEN** la operación es rechazada en la capa de servicios (`FileService.ts` / `TemplateService.ts`) y por la política RLS de `tabla_archivo`.
+- **THEN** la operación es rechazada en la capa de servicios (`FileService.ts`) y por la política RLS de `tabla_archivo` (incluido el guardado desde `TemplateService.ts`).
 
 ---
 

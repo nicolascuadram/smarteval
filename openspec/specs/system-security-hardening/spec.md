@@ -6,7 +6,11 @@ Define y hace cumplir las políticas normativas de seguridad, protección de dat
 ## Requirements
 
 ### Requirement: Cobertura universal de Row Level Security (RLS) en esquemas públicos y Storage
-Las 16 tablas del esquema `public` (incluida `_schema_migrations`) y `storage.objects` (`material-evaluaciones`) DEBEN (SHALL) tener RLS habilitado con políticas explícitas y restrictivas sin cláusulas permisivas `USING (true)` ni `WITH CHECK (true)`.
+Las 16 tablas del esquema `public` (incluida `_schema_migrations`) y `storage.objects` (`material-evaluaciones`) DEBEN (SHALL) tener RLS habilitado con políticas explícitas, sin cláusulas permisivas `USING (true)` ni `WITH CHECK (true)` en operaciones de escritura (`INSERT`, `UPDATE`, `DELETE`, `ALL`).
+
+#### Scenario: Excepciones controladas de lectura SELECT en tablas de catálogo y perfiles
+- **WHEN** se evalúan las políticas `FOR SELECT` en `tabla_usuario` y `tabla_curso`
+- **THEN** `tabla_usuario` permite `SELECT` a `authenticated` (`USING (true)`) para joins de perfiles y `tabla_curso` permite lectura pública (`USING (true)`) para resolución de metadatos en `/c/[id]` y `/e/[id]`, manteniendo bloqueadas las escrituras.
 
 #### Scenario: Bloqueo de acceso anónimo o no autorizado en tablas y migraciones
 - **WHEN** un cliente anónimo o sin privilegios consulta `tabla_usuario`, `tabla_curso`, `tabla_archivo`, `tabla_vector`, `tabla_configuracion_ia` o `_schema_migrations` vía PostgREST
@@ -66,7 +70,7 @@ El repositorio DEBE (SHALL) contar con scripts de verificación estática para a
 
 #### Scenario: Auditoría estricta de RLS y SECURITY DEFINER en BD
 - **WHEN** se ejecuta `pnpm run audit:db` (`scripts/audit-db-security.mjs`)
-- **THEN** el parser analiza `backend/dev/schema.sql` y `backend/dev/rls_policies.sql` detectando cualquier función `SECURITY DEFINER` sin `SET search_path = public, pg_temp` y cualquier política con `USING (true)` o `WITH CHECK (true)`.
+- **THEN** el parser analiza `backend/dev/schema.sql` y `backend/dev/rls_policies.sql` detectando cualquier función `SECURITY DEFINER` sin `SET search_path = public, pg_temp` (o `''`) y cualquier política permisiva (`USING (true)` o `WITH CHECK (true)`) en operaciones de escritura (`INSERT`, `UPDATE`, `DELETE`, `ALL`).
 
 ---
 

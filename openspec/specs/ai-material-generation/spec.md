@@ -113,7 +113,7 @@ export interface AiGenerationJob {
 - **`event: connected`:** Handshake inicial `{ job_id, status: 'CONECTADO' }`.
 - **`event: step`:** Actualización de fase del pipeline `{ job_id, pasoActual, totalPasos, descripcion, porcentaje }`.
 - **`event: pulse`:** Latido de actividad periódica `{ job_id, descripcion, porcentaje, tiempo_transcurrido }`.
-- **`event: completed`:** Finalización exitosa `{ job_id, status: 'COMPLETADO', archivo_id, nombre_archivo, url_editor, latencia_segundos?, tokens? }`. Cuando el backend no provee `url_editor` completo o el cliente recupera vía polling, el frontend construye `/docente/curso/${courseId}/evaluacion/${evalId}/plantilla?tipo=${tipo}&archivoId=${archivo_id}`.
+- **`event: completed`:** Finalización exitosa `{ job_id, status: 'COMPLETADO', archivo_id, nombre_archivo, url_editor?, latencia_segundos?, tokens? }` (`ai-service` no emite `url_editor` en el stream SSE). Cuando no se provee `url_editor` o el cliente recupera vía polling, el frontend construye `/docente/curso/${courseId}/evaluacion/${evalId}/plantilla?tipo=${tipo}&archivoId=${archivo_id}`.
 - **`event: error`:** Fallo fatal en el proceso `{ job_id, status: 'ERROR', error: string }`.
 - **`event: canceled`:** Confirmación de cancelación remota `{ job_id, status: 'CANCELADO', message: string }`.
 

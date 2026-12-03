@@ -297,7 +297,7 @@ Todo flujo de creación o actualización de contraseñas DEBE (SHALL) exigir el 
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
 - [ ] **DEBT-AUTH-01 (Seguridad de Cookies):** La cookie `sb-access-token` se escribe mediante JavaScript en el navegador (`document.cookie`), lo que impide marcarla con la bandera `HttpOnly`. Se recomienda evaluar un endpoint BFF en Astro (`/api/auth/session`) para gestionar cookies exclusivamente del lado del servidor.
-- [x] **DEBT-AUTH-02 (Políticas RLS Permisivas en `tabla_usuario` — RESUELTA en `SEC-04`):** Las políticas permisivas (`USING (true)` / `WITH CHECK (true)`) sobre `tabla_usuario` se reemplazan por reglas restrictivas apoyadas en helpers `SECURITY DEFINER` (`fn_es_admin`, `fn_rol_usuario`) para aislar lecturas y escrituras por propietario (`auth.uid() = id`) o `ADMIN`.
+- [x] **DEBT-AUTH-02 (Políticas RLS Permisivas en `tabla_usuario` — RESUELTA en `SEC-04`):** Las políticas permisivas (`USING (true)` / `WITH CHECK (true)`) sobre `tabla_usuario` se reemplazan en escrituras (`INSERT`/`UPDATE`/`DELETE`) por reglas restrictivas apoyadas en helpers `SECURITY DEFINER` (`fn_es_admin`, `fn_rol_usuario`) para aislar mutaciones por propietario (`auth.uid() = id`) o `ADMIN`, mientras `SELECT` permanece `TO authenticated USING (true)` para los joins de interfaz.
 - [ ] **DEBT-AUTH-03 (Restricción de Dominio en Base de Datos):** La restricción de dominios institucionales (`@utalca.cl`, `@alumnos.utalca.cl`) reside en `AuthService.ts` y `POST /api/admin/docentes`; `tabla_usuario` solo posee `CONSTRAINT chk_correo CHECK (correo LIKE '%@%')`.
 
 ---

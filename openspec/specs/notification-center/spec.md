@@ -218,8 +218,8 @@ El servicio DEBE (SHALL) inspeccionar periódicamente los archivos programados v
 | `frontend/src/components/notificaciones/DocenteNotificationsView.tsx` | Interfaz de bandeja de notificaciones y filtros para el cuerpo docente. |
 | `frontend/src/components/notificaciones/StudentNotificationsView.tsx` | Interfaz de notificaciones de evaluaciones y descargas para estudiantes. |
 | `frontend/src/components/notificaciones/NotificationPermissionPrompt.tsx` | Componente de UI interactivo para solicitar permisos Web Push a `ESTUDIANTE` (incluye guía iOS Safari). |
-| `backend/dev/schema.sql` (L288-390, L478-487) | Definición DDL de `tabla_notificacion`, `tabla_suscripcion`, `tabla_push_subscription` y publicación `supabase_realtime`. |
-| `backend/dev/rls_policies.sql` (L398-528) | Reglas RLS para lectura/escritura de notificaciones y suscripciones push. |
+| `backend/dev/schema.sql` (L290-391, L478-487) | Definición DDL de `tabla_notificacion`, `tabla_suscripcion`, `tabla_push_subscription` y publicación `supabase_realtime`. |
+| `backend/dev/rls_policies.sql` (L634-763) | Reglas RLS para lectura/escritura de notificaciones y suscripciones push. |
 | `frontend/src/test/NotificationDispatcherService.test.ts` | Suite de pruebas unitarias con Vitest para validación de despacho, purga 410/404 y revelación en cascada. |
-| `frontend/src/test/pushApi.test.ts` | Suite de 20 pruebas unitarias para endpoints `/api/push/*` y validación VAPID. |
+| `frontend/src/test/pushApi.test.ts` | Suite de 22 pruebas unitarias para endpoints `/api/push/*`, autenticación y validación VAPID. |
 | `frontend/src/test/pwa.test.ts` | Suite de 7 pruebas unitarias para manifiesto PWA y Service Worker (`sw.js`). |

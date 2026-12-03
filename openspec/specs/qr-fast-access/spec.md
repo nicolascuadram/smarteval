@@ -206,5 +206,5 @@ La ruta de evaluación `/e/[id]` DEBE (SHALL) admitir identificadores UUID y slu
 | `frontend/src/pages/e/[id].astro` | Endpoint SSR público para resolución de evaluaciones por UUID, con soporte de cascada JIT. |
 | `frontend/src/components/evaluaciones/EvaluationAccessGuard.tsx` | Guardián cliente que verifica autorización de cursos restringidos (whitelist y gestores) y registra acceso solo cuando `estado === 'VISIBLE'`. |
 | `frontend/src/services/academic/StudentService.ts` | Métodos `recordAccess` (con `upsert` en `tabla_suscripcion`), `getRecentEvaluations` y `getDiscoveredCourses` basados en `tabla_acceso`. |
-| `backend/dev/schema.sql` (L20-22, L261-285, L470-475) | Definición DDL de enum `tipo_acceso`, `tabla_acceso`, claves foráneas, índices y función `fn_es_curso_publico`. |
-| `backend/dev/rls_policies.sql` (L362-396) | Políticas RLS que permiten inserciones públicas de acceso y restringen la lectura a propietarios y docentes. |
+| `backend/dev/schema.sql` (L20-22, L261-285, L470-475, L860-871) | Definición DDL de enum `tipo_acceso`, `tabla_acceso`, claves foráneas, índices y función `fn_es_curso_publico`. |
+| `backend/dev/rls_policies.sql` (L598-632) | Políticas RLS que permiten inserciones públicas de acceso y restringen la lectura a propietarios y docentes. |

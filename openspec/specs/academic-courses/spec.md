@@ -108,7 +108,7 @@ export interface BatchAddResult {
   - `ref_docente UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE RESTRICT`.
   - `CONSTRAINT uq_curso_periodo UNIQUE (codigo, periodo)`.
   - Trigger `trg_validar_docente_curso` (`BEFORE INSERT OR UPDATE OF ref_docente`): verifica que el titular tenga rol `'DOCENTE'` o `'ADMIN'`.
-  - RLS endurecida (`SEC-04`): lectura restringida a usuarios autenticados (titular, gestores, `ADMIN`, o estudiantes con acceso al curso), e inserción/edición/eliminación restringida a `DOCENTE`/`ADMIN` titulares o gestores autorizados.
+  - RLS endurecida (`SEC-04`): lectura abierta (`SELECT USING (true)`) para resolución pública de metadatos de cursos en `/c/[id]` y `/e/[id]`, e inserción/edición/eliminación restringida a `DOCENTE`/`ADMIN` titulares (`ref_docente = auth.uid()` o `fn_es_admin`) y `service_role` (los gestores de `tabla_gestor_curso` no mutan directamente `tabla_curso`).
 - **`public.tabla_gestor_curso`:**
   - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
   - `ref_usuario UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE CASCADE`.

@@ -62,7 +62,7 @@ Microservicio backend en Python 3.12 (FastAPI 0.141, Pydantic v2, `AsyncOpenAI`,
 - **`GET /api/v1/context/status/{archivo_id}`:** Retorna el estado de indexación y el conteo de vectores.
 - **`GET /api/v1/health`:** Comprobación básica de disponibilidad del contenedor (`status: "ok"`).
 - **`GET /api/v1/db-health`:** Comprobación de conectividad leyendo la tabla legada `tabla_configuracion`.
-- **`/api/v1/admin/*`:** Endpoints administrativos (`GET /config`, `PUT /config`, `POST /validate-key`, `POST /probe-embedding`, `POST /migrate-dimension`, `GET /catalog`) protegidos con cabecera `X-Internal-Admin-Key` (`verify_internal_admin_key`).
+- **`/api/v1/admin/*`:** Endpoints administrativos (`GET /config`, `PUT /config`, `POST /validate-key`, `POST /probe-embedding`, `POST /migrate-dimension`, `GET /openrouter-catalog`) protegidos con cabecera `X-Internal-Admin-Key` (`verify_internal_admin_key`).
 
 ### Seguridad de Red y CORS
 - CORS en [`ai-service/main.py`](file:///c:/Users/nikoc/Desktop/Github/smarteval/ai-service/main.py) restringido a los orígenes declarados en `ALLOWED_ORIGINS` ([`core/config.py`](file:///c:/Users/nikoc/Desktop/Github/smarteval/ai-service/core/config.py)) con fallback a `SITE_URL` y localhost en desarrollo.
@@ -187,7 +187,7 @@ sequenceDiagram
 
     API->>Tracker: emit_step(95% - Persistencia y Notificación)
     API->>Persist: INSERT tabla_archivo + PDF placeholder + tabla_notificacion
-    API->>Tracker: emit_completed(100%, archivo_id, url_editor)
+    API->>Tracker: complete_job(archivo_id, nombre_archivo)
 ```
 
 ---
@@ -203,7 +203,7 @@ El sistema DEBE (SHALL) proveer extractores para PDF, DOCX, PPTX, XLSX, texto/c�
 
 #### Scenario: Procesamiento de Word (.docx), PowerPoint (.pptx) y Excel (.xlsx)
 - **WHEN** se indexa un archivo `.docx`, `.pptx` o `.xlsx`
-- **THEN** el parser correspondiente convierte tablas y diapositivas a formato Markdown, neutralizando XML malicioso con `defusedxml` en fallback si ocurre error de análisis.
+- **THEN** el parser correspondiente convierte tablas y diapositivas a formato Markdown; `pptx_parser` y `xlsx_parser` neutralizan XML malicioso con `defusedxml` en el fallback si ocurre error de análisis.
 
 #### Scenario: Procesamiento de texto, imágenes VLM y YouTube
 - **WHEN** se indexa texto/código, una imagen o un recurso `video/youtube`
@@ -334,4 +334,4 @@ El microservicio DEBE (SHALL) exigir la cabecera `X-Internal-Admin-Key` verifica
 - **Base de Datos y Extensiones:**
   - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): `tabla_vector` (`UUID`, `tsv`, HNSW/GIN), `match_documents_hybrid`, `match_documents` y `cambiar_dimension_embeddings`.
 - **Suites de Pruebas Pytest:**
-  - [`ai-service/tests/`](file:///c:/Users/nikoc/Desktop/Github/smarteval/ai-service/tests): Pruebas de salud, chunking, parsers, RAG, resiliencia y persistencia.
+  - [`ai-service/tests/`](file:///c:/Users/nikoc/Desktop/Github/smarteval/ai-service/tests): Pruebas de salud, chunking, parsers, RAG, resiliencia, persistencia y [`test_admin_config.py`](file:///c:/Users/nikoc/Desktop/Github/smarteval/ai-service/tests/test_admin_config.py) (16 funciones / 29 casos incluyendo `X-Internal-Admin-Key`).

@@ -40,7 +40,7 @@ export interface CourseHealthMetrics {
 - `CourseService.getCoursesByTeacher(teacherId)` y `CourseService.getCourseHealthMetrics(courseId)` ([`CourseService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/CourseService.ts)).
 - `EvaluationService.getEvaluationsByCourse(courseId)` ([`EvaluationService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/EvaluationService.ts)).
 - `FileService.getFilesByEvaluation(evalId)` ([`FileService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/FileService.ts)).
-- `getCurrentPeriod()` / `sortPeriodsDesc()` ([`period.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/utils/period.ts)).
+- `getCurrentPeriod()` / `comparePeriods()` ([`period.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/utils/period.ts)).
 
 ---
 

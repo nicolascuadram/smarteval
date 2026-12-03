@@ -69,6 +69,7 @@ export interface CreateEvaluationDTO {
     tipo: TipoEvaluacion;
     ref_curso: string;
     ref_gestor: string;
+    slug_url?: string;
     estado?: EstadoEvaluacion;
 }
 
@@ -84,6 +85,7 @@ export interface RecentEvaluationItem {
     evaluacion: Evaluacion;
     ultimo_acceso: string;
     tipo_acceso: TipoAcceso;
+    total_accesos?: number;
 }
 ```
 
