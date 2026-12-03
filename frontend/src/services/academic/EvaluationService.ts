@@ -4,19 +4,6 @@ import { NotificationService } from '../NotificationService';
 import { FileService } from './FileService';
 
 export class EvaluationService {
-    // Genera un slug único amigable a partir del título o código
-    private static generateSlug(title: string): string {
-        const base = title
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '') // Quitar tildes
-            .replace(/[^a-z0-9]+/g, '-')     // Reemplazar caracteres especiales por guiones
-            .replace(/^-+|-+$/g, '');        // Quitar guiones en extremos
-
-        const randomSuffix = Math.random().toString(36).substring(2, 6);
-        return `${base || 'eval'}-${randomSuffix}`;
-    }
-
     // Obtiene todas las evaluaciones asociadas a un curso específico (con conteo relacional directo)
     static async getEvaluationsByCourse(courseId: string): Promise<Evaluacion[]> {
         if (!courseId) return [];

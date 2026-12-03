@@ -129,6 +129,12 @@ export const FileMetadataForm: React.FC<FileMetadataFormProps> = ({
                     <div className="flex flex-col gap-2 animate-in fade-in duration-100">
                         <input
                             type="datetime-local"
+                            min={(() => {
+                                const now = new Date();
+                                return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+                                    .toISOString()
+                                    .slice(0, 16);
+                            })()}
                             value={scheduledDate}
                             onChange={(e) => onScheduledDateChange(e.target.value)}
                             className="bg-surface border border-border rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"

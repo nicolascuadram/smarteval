@@ -136,7 +136,6 @@ async def test_generate_evaluation_endpoint():
                     "mostrar_nombre": True,
                     "mostrar_rut": True,
                     "mostrar_numero_copia": True,
-                    "mostrar_firma": False,
                     "texto_nombre_placeholder": "NOMBRE (NO LLENAR):",
                     "etiqueta_seccion": "SECCION:",
                 },
@@ -806,3 +805,135 @@ def test_generation_status_endpoint():
     assert res.status_code == 200
     assert res.json()["job_id"] == job_id
     assert res.json()["status"] == "GENERANDO"
+
+
+@pytest.mark.parametrize(
+    ("niveles_custom", "pesos_iniciales"),
+    [
+        (
+            [
+                {"id": "lvl_inicial", "titulo": "Inicial", "rango_nota": "(1.0 - 2.9)", "puntos": 1},
+                {"id": "lvl_intermedio", "titulo": "Intermedio", "rango_nota": "(3.0 - 4.9)", "puntos": 3},
+                {"id": "lvl_avanzado", "titulo": "Avanzado", "rango_nota": "(5.0 - 7.0)", "puntos": 5},
+            ],
+            [33.0, 33.0, 33.0],
+        ),
+        (
+            [
+                {"id": "lvl_col_1", "titulo": "Nulo", "rango_nota": "(1.0)", "puntos": 0},
+                {"id": "lvl_col_2", "titulo": "Deficiente", "rango_nota": "(2.0)", "puntos": 1},
+                {"id": "lvl_col_3", "titulo": "Básico", "rango_nota": "(3.0)", "puntos": 2},
+                {"id": "lvl_col_4", "titulo": "Adecuado", "rango_nota": "(4.5)", "puntos": 3},
+                {"id": "lvl_col_5", "titulo": "Destacado", "rango_nota": "(6.0)", "puntos": 4},
+                {"id": "lvl_col_6", "titulo": "Sobresaliente", "rango_nota": "(7.0)", "puntos": 5},
+            ],
+            [10.0, 20.0, 30.0],
+        ),
+    ],
+)
+def test_auto_fix_rubric_preserves_dynamic_levels_and_normalizes_weights(niveles_custom, pesos_iniciales):
+    """BUG-03: Rúbricas de 3 y 6 columnas conservan sus IDs dinámicos y normalizan peso_porcentaje a 100 exacto."""
+    expected_ids = [lvl["id"] for lvl in niveles_custom]
+    criterios = [
+        {
+            "id": f"crit_{idx}",
+            "nombre": f"Criterio {idx + 1}",
+            "peso_porcentaje": peso,
+            "descriptores_por_nivel": {lvl_id: f"Descriptor {lvl_id}" for lvl_id in expected_ids},
+        }
+        for idx, peso in enumerate(pesos_iniciales)
+    ]
+
+    raw_rubric = {
+        "tipo_plantilla": "RUBRICA",
+        "bloques": [
+            {
+                "id": "b_rub_dyn",
+                "tipo": "MATRIZ_RUBRICA",
+                "contenido": {
+                    "niveles": niveles_custom,
+                    "criterios": criterios,
+                },
+            }
+        ],
+    }
+
+    fixed = _auto_fix_common_block_anomalies(raw_rubric, "RUBRICA")
+    matriz = fixed["bloques"][0]["contenido"]
+
+    assert [lvl["id"] for lvl in matriz["niveles"]] == expected_ids
+    for crit in matriz["criterios"]:
+        assert list(crit["descriptores_por_nivel"].keys()) == expected_ids
+        assert "lvl_pesimo" not in crit["descriptores_por_nivel"]
+        assert "lvl_excelente" not in crit["descriptores_por_nivel"]
+
+    total_peso = round(sum(c["peso_porcentaje"] for c in matriz["criterios"]), 1)
+    assert total_peso == 100.0
+
+
+def test_template_persistence_builds_url_destino_with_curso_id():
+    """BUG-01: TemplatePersistenceService construye url_destino con curso_id, eval_id, tipo_plantilla y archivoId."""
+    from schemas.template_schemas import DocumentoPlantillaJSON
+    from services.template_persistence_service import TemplatePersistenceService
+
+    eval_id = "eval-uuid-1234"
+    curso_id = "curso-uuid-5678"
+    gestor_id = "docente-uuid-9999"
+    archivo_id = "archivo-uuid-0001"
+
+    doc = DocumentoPlantillaJSON(
+        version=1,
+        tipo_plantilla="RUBRICA",
+        titulo_documento="Rúbrica Certamen 1",
+        bloques=[],
+    )
+
+    mock_supabase = MagicMock()
+
+    eval_table = MagicMock()
+    eval_table.select.return_value.eq.return_value.maybe_single.return_value.execute.return_value = MagicMock(
+        data={"ref_gestor": gestor_id, "ref_curso": curso_id}
+    )
+
+    archivo_table = MagicMock()
+    archivo_table.insert.return_value.execute.return_value = MagicMock(
+        data=[
+            {
+                "id": archivo_id,
+                "nombre": "Rúbrica Certamen 1.pdf",
+                "storage_path": f"evaluaciones/{eval_id}/mock.pdf",
+                "tipo_documento": "INSTRUMENTO",
+            }
+        ]
+    )
+
+    notif_table = MagicMock()
+    notif_table.insert.return_value.execute.return_value = MagicMock(data=[{"id": "notif-1"}])
+
+    def table_router(name):
+        if name == "tabla_evaluacion":
+            return eval_table
+        if name == "tabla_archivo":
+            return archivo_table
+        if name == "tabla_notificacion":
+            return notif_table
+        raise AssertionError(f"Tabla inesperada: {name}")
+
+    mock_supabase.table.side_effect = table_router
+
+    with patch("services.template_persistence_service.get_supabase_client", return_value=mock_supabase):
+        service = TemplatePersistenceService()
+        result = service.persist_generated_template(
+            eval_id=eval_id,
+            doc=doc,
+            tipo_documento="INSTRUMENTO",
+        )
+
+    assert result["id"] == archivo_id
+    notif_table.insert.assert_called_once()
+    notif_payload = notif_table.insert.call_args[0][0]
+    assert notif_payload["ref_curso"] == curso_id
+    assert (
+        notif_payload["url_destino"]
+        == f"/docente/curso/{curso_id}/evaluacion/{eval_id}/plantilla?tipo=RUBRICA&archivoId={archivo_id}"
+    )

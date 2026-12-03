@@ -43,12 +43,3 @@ def test_query_transformer_synthesizes_from_course_metadata():
     assert "memoria" in transformed_specific
     assert "virtual" in transformed_specific
     assert "paginación" in transformed_specific
-
-
-def test_query_transformer_hyde_expansion():
-    transformer = QueryTransformer()
-    topic = "Estructuras de datos en grafos y árboles"
-    hyde_text = transformer.generate_hyde_expansion(topic, tipo_evaluacion="PRUEBA")
-    assert "Material académico de cátedra universitaria" in hyde_text
-    assert topic in hyde_text
-    assert "prueba" in hyde_text.lower()

@@ -100,7 +100,7 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                 visibilidad === 'PROGRAMADO' && scheduledDate
                     ? new Date(scheduledDate).toISOString()
                     : null;
-            const evalUrl = `${window.location.origin}/e/${file.ref_evaluacion}`;
+            const evalUrl = `${window.location.origin}/e/${file.ref_evaluacion}?src=qr`;
 
             // 1. Si es PDF y cambió el estado de inyección QR o se solicita re-procesar
             let currentFile = file;
@@ -137,9 +137,15 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
         e.preventDefault();
         if (!file) return;
 
-        if (visibilidad === 'PROGRAMADO' && !scheduledDate) {
-            feedback.error('Fecha requerida', 'Debes seleccionar una fecha y hora para programar la publicación del archivo.');
-            return;
+        if (visibilidad === 'PROGRAMADO') {
+            if (!scheduledDate) {
+                feedback.error('Fecha requerida', 'Debes seleccionar una fecha y hora para programar la publicación del archivo.');
+                return;
+            }
+            if (new Date(scheduledDate).getTime() <= Date.now()) {
+                feedback.error('Fecha inválida', 'La fecha y hora programada debe ser estrictamente futura.');
+                return;
+            }
         }
 
         if (visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO') {
@@ -255,7 +261,7 @@ export const FileSettingsModal: React.FC<FileSettingsModalProps> = ({
                             <div className="flex items-center justify-between gap-2 pt-1">
                                 <span className="text-xs font-medium text-neutral">Acciones del archivo:</span>
                                 <div className="flex items-center gap-2">
-                                    {!isPdf && file.tipo_mime.includes('video') ? null : onDownload && (
+                                    {(file.origen === 'MANUAL' || file.storage_path?.startsWith('http')) ? null : onDownload && (
                                         <button
                                             type="button"
                                             disabled={isDownloading || loading}

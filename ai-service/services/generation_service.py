@@ -315,8 +315,12 @@ def _auto_fix_common_block_anomalies(data: Any, tipo_plantilla: TipoPlantilla) -
 
                 # Normalización de Rúbricas
                 if b.get("tipo") == "MATRIZ_RUBRICA":
-                    if not contenido.get("niveles"):
-                        contenido["niveles"] = utalca_niveles_canonicos
+                    raw_niveles = contenido.get("niveles")
+                    if not isinstance(raw_niveles, list) or not (3 <= len(raw_niveles) <= 7):
+                        contenido["niveles"] = [dict(lvl) for lvl in utalca_niveles_canonicos]
+                    niveles = contenido["niveles"]
+                    level_ids = [lvl["id"] for lvl in niveles if isinstance(lvl, dict) and lvl.get("id")]
+
                     raw_crits = contenido.get("criterios")
                     if not raw_crits or not isinstance(raw_crits, list):
                         raw_crits = contenido.get("dimensiones") or contenido.get("filas") or []
@@ -326,24 +330,98 @@ def _auto_fix_common_block_anomalies(data: Any, tipo_plantilla: TipoPlantilla) -
                             crit_id = crit.get("id") or generate_block_id()
                             crit_nombre = str(crit.get("nombre") or crit.get("criterio") or crit.get("titulo") or f"Criterio {crit_idx + 1}")
                             crit_peso = float(crit.get("peso_porcentaje") or crit.get("peso") or crit.get("porcentaje") or 25.0)
-                            crit_desc = crit.get("descriptores_por_nivel") or crit.get("descriptores") or {}
-                            for lvl in utalca_niveles_canonicos:
-                                lvl_id = lvl["id"]
-                                if lvl_id not in crit_desc:
-                                    crit_desc[lvl_id] = f"Nivel de desempeño {lvl['titulo']} para {crit_nombre}."
+                            raw_desc = crit.get("descriptores_por_nivel") or crit.get("descriptores") or {}
+                            crit_desc = {}
+                            for lvl in niveles:
+                                if isinstance(lvl, dict) and lvl.get("id"):
+                                    lvl_id = lvl["id"]
+                                    crit_desc[lvl_id] = str(
+                                        raw_desc.get(lvl_id)
+                                        or f"Nivel de desempeño {lvl.get('titulo', lvl_id)} para {crit_nombre}."
+                                    )
                             cleaned_crits.append({
                                 "id": crit_id,
                                 "nombre": crit_nombre,
                                 "peso_porcentaje": crit_peso,
-                                "descriptores_por_nivel": crit_desc
+                                "descriptores_por_nivel": crit_desc,
                             })
                     if not cleaned_crits:
-                        cleaned_crits = [
-                            {"id": generate_block_id(), "nombre": "Dominio Conceptual y Teórico", "peso_porcentaje": 30.0, "descriptores_por_nivel": {"lvl_pesimo": "No demuestra comprensión de conceptos.", "lvl_insatisfactorio": "Errores conceptuales notables.", "lvl_regular": "Comprensión parcial.", "lvl_satisfactorio": "Comprensión sólida y clara.", "lvl_excelente": "Dominio exhaustivo y síntesis avanzada."}},
-                            {"id": generate_block_id(), "nombre": "Metodología y Aplicación Práctica", "peso_porcentaje": 30.0, "descriptores_por_nivel": {"lvl_pesimo": "Omite procedimiento requerido.", "lvl_insatisfactorio": "Procedimiento defectuoso.", "lvl_regular": "Aplica pasos básicos.", "lvl_satisfactorio": "Aplica metodología consistente.", "lvl_excelente": "Solución metodológica óptima y rigurosa."}},
-                            {"id": generate_block_id(), "nombre": "Análisis Crítico y Argumentación", "peso_porcentaje": 25.0, "descriptores_por_nivel": {"lvl_pesimo": "Sin fundamentación.", "lvl_insatisfactorio": "Argumentos superficiales.", "lvl_regular": "Interpretación descriptiva.", "lvl_satisfactorio": "Análisis fundamentado con precisión.", "lvl_excelente": "Discusión técnica profunda y original."}},
-                            {"id": generate_block_id(), "nombre": "Estructura, Orden y Normativa", "peso_porcentaje": 15.0, "descriptores_por_nivel": {"lvl_pesimo": "Formato deficiente.", "lvl_insatisfactorio": "Incumple pautas formales.", "lvl_regular": "Presentación aceptable.", "lvl_satisfactorio": "Ordenado, legible y según norma.", "lvl_excelente": "Impecable presentación y pulcritud."}}
+                        fallback_specs = [
+                            (
+                                "Dominio Conceptual y Teórico",
+                                30.0,
+                                {
+                                    "lvl_pesimo": "No demuestra comprensión de conceptos.",
+                                    "lvl_insatisfactorio": "Errores conceptuales notables.",
+                                    "lvl_regular": "Comprensión parcial.",
+                                    "lvl_satisfactorio": "Comprensión sólida y clara.",
+                                    "lvl_excelente": "Dominio exhaustivo y síntesis avanzada.",
+                                },
+                            ),
+                            (
+                                "Metodología y Aplicación Práctica",
+                                30.0,
+                                {
+                                    "lvl_pesimo": "Omite procedimiento requerido.",
+                                    "lvl_insatisfactorio": "Procedimiento defectuoso.",
+                                    "lvl_regular": "Aplica pasos básicos.",
+                                    "lvl_satisfactorio": "Aplica metodología consistente.",
+                                    "lvl_excelente": "Solución metodológica óptima y rigurosa.",
+                                },
+                            ),
+                            (
+                                "Análisis Crítico y Argumentación",
+                                25.0,
+                                {
+                                    "lvl_pesimo": "Sin fundamentación.",
+                                    "lvl_insatisfactorio": "Argumentos superficiales.",
+                                    "lvl_regular": "Interpretación descriptiva.",
+                                    "lvl_satisfactorio": "Análisis fundamentado con precisión.",
+                                    "lvl_excelente": "Discusión técnica profunda y original.",
+                                },
+                            ),
+                            (
+                                "Estructura, Orden y Normativa",
+                                15.0,
+                                {
+                                    "lvl_pesimo": "Formato deficiente.",
+                                    "lvl_insatisfactorio": "Incumple pautas formales.",
+                                    "lvl_regular": "Presentación aceptable.",
+                                    "lvl_satisfactorio": "Ordenado, legible y según norma.",
+                                    "lvl_excelente": "Impecable presentación y pulcritud.",
+                                },
+                            ),
                         ]
+                        for nombre, peso, desc_map in fallback_specs:
+                            cleaned_crits.append({
+                                "id": generate_block_id(),
+                                "nombre": nombre,
+                                "peso_porcentaje": peso,
+                                "descriptores_por_nivel": {
+                                    lvl_id: desc_map.get(
+                                        lvl_id,
+                                        f"Nivel de desempeño {lvl.get('titulo', lvl_id)} para {nombre}.",
+                                    )
+                                    for lvl in niveles
+                                    if isinstance(lvl, dict) and (lvl_id := lvl.get("id")) in level_ids
+                                },
+                            })
+
+                    total_peso = sum(max(0.0, float(c["peso_porcentaje"])) for c in cleaned_crits)
+                    if total_peso <= 0.0:
+                        equal_peso = round(100.0 / len(cleaned_crits), 1)
+                        for c in cleaned_crits[:-1]:
+                            c["peso_porcentaje"] = equal_peso
+                        cleaned_crits[-1]["peso_porcentaje"] = round(
+                            100.0 - sum(c["peso_porcentaje"] for c in cleaned_crits[:-1]), 1
+                        )
+                    else:
+                        for c in cleaned_crits[:-1]:
+                            c["peso_porcentaje"] = round(max(0.0, float(c["peso_porcentaje"])) * 100.0 / total_peso, 1)
+                        cleaned_crits[-1]["peso_porcentaje"] = round(
+                            100.0 - sum(c["peso_porcentaje"] for c in cleaned_crits[:-1]), 1
+                        )
+
                     contenido["criterios"] = cleaned_crits
 
                 # Normalización de Listas de Cotejo
@@ -623,7 +701,6 @@ def _assemble_document_with_scaffold(
                 mostrar_matricula=False,
                 mostrar_seccion=True,
                 mostrar_numero_copia=False,
-                mostrar_firma=False,
                 texto_nombre_placeholder="NOMBRE (NO LLENAR):" if tipo_plantilla == "PRUEBA" else "ESTUDIANTE / GRUPO:",
                 etiqueta_seccion="SECCIÓN:" if tipo_plantilla == "PRUEBA" else "GRUPO / SECCIÓN:",
             )
@@ -631,6 +708,19 @@ def _assemble_document_with_scaffold(
         scaffold_blocks.append(datos_estudiante_bloque)
 
     # 5. INSTRUCCIONES GENERALES OFICIALES
+    num_niveles_rubrica = 5
+    for pb in pedagogical_blocks:
+        if getattr(pb, "tipo", None) == "MATRIZ_RUBRICA":
+            niveles_pb = getattr(pb.contenido, "niveles", None)
+            if niveles_pb:
+                num_niveles_rubrica = len(niveles_pb)
+                break
+    rubrica_niveles_texto = (
+        "Cada criterio se evalúa en los 5 niveles canónicos de desempeño institucional."
+        if num_niveles_rubrica == 5
+        else f"Cada criterio se evalúa en {num_niveles_rubrica} niveles de desempeño institucional."
+    )
+
     instrucciones_map = {
         "PRUEBA": [
             "Lea atentamente cada enunciado antes de responder.",
@@ -656,7 +746,7 @@ def _assemble_document_with_scaffold(
         "RUBRICA": [
             "El presente instrumento establece los criterios y descriptores con los que se calificará el trabajo entregado.",
             "La calificación final se calculará según la escala de 1.0 a 7.0 con un 60% de exigencia para la nota mínima de aprobación (4.0).",
-            "Cada criterio se evalúa en los 5 niveles canónicos de desempeño institucional."
+            rubrica_niveles_texto
         ],
         "SOLUCIONARIO": [
             "El presente documento contiene las soluciones modelo y pauta de corrección oficial para la evaluación.",

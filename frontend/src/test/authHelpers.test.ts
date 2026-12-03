@@ -17,16 +17,13 @@ describe('auth-helpers - Control de Rutas y Redireccionamiento por Rol', () => {
     });
 
     describe('isAuthorizedForPath', () => {
-        it('debe prohibir el acceso a la landing pública (/) para rol ESTUDIANTE', () => {
+        it('debe prohibir el acceso a la landing pública (/) para todos los roles autenticados (UX-05)', () => {
             expect(isAuthorizedForPath('/', 'ESTUDIANTE')).toBe(false);
+            expect(isAuthorizedForPath('/', 'DOCENTE')).toBe(false);
+            expect(isAuthorizedForPath('/', 'ADMIN')).toBe(false);
             expect(isAuthorizedForPath('', 'ESTUDIANTE')).toBe(false);
             expect(isAuthorizedForPath('/auth', 'ESTUDIANTE')).toBe(false);
             expect(isAuthorizedForPath('/auth/', 'ESTUDIANTE')).toBe(false);
-        });
-
-        it('debe permitir el acceso a la landing pública (/) para roles no estudiantes (invitado, docente o admin)', () => {
-            expect(isAuthorizedForPath('/', 'DOCENTE')).toBe(true);
-            expect(isAuthorizedForPath('/', 'ADMIN')).toBe(true);
         });
 
         it('debe permitir acceso a rutas /estudiante exclusivamente a ESTUDIANTE', () => {

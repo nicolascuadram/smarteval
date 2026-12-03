@@ -3,6 +3,7 @@ import EstudianteLayout from "../../layouts/EstudianteLayout.astro";
 import { CourseService } from "../../services/CourseService";
 import { StudentAccessService } from "../../services/StudentAccessService";
 import { getAuthenticatedUser } from "../../utils/serverAuth";
+import { getAdminClient } from "../../utils/supabase";
 import GraduationCapIcon from "@assets/icons/GraduationCapIcon.astro";
 import ArrowRightIcon from "@assets/icons/ArrowRightIcon.astro";
 import type { Curso } from "../../types/database.types";
@@ -32,14 +33,39 @@ if (!id) {
                 // Curso público: redirigir directamente al curso
                 return Astro.redirect(`/estudiante/curso/${course.id}`);
             } else {
-                // Curso restringido: verificar membresía en lista blanca
+                // Curso restringido: permitir a titular, gestores, ADMIN o estudiantes en lista blanca
                 if (!user) {
                     const returnUrl = encodeURIComponent(`/c/${course.id}${isQr ? "?src=qr" : ""}`);
                     return Astro.redirect(`/auth?redirect=${returnUrl}`);
                 }
 
-                const userEmail = user.email || "";
-                const hasAccess = await StudentAccessService.checkAccess(course.id, userEmail);
+                let hasAccess = course.ref_docente === user.id;
+
+                if (!hasAccess) {
+                    const adminClient = getAdminClient();
+                    const [profileRes, gestorRes] = await Promise.all([
+                        adminClient
+                            .from("tabla_usuario")
+                            .select("rol")
+                            .eq("id", user.id)
+                            .maybeSingle(),
+                        adminClient
+                            .from("tabla_gestor_curso")
+                            .select("id")
+                            .eq("ref_curso", course.id)
+                            .eq("ref_usuario", user.id)
+                            .maybeSingle(),
+                    ]);
+
+                    if (profileRes.data?.rol === "ADMIN" || !!gestorRes.data) {
+                        hasAccess = true;
+                    }
+                }
+
+                if (!hasAccess) {
+                    const userEmail = user.email || "";
+                    hasAccess = await StudentAccessService.checkAccess(course.id, userEmail);
+                }
 
                 if (hasAccess) {
                     return Astro.redirect(`/estudiante/curso/${course.id}`);

@@ -1,5 +1,4 @@
 import logging
-import math
 from collections import Counter
 from typing import Any
 
@@ -10,76 +9,6 @@ from services.query_transformer import query_transformer
 from services.trace_service import GenerationTracer
 
 logger = logging.getLogger(__name__)
-
-
-def cosine_similarity(v1: list[float], v2: list[float]) -> float:
-    """Calcula la similitud coseno entre dos vectores numéricos."""
-    if not v1 or not v2 or len(v1) != len(v2):
-        return 0.0
-    dot = sum(a * b for a, b in zip(v1, v2))
-    norm1 = math.sqrt(sum(a * a for a in v1))
-    norm2 = math.sqrt(sum(b * b for b in v2))
-    if norm1 == 0.0 or norm2 == 0.0:
-        return 0.0
-    return dot / (norm1 * norm2)
-
-
-def apply_mmr(
-    candidates: list[dict[str, Any]],
-    candidate_embeddings: dict[str, list[float]],
-    top_k: int = 5,
-    lambda_param: float = 0.65,
-) -> list[dict[str, Any]]:
-    """
-    Aplica el algoritmo Maximal Marginal Relevance (MMR) para seleccionar un subconjunto
-    diverso de chunks que balancea relevancia con respecto a la consulta y mínima redundancia mutua.
-    """
-    if len(candidates) <= top_k:
-        return candidates
-
-    selected: list[dict[str, Any]] = []
-    remaining = list(candidates)
-
-    # El primer elemento seleccionado es el de mayor similitud con la consulta
-    first_choice = max(remaining, key=lambda c: c.get("similarity", 0.0))
-    selected.append(first_choice)
-    remaining.remove(first_choice)
-
-    while len(selected) < top_k and remaining:
-        best_score = -float("inf")
-        best_candidate = None
-
-        for cand in remaining:
-            cand_id = str(cand["id"])
-            cand_emb = candidate_embeddings.get(cand_id)
-            query_sim = cand.get("similarity", 0.0)
-
-            # Si tenemos embedding, calculamos similitud máxima con los ya seleccionados
-            if cand_emb:
-                max_sim_to_selected = 0.0
-                for sel in selected:
-                    sel_id = str(sel["id"])
-                    sel_emb = candidate_embeddings.get(sel_id)
-                    if sel_emb:
-                        sim = cosine_similarity(cand_emb, sel_emb)
-                        max_sim_to_selected = max(max_sim_to_selected, sim)
-            else:
-                max_sim_to_selected = 0.0
-
-            # Fórmula MMR: lambda * sim(Query, cand) - (1 - lambda) * max(sim(cand, sel))
-            mmr_score = (lambda_param * query_sim) - ((1.0 - lambda_param) * max_sim_to_selected)
-
-            if mmr_score > best_score:
-                best_score = mmr_score
-                best_candidate = cand
-
-        if best_candidate:
-            selected.append(best_candidate)
-            remaining.remove(best_candidate)
-        else:
-            break
-
-    return selected
 
 
 class RetrievalService:

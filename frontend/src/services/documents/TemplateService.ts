@@ -59,17 +59,26 @@ export class TemplateService {
         const willInjectQr = !!params.injectQr && !!params.evalUrl;
 
         // Guardar copia limpia de respaldo
-        await supabase.storage
+        const { error: rawUploadError } = await supabase.storage
             .from(BUCKET_NAME)
             .upload(rawStoragePath, rawBuffer, {
                 contentType: 'application/pdf',
                 upsert: true,
             });
 
+        if (rawUploadError) {
+            throw new Error(`Error al subir copia de respaldo a Storage: ${rawUploadError.message}`);
+        }
+
         if (willInjectQr) {
-            fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
-                position: params.qrPosition || 'TOP_RIGHT',
-            });
+            try {
+                fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
+                    position: params.qrPosition || 'TOP_RIGHT',
+                });
+            } catch (qrErr: any) {
+                await supabase.storage.from(BUCKET_NAME).remove([rawStoragePath]);
+                throw qrErr;
+            }
         }
 
         // Subir binario activo a Supabase Storage
@@ -82,6 +91,7 @@ export class TemplateService {
             });
 
         if (uploadError) {
+            await supabase.storage.from(BUCKET_NAME).remove([rawStoragePath]);
             throw new Error(`Error al subir el PDF a Storage: ${uploadError.message}`);
         }
 
@@ -131,6 +141,7 @@ export class TemplateService {
                 .single();
 
             if (updateError) {
+                await supabase.storage.from(BUCKET_NAME).remove([storagePath, rawStoragePath]);
                 throw new Error(`Error al actualizar registro de plantilla: ${updateError.message}`);
             }
 

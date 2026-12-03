@@ -1,8 +1,45 @@
 import type { APIRoute } from 'astro';
 import { getAiServiceUrl } from '../../../utils/ai-service';
+import { getAuthenticatedUserProfile } from '../../../utils/serverAuth';
 
+async function requireAdmin(request: Request, url: URL): Promise<Response | null> {
+    const profile = await getAuthenticatedUserProfile(request, url);
+    if (!profile) {
+        return new Response(
+            JSON.stringify({ error: 'No autorizado. Se requiere iniciar sesión.' }),
+            { status: 401, headers: { 'Content-Type': 'application/json' } }
+        );
+    }
+    if (profile.rol !== 'ADMIN') {
+        return new Response(
+            JSON.stringify({ error: 'Acceso denegado. Se requiere rol de Administrador.' }),
+            { status: 403, headers: { 'Content-Type': 'application/json' } }
+        );
+    }
+    return null;
+}
 
-export const GET: APIRoute = async ({ url }) => {
+function getInternalAdminHeaders(includeJsonContentType = false): Record<string, string> {
+    const internalKey =
+        process.env.INTERNAL_ADMIN_KEY ||
+        process.env.SERVICE_ROLE_KEY ||
+        (import.meta as any).env?.INTERNAL_ADMIN_KEY ||
+        (import.meta as any).env?.SERVICE_ROLE_KEY ||
+        '';
+
+    const headers: Record<string, string> = {
+        'X-Internal-Admin-Key': internalKey,
+    };
+    if (includeJsonContentType) {
+        headers['Content-Type'] = 'application/json';
+    }
+    return headers;
+}
+
+export const GET: APIRoute = async ({ request, url }) => {
+    const authError = await requireAdmin(request, url);
+    if (authError) return authError;
+
     const aiUrl = getAiServiceUrl();
     const action = url.searchParams.get('action');
 
@@ -10,7 +47,9 @@ export const GET: APIRoute = async ({ url }) => {
         if (action === 'catalog') {
             const forceRefresh = url.searchParams.get('force_refresh') === 'true';
             const catalogUrl = `${aiUrl}/api/v1/admin/openrouter-catalog${forceRefresh ? '?force_refresh=true' : ''}`;
-            const res = await fetch(catalogUrl);
+            const res = await fetch(catalogUrl, {
+                headers: getInternalAdminHeaders(false),
+            });
             const data = await res.json();
             return new Response(JSON.stringify(data), {
                 status: res.status,
@@ -19,7 +58,9 @@ export const GET: APIRoute = async ({ url }) => {
         }
 
         // Por defecto: obtener configuración general
-        const res = await fetch(`${aiUrl}/api/v1/admin/config`);
+        const res = await fetch(`${aiUrl}/api/v1/admin/config`, {
+            headers: getInternalAdminHeaders(false),
+        });
         const data = await res.json();
         return new Response(JSON.stringify(data), {
             status: res.status,
@@ -34,13 +75,16 @@ export const GET: APIRoute = async ({ url }) => {
     }
 };
 
-export const PUT: APIRoute = async ({ request }) => {
+export const PUT: APIRoute = async ({ request, url }) => {
+    const authError = await requireAdmin(request, url);
+    if (authError) return authError;
+
     const aiUrl = getAiServiceUrl();
     try {
         const body = await request.json();
         const res = await fetch(`${aiUrl}/api/v1/admin/config`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: getInternalAdminHeaders(true),
             body: JSON.stringify(body),
         });
         const data = await res.json();
@@ -58,6 +102,9 @@ export const PUT: APIRoute = async ({ request }) => {
 };
 
 export const POST: APIRoute = async ({ request, url }) => {
+    const authError = await requireAdmin(request, url);
+    if (authError) return authError;
+
     const aiUrl = getAiServiceUrl();
     const action = url.searchParams.get('action');
 
@@ -80,7 +127,7 @@ export const POST: APIRoute = async ({ request, url }) => {
 
         const res = await fetch(endpoint, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: getInternalAdminHeaders(true),
             body: JSON.stringify(body),
         });
 

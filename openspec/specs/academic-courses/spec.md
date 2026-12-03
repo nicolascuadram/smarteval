@@ -64,6 +64,7 @@ export interface GestorCurso {
     ref_usuario: string;
     ref_curso: string;
     usuario?: Usuario;
+    curso?: Curso;
 }
 
 export interface ControlAccesoCurso {
@@ -102,10 +103,12 @@ export interface BatchAddResult {
 ### Contratos de Persistencia (PostgreSQL / Supabase)
 - **`public.tabla_curso`:**
   - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
-  - `nombre VARCHAR(100) NOT NULL`, `descripcion VARCHAR(200) NOT NULL`.
+  - `nombre VARCHAR(100) NOT NULL`, `descripcion VARCHAR(200) NOT NULL` (en formularios UI es opcional, enviando string vacío si se omite).
   - `codigo VARCHAR(50)` (opcional, nullable), `periodo VARCHAR(20) NOT NULL`.
   - `ref_docente UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE RESTRICT`.
   - `CONSTRAINT uq_curso_periodo UNIQUE (codigo, periodo)`.
+  - Trigger `trg_validar_docente_curso` (`BEFORE INSERT OR UPDATE OF ref_docente`): verifica que el titular tenga rol `'DOCENTE'` o `'ADMIN'`.
+  - RLS endurecida (`SEC-04`): lectura restringida a usuarios autenticados (titular, gestores, `ADMIN`, o estudiantes con acceso al curso), e inserción/edición/eliminación restringida a `DOCENTE`/`ADMIN` titulares o gestores autorizados.
 - **`public.tabla_gestor_curso`:**
   - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
   - `ref_usuario UUID NOT NULL REFERENCES public.tabla_usuario(id) ON DELETE CASCADE`.
@@ -115,7 +118,8 @@ export interface BatchAddResult {
   - `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`.
   - `ref_curso UUID NOT NULL REFERENCES public.tabla_curso(id) ON DELETE CASCADE`.
   - `correo_autorizado VARCHAR(255) NOT NULL`.
-  - `CONSTRAINT uq_control_curso_correo UNIQUE (ref_curso, correo_autorizado)`.
+  - `CONSTRAINT chk_correo_autorizado CHECK (correo_autorizado LIKE '%@%')`.
+  - `CONSTRAINT uq_curso_correo UNIQUE (ref_curso, correo_autorizado)`.
 
 ---
 
@@ -180,7 +184,7 @@ flowchart TD
     CheckPublico -- "No tiene (Público)" --> ConcedeAccesoEstudiante["Acceso Concedido (Estudiante Regular)"]
     CheckPublico -- "Tiene lista (Restringido)" --> CheckEmail{"¿El correo figura en tabla_control_acceso?"}
     CheckEmail -- "Coincide (LOWER/TRIM)" --> ConcedeAccesoEstudiante
-    CheckEmail -- "No figura" --> DeniegaAcceso["Acceso Denegado (403 / Redirección)"]
+    CheckEmail -- "No figura" --> DeniegaAcceso["Mensaje 'Curso no encontrado' o Acceso Denegado"]
 ```
 
 ---
@@ -201,9 +205,9 @@ El sistema DEBE (SHALL) permitir a los docentes registrar nuevas asignaturas aca
 ### Requirement: Consulta y Agrupación de Cursos del Docente
 El sistema DEBE (SHALL) consolidar en un solo listado los cursos donde el docente figura como titular y aquellos donde colabora como co-docente o ayudante.
 
-#### Scenario: Listado unificado sin duplicados
-- **WHEN** un docente solicita sus cursos mediante `CourseService.getCoursesByTeacher`
-- **THEN** el sistema consulta sus asignaturas titulares y sus asignaciones en `tabla_gestor_curso`, fusionándolas en un mapa desduplicado con el conteo de evaluaciones asociadas.
+#### Scenario: Listado unificado sin duplicados ni filtros bloqueados
+- **WHEN** un docente solicita sus cursos mediante `CourseService.getCoursesByTeacher` o navega a `/docente/cursos`
+- **THEN** el sistema consolida asignaturas titulares y colaboraciones en un mapa desduplicado con conteo de evaluaciones, habilitando buscador de texto, filtro por período (`period.ts`) y paginación de 6 tarjetas por página en `CoursesList.tsx`.
 
 ---
 
@@ -230,15 +234,23 @@ El sistema DEBE (SHALL) permitir al titular o administrador revocar la asignaci�
 ---
 
 ### Requirement: Gestión de la Lista Blanca de Estudiantes
-El sistema DEBE (SHALL) proveer capacidades para enrolar listas de estudiantes tanto por ingreso manual como mediante la importación de archivos CSV y texto delimitado, aplicando una extracción resiliente de correos institucionales de alumnos (`@alumnos.utalca.cl`) y desplegando la nómina en una tabla paginada.
+El sistema DEBE (SHALL) permitir enrolar listas de estudiantes por ingreso manual o importación CSV/texto delimitado, exigiendo estrictamente el dominio `@alumnos.utalca.cl` en ambos canales, desplegando la nómina paginada y permitiendo volver a modalidad pública.
 
-#### Scenario: Carga masiva con correos válidos y repetidos
-- **WHEN** el docente envía una lista de correos con espacios, mayúsculas y algunos correos previamente existentes
-- **THEN** el sistema normaliza cada correo a minúsculas, inserta exclusivamente los nuevos registros en `tabla_control_acceso` y devuelve el resumen `{ added, ignored, errors }`.
+#### Scenario: Carga manual con validación estricta de dominio estudiantil
+- **WHEN** el docente o administrador ingresa correos manualmente en `AddStudentsModal` y ejecuta `StudentAccessService.addAuthorizedEmails`
+- **THEN** el sistema normaliza a minúsculas, acepta exclusivamente correos `@alumnos.utalca.cl`, rechaza o reporta correos de otros dominios, inserta los nuevos en `tabla_control_acceso` y devuelve `{ added, ignored, errors }`.
+
+#### Scenario: Banner de solo lectura para colaboradores no titulares
+- **WHEN** un co-docente o ayudante visualiza `StudentAccessManager` sin ser titular ni administrador
+- **THEN** el sistema oculta los controles de edición y muestra un banner informativo indicando que solo el docente titular o un administrador puede modificar la lista blanca.
+
+#### Scenario: Conversión de curso restringido a modalidad pública
+- **WHEN** el docente titular o administrador presiona `"Hacer Público"` en `StudentAccessManager`
+- **THEN** el sistema invoca `StudentAccessService.clearAccessList` eliminando todos los registros de `tabla_control_acceso` para el curso y habilitando el acceso público.
 
 #### Scenario: Paginación de la tabla de estudiantes autorizados
 - **WHEN** el curso posee más de 10 estudiantes autorizados en su lista de acceso
-- **THEN** la tabla segmenta a 10 estudiantes por página e integra controles de paginación en `TableFooter` que permiten navegar sin alterar el scroll.
+- **THEN** la tabla segmenta a 10 estudiantes por página mediante `usePagination` e integra controles de paginación en `TableFooter` sin alterar el scroll.
 
 #### Scenario: Importación resiliente desde archivo CSV con columnas heterogéneas
 - **WHEN** el docente carga un archivo CSV que contiene múltiples columnas (tales como RUT, nombres, matrículas, notas) y delimitadores variados (comas o puntos y comas)
@@ -260,8 +272,8 @@ El sistema DEBE (SHALL) resolver el acceso al curso evaluando si la asignatura o
 - **THEN** el sistema determina que el curso es público y permite el acceso sin restricciones de matrícula.
 
 #### Scenario: Bloqueo de estudiante no matriculado en curso restringido
-- **WHEN** un estudiante cuyo correo no está registrado en `tabla_control_acceso` intenta ingresar a un curso restringido
-- **THEN** la función `fn_puede_estudiante_acceder_curso` retorna `false` y el portal estudiantil deniega la visualización del curso.
+- **WHEN** un estudiante cuyo correo no está registrado en `tabla_control_acceso` (ni es ayudante en `tabla_gestor_curso`) intenta ingresar a `/estudiante/curso/[id]`
+- **THEN** la función `fn_puede_estudiante_acceder_curso` retorna `false` y `StudentCourseDetailView` presenta el estado genérico `"Curso no encontrado"`.
 
 ---
 
@@ -276,20 +288,20 @@ El sistema DEBE (SHALL) presentar a cada estudiante sus asignaturas ordenadas, d
 - **WHEN** el estudiante está enrolado o participa en más de 6 asignaturas
 - **THEN** la cuadrícula de cursos se pagina a 6 tarjetas por página utilizando el componente `ListPagination`.
 
-### Requirement: Acceso y Auditoría de Asignaturas mediante Código QR
-El sistema DEBE (SHALL) resolver el acceso de estudiantes mediante códigos QR y enlaces `/c/[id_curso]`, aplicando las reglas de visibilidad pública o restringida y auditando el ingreso.
+### Requirement: Resolución de Acceso a Asignaturas mediante Código QR
+El sistema DEBE (SHALL) resolver el acceso mediante códigos QR y enlaces `/c/[id]`, validando modalidad pública, matrícula en lista blanca o membresía docente/gestor (`BUG-06`), sin insertar registros en `tabla_acceso` (tabla vinculada exclusivamente a evaluaciones).
 
 #### Scenario: Escaneo de código QR en curso con acceso público
-- **WHEN** un estudiante escanea el código QR de un curso público
-- **THEN** el sistema concede el acceso a la vista del curso y registra la interacción en `tabla_acceso` asociando `ref_curso`, `ref_usuario` y `tipo_acceso = 'QR_SCAN'`.
+- **WHEN** un usuario escanea el código QR de un curso público (`/c/[id]?src=qr`)
+- **THEN** la página `c/[id].astro` detecta `isPublic = true` y redirige directamente a `/estudiante/curso/[id]` sin escribir en `tabla_acceso`.
 
-#### Scenario: Escaneo de código QR en curso restringido por estudiante autorizado
-- **WHEN** un estudiante registrado escanea el QR de un curso privado y su correo institucional figura en `tabla_control_acceso`
-- **THEN** el sistema valida satisfactoriamente su membresía y le redirige a la vista del curso registrando el acceso.
+#### Scenario: Escaneo de código QR en curso restringido por usuario autorizado
+- **WHEN** un estudiante matriculado en `tabla_control_acceso`, el docente titular, un gestor en `tabla_gestor_curso` o un `ADMIN` accede a `/c/[id]` de un curso restringido
+- **THEN** el sistema valida su membresía o rol de gestión y redirige a `/estudiante/curso/[id]`.
 
-#### Scenario: Intento de acceso a curso restringido por estudiante no matriculado
-- **WHEN** un usuario escanea el código QR de un curso privado pero su correo no figura en `tabla_control_acceso`
-- **THEN** el sistema bloquea el acceso mostrando un mensaje claro de que no se encuentra matriculado en dicha asignatura.
+#### Scenario: Intento de acceso a curso restringido por usuario no autorizado
+- **WHEN** un usuario sin matrícula ni rol de gestión en el curso accede a `/c/[id]` de un curso restringido
+- **THEN** el sistema bloquea la redirección mostrando un aviso de acceso restringido con opciones para cambiar de cuenta o volver al listado de cursos.
 
 ### Requirement: Aplicación Incremental y Validación de Migraciones
 El sistema DEBE (SHALL) proveer un mecanismo automatizado para aplicar migraciones incrementales de base de datos en entornos de desarrollo sin reiniciar ni truncar los datos existentes, manteniendo los esquemas maestros estrictamente sincronizados.
@@ -309,36 +321,43 @@ Las vistas de cursos y gestión de equipo DEBEN (SHALL) permitir al usuario aute
 - **WHEN** un docente titular o administrador visualiza la nómina de gestores y no hay co-docentes o ayudantes asignados
 - **THEN** el mensaje descriptivo de la sección vacía incluye un disparador interactivo que abre el modal para agregar colaboradores al curso.
 
-## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
+## 5. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
-- [ ] **DEBT-CRS-01 (Consultas N+1 en Cursos de Estudiantes):** En `StudentService.getStudentCourses`, para determinar cursos públicos se realizan consultas secuenciales a `tabla_acceso` y `tabla_control_acceso`. Se recomienda encapsular esta resolución en una función RPC en PostgreSQL para reducir latencia y viajes de red.
-- [ ] **DEBT-CRS-02 (Falta de Paginación en Lista de Acceso):** `StudentAccessService.getAccessListByCourse` recupera la totalidad de correos autorizados en una sola petición. Para cursos masivos (+300 estudiantes), debe implementarse paginación o virtualización en el cliente.
+- [ ] **DEBT-CRS-01 (Consultas N+1 en Cursos de Estudiantes):** En `StudentService.getDiscoveredCourses`, para determinar cursos públicos se realizan consultas secuenciales a `tabla_acceso` y `tabla_control_acceso`. Se recomienda encapsular esta resolución en una función RPC en PostgreSQL para reducir latencia y viajes de red.
+- [ ] **DEBT-CRS-02 (Paginación Server-Side en Lista de Acceso):** Aunque `StudentAccessManager` ya pagina a 10 estudiantes por página en el cliente vía `usePagination`, `StudentAccessService.getAccessListByCourse` aún recupera la totalidad de correos en una sola petición. Para cursos masivos, se difiere implementar paginación server-side con `.range()`.
 - [ ] **DEBT-CRS-03 (Hard Delete vs Soft Delete de Cursos):** La eliminación de un curso (`CourseService.deleteCourse`) ejecuta un borrado físico en cascada de evaluaciones y archivos. Se sugiere incorporar una columna `activo BOOLEAN DEFAULT true` para permitir archivado histórico sin pérdida de evidencia académica.
 
 ---
 
-## 7. Mapeo de Código Fuente (Code Map)
+## 6. Mapeo de Código Fuente (Code Map)
 
-- **Servicios de Gestión Académica:**
-  - [`frontend/src/services/academic/CourseService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/CourseService.ts): CRUD de asignaturas y consolidación de cursos titulares/colaboradores.
+- **Servicios y Utilidades de Gestión Académica:**
+  - [`frontend/src/services/academic/CourseService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/CourseService.ts): CRUD de asignaturas, consolidación de cursos titulares/colaboradores y métricas de salud (`getCourseHealthMetrics`).
   - [`frontend/src/services/academic/GestorService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/GestorService.ts): Asignación y revocación de co-docentes/ayudantes, matriz de permisos y notificación de equipo.
-  - [`frontend/src/services/academic/StudentAccessService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/StudentAccessService.ts): Matrícula masiva, lista blanca, verificación de estado público/restringido.
-  - [`frontend/src/services/academic/StudentService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/StudentService.ts): Portal del estudiante, consulta de cursos matriculados, ayudantías y accesos.
+  - [`frontend/src/services/academic/StudentAccessService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/StudentAccessService.ts): Matrícula masiva, lista blanca, `clearAccessList`, validación `@alumnos.utalca.cl` y estado público/restringido.
+  - [`frontend/src/services/academic/StudentService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/StudentService.ts): Portal del estudiante, `getDiscoveredCourses`, ayudantías y accesos.
+  - [`frontend/src/core/utils/period.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/utils/period.ts): Cálculo, formateo y ordenamiento de períodos académicos (`YYYY-S`).
 - **Componentes de Interfaz de Cursos:**
-  - [`frontend/src/components/cursos/CoursesList.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/CoursesList.tsx): Grilla reactiva de asignaturas del docente.
+  - [`frontend/src/components/cursos/CoursesList.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/CoursesList.tsx): Grilla reactiva de asignaturas del docente con buscador, filtro por período y paginación a 6 tarjetas.
+  - [`frontend/src/components/cursos/CourseCard.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/CourseCard.tsx): Tarjeta individual de asignatura para el catálogo docente.
+  - [`frontend/src/components/cursos/CourseQrModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/CourseQrModal.tsx): Modal QR y proyección en aula para cursos (`/c/[id]?src=qr`).
   - [`frontend/src/components/cursos/CreateCourseModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/CreateCourseModal.tsx): Modal de alta de cursos.
   - [`frontend/src/components/cursos/EditCourseModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/EditCourseModal.tsx): Modal de modificación de datos de asignatura.
   - [`frontend/src/components/cursos/GestoresManager.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/GestoresManager.tsx): Administración de co-docentes y ayudantes.
+  - [`frontend/src/components/cursos/AddGestorModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/AddGestorModal.tsx): Modal para incorporar co-docentes y ayudantes por correo.
   - [`frontend/src/components/cursos/StudentCoursesView.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/StudentCoursesView.tsx): Vista del portal del estudiante.
+  - [`frontend/src/components/cursos/StudentCourseDetailView.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/cursos/StudentCourseDetailView.tsx): Vista de detalle de asignatura para estudiantes.
 - **Componentes de Interfaz de Estudiantes:**
-  - [`frontend/src/components/estudiantes/AddStudentsModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/estudiantes/AddStudentsModal.tsx): Ingesta masiva de correos para matrícula.
-  - [`frontend/src/components/estudiantes/StudentAccessManager.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/estudiantes/StudentAccessManager.tsx): Tabla y control de la lista blanca del curso.
+  - [`frontend/src/components/estudiantes/AddStudentsModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/estudiantes/AddStudentsModal.tsx): Ingesta manual y CSV de correos `@alumnos.utalca.cl` para matrícula.
+  - [`frontend/src/components/estudiantes/StudentAccessManager.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/estudiantes/StudentAccessManager.tsx): Tabla paginada (10/pág.), control de lista blanca y botón `"Hacer Público"`.
 - **Páginas y Rutas:**
+  - [`frontend/src/pages/c/[id].astro`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/c/[id].astro): Resolución de acceso por QR/enlace directo a cursos.
   - `/docente/cursos`: Listado general de asignaturas del docente.
   - `/docente/curso/[id_curso]/gestores`: Panel de co-docentes y ayudantes.
   - `/docente/curso/[id_curso]/estudiantes`: Panel de nómina y lista blanca.
   - `/estudiante/cursos`: Portal de cursos y ayudantías para estudiantes.
   - `/estudiante/curso/[id]`: Ficha de asignatura para estudiante.
-- **Base de Datos y Seguridad:**
-  - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): Tablas `tabla_curso`, `tabla_gestor_curso`, `tabla_control_acceso` y funciones RPC.
-  - [`backend/dev/rls_policies.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/rls_policies.sql): Políticas RLS basadas en `fn_es_titular_o_admin_curso` y `fn_puede_ver_gestores_curso`.
+- **Base de Datos, Seguridad y Pruebas:**
+  - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): Tablas `tabla_curso`, `tabla_gestor_curso`, `tabla_control_acceso`, trigger `trg_validar_docente_curso` y funciones RPC.
+  - [`backend/dev/rls_policies.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/rls_policies.sql): Políticas RLS endurecidas sobre `tabla_curso` (`SEC-04`), `tabla_gestor_curso` y `tabla_control_acceso`.
+  - [`frontend/src/test/StudentAccessService.test.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/test/StudentAccessService.test.ts) y [`frontend/src/test/period.test.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/test/period.test.ts): Pruebas unitarias de lista blanca y períodos académicos.

@@ -10,24 +10,18 @@ interface MarkReadBody {
 export const POST: APIRoute = async ({ request, url }) => {
     try {
         const user = await getAuthenticatedUser(request, url);
-        const body: MarkReadBody = await request.json().catch(() => ({}));
-        const adminClient = getAdminClient();
-        const nowIso = new Date().toISOString();
-
-        if (!user && !body.id) {
+        if (!user) {
             return new Response(
                 JSON.stringify({ error: 'No autorizado. Se requiere iniciar sesión.' }),
                 { status: 401, headers: { 'Content-Type': 'application/json' } }
             );
         }
 
+        const body: MarkReadBody = await request.json().catch(() => ({}));
+        const adminClient = getAdminClient();
+        const nowIso = new Date().toISOString();
+
         if (body.all) {
-            if (!user) {
-                return new Response(
-                    JSON.stringify({ error: 'No autorizado. Se requiere iniciar sesión.' }),
-                    { status: 401, headers: { 'Content-Type': 'application/json' } }
-                );
-            }
             const { error } = await adminClient
                 .from('tabla_notificacion')
                 .update({ leido: true, updated_at: nowIso })
@@ -42,16 +36,11 @@ export const POST: APIRoute = async ({ request, url }) => {
                 );
             }
         } else if (body.id) {
-            let updateQuery = adminClient
+            const { error } = await adminClient
                 .from('tabla_notificacion')
                 .update({ leido: true, updated_at: nowIso })
-                .eq('id', body.id);
-
-            if (user) {
-                updateQuery = updateQuery.eq('ref_usuario', user.id);
-            }
-
-            const { error } = await updateQuery;
+                .eq('id', body.id)
+                .eq('ref_usuario', user.id);
 
             if (error) {
                 console.error('[API-Notificaciones-MarkRead] Error al marcar notificación:', error);

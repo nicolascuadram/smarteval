@@ -18,10 +18,6 @@ export type NotificationEventType =
     | 'MATERIAL_PUBLICADO'
     | 'PAUTA_PUBLICADA'
     | 'EVALUACION_INICIADA'
-    | 'FECHA_LIMITE_ACTUALIZADA'
-    | 'RECORDATORIO_24H'
-    | 'RECORDATORIO_1H'
-    | 'FEEDBACK_LISTO'
     | 'AVISO_DOCENTE'
     | 'IA_GENERACION_COMPLETA'
     | 'IA_GENERACION_ERROR'
@@ -146,14 +142,6 @@ export interface CourseHealthMetrics {
     studentsEnrolledCount: number;
     hasTeachingAssistant: boolean;
     isPublic: boolean;
-}
-
-export interface EvaluationPedagogicalHealth {
-    officialDocument: Archivo | null;
-    officialInstrument: Archivo | null;
-    supportFilesCount: number;
-    hasDocument: boolean;
-    hasInstrument: boolean;
 }
 
 export interface Notificacion {

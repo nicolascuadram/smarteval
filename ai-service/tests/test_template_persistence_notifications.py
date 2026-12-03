@@ -14,7 +14,7 @@ def test_persist_generated_template_creates_notification():
 
     # Mock tabla_evaluacion
     mock_eval_table = MagicMock()
-    mock_eval_table.select.return_value.eq.return_value.single.return_value.execute.return_value.data = {
+    mock_eval_table.select.return_value.eq.return_value.maybe_single.return_value.execute.return_value.data = {
         "ref_gestor": "docente_uuid_100",
         "ref_curso": "curso_uuid_200",
     }
@@ -86,7 +86,10 @@ def test_persist_generated_template_creates_notification():
     assert notif_payload["tipo_evento"] == "IA_GENERACION_COMPLETA"
     assert notif_payload["titulo"] == "Generación completada: Certamen de Algoritmos"
     assert "Certamen de Algoritmos" in notif_payload["mensaje"]
-    assert notif_payload["url_destino"] == "/plantilla?archivoId=archivo_uuid_300"
+    assert notif_payload["url_destino"] == (
+        "/docente/curso/curso_uuid_200/evaluacion/eval_uuid_50/plantilla"
+        "?tipo=PRUEBA&archivoId=archivo_uuid_300"
+    )
     assert notif_payload["metadata"]["archivo_id"] == "archivo_uuid_300"
     assert notif_payload["metadata"]["nombre_archivo"] == "Certamen de Algoritmos.pdf"
     assert notif_payload["metadata"]["origen"] == "IA"

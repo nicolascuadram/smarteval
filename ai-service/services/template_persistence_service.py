@@ -68,10 +68,10 @@ class TemplatePersistenceService:
                 supabase.table("tabla_evaluacion")
                 .select("ref_gestor, ref_curso")
                 .eq("id", eval_id)
-                .single()
+                .maybe_single()
                 .execute()
             )
-            if eval_res.data:
+            if eval_res and eval_res.data:
                 if not ref_gestor and "ref_gestor" in eval_res.data:
                     ref_gestor = eval_res.data["ref_gestor"]
                 if "ref_curso" in eval_res.data:
@@ -149,6 +149,15 @@ class TemplatePersistenceService:
 
             # 7. Insertar notificación autónoma de generación completa en tabla_notificacion
             doc_clean_name = raw_title[:-4] if raw_title.lower().endswith(".pdf") else raw_title
+            tipo_plantilla = getattr(doc, "tipo_plantilla", None) or tipo_documento
+            if ref_curso:
+                url_destino = (
+                    f"/docente/curso/{ref_curso}/evaluacion/{eval_id}/plantilla"
+                    f"?tipo={tipo_plantilla}&archivoId={saved_record['id']}"
+                )
+            else:
+                url_destino = "/docente/notificaciones"
+
             notification_payload = {
                 "ref_usuario": str(ref_gestor),
                 "ref_evaluacion": eval_id,
@@ -157,7 +166,7 @@ class TemplatePersistenceService:
                 "tipo_evento": "IA_GENERACION_COMPLETA",
                 "titulo": f"Generación completada: {doc_clean_name}",
                 "mensaje": f'El asistente IA finalizó la estructuración de "{doc_clean_name}". Haz clic para abrirlo en el editor.',
-                "url_destino": f"/plantilla?archivoId={saved_record['id']}",
+                "url_destino": url_destino,
                 "metadata": {
                     "archivo_id": str(saved_record["id"]),
                     "nombre_archivo": final_name,

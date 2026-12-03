@@ -577,4 +577,39 @@ describe('AuthService - Recuperación de Contraseña con Brevo (Fase 2)', () => 
             expect(result).toBeNull();
         });
     });
+
+    describe('13. getUserProfile (SEC-06 - Fallback de perfil sintético)', () => {
+        it('debe asignar rol ESTUDIANTE en el perfil sintético cuando tabla_usuario no retorna registro y no hay rol en metadata', async () => {
+            (supabase.auth.getUser as any).mockResolvedValue({
+                data: {
+                    user: {
+                        id: 'user-sin-perfil',
+                        email: 'nuevo.usuario@alumnos.utalca.cl',
+                        user_metadata: {},
+                        created_at: '2026-12-01T00:00:00Z',
+                    },
+                },
+                error: null,
+            });
+
+            const singleMock = vi.fn().mockResolvedValue({
+                data: null,
+                error: { message: 'Row not found' },
+            });
+            const eqMock = vi.fn().mockReturnValue({ single: singleMock });
+            const selectMock = vi.fn().mockReturnValue({ eq: eqMock });
+            const insertMock = vi.fn().mockResolvedValue({ data: null, error: null });
+
+            (supabase.from as any).mockReturnValue({
+                select: selectMock,
+                insert: insertMock,
+            });
+
+            const profile = await AuthService.getUserProfile('user-sin-perfil');
+
+            expect(profile).not.toBeNull();
+            expect(profile?.rol).toBe('ESTUDIANTE');
+            expect(profile?.correo).toBe('nuevo.usuario@alumnos.utalca.cl');
+        });
+    });
 });

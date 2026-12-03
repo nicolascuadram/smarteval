@@ -177,7 +177,7 @@ export class StudentAccessService {
             return result;
         }
 
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@alumnos\.utalca\.cl$/i;
         const validEmails = new Set<string>();
 
         for (const raw of rawEmails) {
@@ -185,7 +185,7 @@ export class StudentAccessService {
             if (!cleaned) continue;
 
             if (!emailRegex.test(cleaned)) {
-                result.errors.push(`Formato inválido: "${raw}"`);
+                result.errors.push(`Dominio o formato inválido (se requiere @alumnos.utalca.cl): "${raw}"`);
                 continue;
             }
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SearchIcon, StarIcon, RotateCwIcon, SparklesIcon, CheckIcon, AlertCircleIcon } from '@components/icons/react/Icons';
 import { AdminIaService } from '@services/AdminIaService';
+import { feedback } from '@core/utils/feedback';
 import type { ModeloLlmInfo, OpenRouterCatalogModel } from '@core/types/database.types';
 
 interface LlmCatalogSectionProps {
@@ -73,11 +74,11 @@ export const LlmCatalogSection: React.FC<LlmCatalogSectionProps> = ({
 
         if (isCurrentlyEnabled) {
             if (availableModels.length <= 1) {
-                alert('Debe existir al menos un modelo habilitado para los docentes.');
+                feedback.warning('Debe existir al menos un modelo habilitado para los docentes.');
                 return;
             }
             if (model.id === defaultModel) {
-                alert('No puedes deshabilitar el modelo marcado por defecto. Selecciona otro como predeterminado primero.');
+                feedback.warning('No puedes deshabilitar el modelo marcado por defecto. Selecciona otro como predeterminado primero.');
                 return;
             }
             updated = availableModels.filter((m) => m.id !== model.id);

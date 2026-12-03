@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { RotateCwIcon, CheckIcon, AlertCircleIcon, SearchIcon, SparklesIcon } from '@components/icons/react/Icons';
 import { AdminIaService } from '@services/AdminIaService';
+import { ConfirmDialog } from '@components/ui';
+import { feedback } from '@core/utils/feedback';
 import type { OpenRouterCatalogModel, ProbeEmbeddingResponse } from '@core/types/database.types';
 
 interface EmbeddingSectionProps {
@@ -25,6 +27,7 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
     const [probing, setProbing] = useState(false);
     const [probeResult, setProbeResult] = useState<ProbeEmbeddingResponse | null>(null);
     const [migrating, setMigrating] = useState(false);
+    const [pendingMigrationDim, setPendingMigrationDim] = useState<number | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterCategory, setFilterCategory] = useState<'all' | 'free'>('all');
 
@@ -74,11 +77,13 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
         handleProbe(modelId);
     };
 
-    const handleMigrateDimension = async (targetDim: number) => {
-        const confirmMsg =
-            `¿Estás seguro de que deseas adaptar la base de datos a ${targetDim} dimensiones?\n\n` +
-            `ATENCIÓN: Esto vaciará los vectores antiguos en 'tabla_vector' y marcará los archivos como 'No indexados' para requerir una nueva vectorización con el nuevo modelo.`;
-        if (!window.confirm(confirmMsg)) return;
+    const handleMigrateDimension = (targetDim: number) => {
+        setPendingMigrationDim(targetDim);
+    };
+
+    const executeDimensionMigration = async () => {
+        if (pendingMigrationDim === null) return;
+        const targetDim = pendingMigrationDim;
 
         setMigrating(true);
         try {
@@ -91,9 +96,10 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                     is_compatible: true,
                 });
             }
-            alert(`Éxito: ${res.message}`);
+            setPendingMigrationDim(null);
+            feedback.success(`Éxito: ${res.message}`);
         } catch (err: any) {
-            alert(err.message || 'Error al adaptar la dimensión en la base de datos.');
+            feedback.error(err.message || 'Error al adaptar la dimensión en la base de datos.');
         } finally {
             setMigrating(false);
         }
@@ -313,6 +319,22 @@ export const EmbeddingSection: React.FC<EmbeddingSectionProps> = ({
                     )}
                 </div>
             )}
+            <ConfirmDialog
+                isOpen={pendingMigrationDim !== null}
+                title="Confirmar migración dimensional"
+                message={
+                    pendingMigrationDim !== null
+                        ? `¿Estás seguro de que deseas adaptar la base de datos a ${pendingMigrationDim} dimensiones? ATENCIÓN: Esto vaciará los vectores antiguos en 'tabla_vector' y marcará los archivos como 'No indexados' para requerir una nueva vectorización con el nuevo modelo.`
+                        : ''
+                }
+                confirmText="Migrar dimensión"
+                variant="danger"
+                loading={migrating}
+                onConfirm={executeDimensionMigration}
+                onCancel={() => {
+                    if (!migrating) setPendingMigrationDim(null);
+                }}
+            />
         </div>
     );
 };

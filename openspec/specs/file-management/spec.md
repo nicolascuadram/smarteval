@@ -28,8 +28,8 @@ Administrar la subida, almacenamiento seguro en buckets privados, metadatos, cic
 - Aplicar la **guarda de dependencia de visibilidad**: ningún archivo puede transicionar ni crearse en estado `VISIBLE` si la evaluación contenedora (`ref_evaluacion`) se encuentra en estado `OCULTO`.
 - Administrar el ciclo de visibilidad programada (`PROGRAMADO`), donde el archivo se mantiene restringido hasta que el reloj del sistema supera `fecha_disponibilidad`.
 - Preservar una copia de respaldo limpia (`_raw.pdf`) para todo documento PDF subido, permitiendo inyectar, remover o recolocar estampas de códigos QR de forma no destructiva (`reprocessPdfQr`).
-- Registrar recursos y enlaces externos (videos de YouTube o Vimeo) como archivos de apoyo multimedia sin consumo de almacenamiento físico.
-- Proveer endpoints proxy BFF seguros para previsualización y descarga (`/api/archivos/[id]` para estudiantes y `/api/docente/archivos/[id]` para el equipo docente), verificando listas blancas de acceso y políticas RLS.
+- Registrar recursos y enlaces externos HTTP(S) (YouTube, Vimeo u otras URLs válidas) como archivos de apoyo multimedia sin consumo de almacenamiento físico.
+- Proveer endpoints proxy BFF seguros (`/api/archivos/[id]` para estudiantes y `/api/docente/archivos/[id]` para el equipo docente) que operan con cliente privilegiado `service_role` tras validar autorización explícita (Bearer, `?token=` o cookies), redirigiendo `302` en enlaces externos y compilando PDFs *on-demand* para plantillas sin binario.
 - Despachar eventos de notificación contextuales (`PAUTA_PUBLICADA` para instrumentos y `MATERIAL_PUBLICADO` para documentos regulares) al momento de liberar visibilidad.
 - Eliminar de forma atómica y coordinada el registro de base de datos y los binarios asociados en Storage (incluyendo la copia `_raw.pdf`).
 
@@ -47,7 +47,7 @@ Administrar la subida, almacenamiento seguro en buckets privados, metadatos, cic
 export type TipoDocumentoAcademico = 'DOCUMENTO' | 'INSTRUMENTO' | 'APOYO';
 export type OrigenDocumento = 'SUBIDO' | 'PLANTILLA' | 'IA' | 'MANUAL';
 export type EstadoVisibilidadArchivo = 'OCULTO' | 'VISIBLE' | 'PROGRAMADO';
-export type EstadoIndexacion = 'NOT_INDEXED' | 'PROCESSING' | 'INDEXED' | 'FAILED';
+export type EstadoIndexacion = 'NOT_INDEXED' | 'PROCESSING' | 'SUCCESS' | 'FAILED';
 export type QrCornerPosition = 'TOP_LEFT' | 'TOP_RIGHT' | 'BOTTOM_LEFT' | 'BOTTOM_RIGHT';
 
 export interface Archivo {
@@ -62,6 +62,7 @@ export interface Archivo {
     qr_inyectado: boolean;
     estado_visibilidad: EstadoVisibilidadArchivo;
     fecha_disponibilidad?: string | null;
+    es_destacado: boolean;
     datos_plantilla?: any | null;
     es_contexto_ia: boolean;
     estado_indexacion: EstadoIndexacion;
@@ -78,6 +79,7 @@ export interface UpdateFileDTO {
     estado_visibilidad?: EstadoVisibilidadArchivo;
     fecha_disponibilidad?: string | null;
     qr_inyectado?: boolean;
+    es_destacado?: boolean;
     es_contexto_ia?: boolean;
     estado_indexacion?: EstadoIndexacion;
 }
@@ -96,9 +98,13 @@ export interface UpdateFileDTO {
   - `qr_inyectado BOOLEAN NOT NULL DEFAULT FALSE`.
   - `estado_visibilidad public.estado_visibilidad_archivo NOT NULL DEFAULT 'OCULTO'`.
   - `fecha_disponibilidad TIMESTAMPTZ`.
+  - `es_destacado BOOLEAN NOT NULL DEFAULT FALSE`.
+  - `datos_plantilla JSONB`.
   - `es_contexto_ia BOOLEAN NOT NULL DEFAULT FALSE`.
   - `estado_indexacion public.estado_indexacion NOT NULL DEFAULT 'NOT_INDEXED'`.
   - `CONSTRAINT chk_archivo_datos_plantilla CHECK (datos_plantilla IS NULL OR origen IN ('PLANTILLA', 'IA'))`.
+  - Índice parcial único `idx_archivo_destacado_unico` sobre `(ref_evaluacion, tipo_documento)` `WHERE es_destacado = TRUE AND tipo_documento IN ('DOCUMENTO', 'INSTRUMENTO')`.
+  - RPC `fn_asignar_archivo_destacado(p_archivo_id UUID, p_es_destacado BOOLEAN)` (`SECURITY DEFINER`) para alternar atómicamente el material oficial destacado.
 - **Bucket Supabase Storage:** `material-evaluaciones`
   - Visibilidad: Privada (`public: false`).
   - Límite de tamaño: 50 MB (`52428800 bytes`).
@@ -112,11 +118,11 @@ export interface UpdateFileDTO {
 > [!IMPORTANT]
 > Reglas técnicas y de seguridad inviolables del dominio de archivos:
 
-- **INV-FILE-01 (Guarda de Dependencia de Visibilidad):** Ningún archivo puede crearse ni actualizarse al estado `VISIBLE` si la evaluación asociada (`tabla_evaluacion.estado`) se encuentra en `OCULTO`. Cualquier intento es rechazado tanto en la capa de servicios (`FileService.ts`) como en las políticas RLS de PostgreSQL.
+- **INV-FILE-01 (Guarda de Dependencia de Visibilidad):** Ningún archivo puede crearse ni actualizarse al estado `VISIBLE` si la evaluación asociada (`tabla_evaluacion.estado`) se encuentra en `OCULTO`. Cualquier intento es rechazado en la capa de servicios (`FileService.ts` y `TemplateService.saveTemplateDocument`) y en las políticas RLS endurecidas de `tabla_archivo` mediante `fn_puede_gestionar_evaluacion` y verificación del estado padre (`SEC-04`).
 - **INV-FILE-02 (Unicidad y Resistencia de Storage Path):** La ruta física `storage_path` es estrictamente única a nivel de base de datos (`uq_storage_path`) para evitar sobreescrituras involuntarias entre versiones o evaluaciones distintas.
 - **INV-FILE-03 (Copia Raw de Respaldo para PDFs):** Al subir cualquier archivo PDF, el sistema almacena simultáneamente la versión activa estampada y una copia limpia con sufijo `_raw.pdf` en Storage. Esta copia permite que el docente alterne, mueva o elimine la estampa del código QR sin pérdida de calidad ni necesidad de re-subir el archivo original.
-- **INV-FILE-04 (Consistencia de Disponibilidad Programada):** Si un archivo se marca como `PROGRAMADO`, debe proveerse una `fecha_disponibilidad` válida a futuro. Si el estado cambia a `OCULTO` o `VISIBLE`, la `fecha_disponibilidad` debe ser purgada (`null`).
-- **INV-FILE-05 (Rollback Atómico en Falla de Inserción):** Si la carga física en Supabase Storage concluye exitosamente pero la inserción del metadato en `tabla_archivo` falla (por ejemplo, por error de red o restricción de integridad), el sistema elimina inmediatamente el archivo recién subido del bucket para evitar almacenar objetos huérfanos.
+- **INV-FILE-04 (Consistencia de Disponibilidad Programada):** Si un archivo se marca como `PROGRAMADO`, debe proveerse una `fecha_disponibilidad` estrictamente futura (`> Date.now()`), validada con atributo `min` en los modales UI y verificada en `FileService.ts`. Si el estado cambia a `OCULTO` o `VISIBLE`, la `fecha_disponibilidad` debe purgarse (`null`).
+- **INV-FILE-05 (Rollback Atómico en Falla de Inserción):** Si la carga física en Supabase Storage concluye exitosamente pero la inserción del metadato en `tabla_archivo` falla, el sistema elimina inmediatamente tanto `storagePath` como `rawStoragePath` (`_raw.pdf`, si aplica) del bucket para evitar objetos huérfanos.
 - **INV-FILE-06 (Restricción de Doble Capa RLS):** Para que un estudiante pueda leer o descargar un archivo a través de la API de Supabase, la política RLS exige simultáneamente:
   1. `tabla_archivo.estado_visibilidad = 'VISIBLE'` (o `PROGRAMADO` con fecha vencida).
   2. `tabla_evaluacion.estado = 'VISIBLE'`.
@@ -170,7 +176,7 @@ sequenceDiagram
         DB-->>Service: Registro creado con id y metadatos
         Service-->>Modal: Archivo registrado exitosamente
     else Error en Inserción BD
-        Service->>Storage: REMOVE storage_path (Limpieza huérfano)
+        Service->>Storage: REMOVE [storagePath, rawStoragePath] (Limpieza huérfanos)
         Service-->>Modal: Lanza excepción descriptiva
     end
 ```
@@ -180,26 +186,30 @@ sequenceDiagram
 ## Requirements
 
 ### Requirement: Subida y Almacenamiento de Archivos Físicos
-El sistema DEBE (SHALL) permitir a los gestores subir documentos de cualquier formato sin restricción de tipo MIME desde su dispositivo al bucket privado de almacenamiento (hasta 50 MB), sanitizando nombres de archivo e insertando el metadato correspondiente en la base de datos.
+El sistema DEBE (SHALL) permitir a los gestores subir documentos de cualquier formato sin restricción de tipo MIME desde su dispositivo al bucket privado de almacenamiento (hasta 50 MB, validado tempranamente en cliente antes de leer el buffer), sanitizando nombres e insertando el metadato en PostgreSQL.
 
 #### Scenario: Carga física exitosa de documento
 - **WHEN** un gestor envía un archivo binario válido junto a su tipo pedagógico (`DOCUMENTO`, `INSTRUMENTO` o `APOYO`)
 - **THEN** se almacena en el bucket `material-evaluaciones`, se genera su registro en `tabla_archivo` con origen `SUBIDO` y se vincula a la evaluación correspondiente.
 
+#### Scenario: Validación temprana de límite de 50 MB en UploadFileModal
+- **WHEN** un gestor selecciona un archivo cuyo tamaño supera los 50 MB (`52428800` bytes) en `UploadFileModal.tsx`
+- **THEN** el modal rechaza la selección inmediatamente antes de leer el buffer en memoria y notifica el límite excedido.
+
 #### Scenario: Carga física de formatos arbitrarios sin restricción MIME
 - **WHEN** un gestor sube un archivo de cualquier formato válido (incluyendo documentos Word, presentaciones PowerPoint, planillas Excel, código fuente, archivos de texto plano o comprimidos) de hasta 50 MB
 - **THEN** el bucket `material-evaluaciones` acepta el binario sin restricciones de tipo MIME y se registra en `tabla_archivo` con su tipo MIME correspondiente.
 
-#### Scenario: Fallo de inserción en base de datos con limpieza de huérfano
-- **WHEN** el archivo binario se almacena en Storage pero ocurre un fallo en la transacción de base de datos
-- **THEN** el sistema elimina inmediatamente el archivo del bucket de almacenamiento y arroja una excepción al cliente.
+#### Scenario: Fallo de inserción en base de datos con limpieza de huérfanos
+- **WHEN** el archivo binario (y su copia `_raw.pdf` si es PDF) se almacena en Storage pero ocurre un fallo en la transacción de base de datos
+- **THEN** el sistema elimina inmediatamente `[storagePath, rawStoragePath]` del bucket de almacenamiento y arroja una excepción al cliente.
 
 ### Requirement: Guarda de Dependencia de Visibilidad de Archivos
 El sistema DEBE (SHALL) bloquear cualquier intento de publicar un archivo como visible si la evaluación a la que pertenece se encuentra en estado oculto.
 
 #### Scenario: Intento de subir o actualizar archivo a VISIBLE en evaluación oculta
 - **WHEN** un usuario solicita asignar `estado_visibilidad = 'VISIBLE'` a un archivo cuya evaluación contenedora tiene `estado = 'OCULTO'`
-- **THEN** la operación es rechazada arrojando el error `No es posible publicar un archivo como VISIBLE si la evaluación asociada se encuentra en estado OCULTO`.
+- **THEN** la operación es rechazada en la capa de servicios (`FileService.ts` / `TemplateService.ts`) y por la política RLS de `tabla_archivo`.
 
 ---
 
@@ -213,16 +223,20 @@ El sistema DEBE (SHALL) almacenar una copia intacta (`_raw.pdf`) de todo documen
 ---
 
 ### Requirement: Registro de Enlaces Multimedia Externos
-El sistema DEBE (SHALL) permitir la adición de enlaces a plataformas de video externas (YouTube, Vimeo) sin consumir espacio en los buckets de almacenamiento.
+El sistema DEBE (SHALL) permitir la adición de cualquier URL HTTP(S) válida (YouTube, Vimeo u otros recursos web) como enlace externo sin consumir espacio en los buckets de almacenamiento.
 
-#### Scenario: Registro exitoso de video educativo
-- **WHEN** el docente ingresa una URL de YouTube o Vimeo válida y un nombre descriptivo
-- **THEN** el sistema registra la entidad en `tabla_archivo` con origen `MANUAL`, almacena la URL en `storage_path` y asigna el tipo MIME respectivo (`video/youtube` o `video/vimeo`).
+#### Scenario: Registro exitoso de enlace multimedia externo
+- **WHEN** el docente ingresa cualquier URL HTTP(S) válida y un nombre descriptivo en `FileService.registerExternalMedia`
+- **THEN** el sistema registra la entidad en `tabla_archivo` con origen `MANUAL`, almacena la URL en `storage_path` y asigna `video/youtube`, `video/vimeo` o el tipo MIME de respaldo `video/mp4`.
 
 ---
 
 ### Requirement: Control de Disponibilidad Programada y Revelación Automática
-El sistema DEBE (SHALL) retener el acceso de los estudiantes a archivos en estado `PROGRAMADO` hasta que la fecha y hora del sistema alcance la `fecha_disponibilidad`.
+El sistema DEBE (SHALL) exigir una fecha futura para archivos en estado `PROGRAMADO` y retener el acceso de los estudiantes hasta que el reloj del sistema alcance `fecha_disponibilidad`.
+
+#### Scenario: Rechazo de fecha pasada o presente al programar archivo
+- **WHEN** un gestor intenta guardar un archivo en estado `PROGRAMADO` con una `fecha_disponibilidad` menor o igual a la fecha y hora actual
+- **THEN** la interfaz bloquea fechas pasadas mediante el atributo `min` y `FileService.ts` rechaza la operación con error de validación.
 
 #### Scenario: Estudiante intenta descargar archivo con fecha futura
 - **WHEN** un estudiante solicita el archivo a través del endpoint `/api/archivos/[id]` antes de alcanzada la `fecha_disponibilidad`
@@ -235,11 +249,15 @@ El sistema DEBE (SHALL) retener el acceso de los estudiantes a archivos en estad
 ---
 
 ### Requirement: Descarga Segura y Streaming Polimórfico a través de BFF
-El sistema DEBE (SHALL) proveer rutas proxy intermedias que verifiquen rigurosamente las autorizaciones antes de entregar binarios almacenados en buckets privados.
+El sistema DEBE (SHALL) proveer rutas proxy BFF con `service_role` que validen tokens (`Bearer`, `?token=` o cookies) y permisos explícitos antes de entregar binarios, redirigir `302` enlaces externos o compilar PDFs *on-demand*.
 
 #### Scenario: Descarga a través del canal de gestor docente
-- **WHEN** un docente titular o ayudante autorizado solicita `/api/docente/archivos/[id]` con su token Bearer
-- **THEN** el endpoint verifica su membresía en `tabla_gestor_curso` o titularidad y transmite el archivo con las cabeceras `Content-Type` y `Content-Disposition` adecuadas.
+- **WHEN** un docente titular o ayudante autorizado solicita `/api/docente/archivos/[id]` con token `Bearer`, `?token=` o cookie de sesión
+- **THEN** el endpoint verifica su membresía en `tabla_gestor_curso`, titularidad o rol `ADMIN` mediante `getAdminClient()`, y transmite el archivo con `Content-Type` y `Content-Disposition` adecuados.
+
+#### Scenario: Redirección de enlaces externos y compilación PDF on-demand
+- **WHEN** el BFF recibe una solicitud autorizada sobre un archivo con `origen = 'MANUAL'` o sobre una plantilla/IA (`datos_plantilla`) sin binario en Storage
+- **THEN** responde con redirección HTTP `302` a la URL externa en el primer caso, o compila el PDF *on-demand* antes de transmitirlo en el segundo.
 
 #### Scenario: Bloqueo de descarga para curso con lista blanca restrictiva
 - **WHEN** un estudiante no matriculado en la lista de acceso del curso intenta descargar el archivo mediante `/api/archivos/[id]`
@@ -337,19 +355,19 @@ El sistema DEBE (SHALL) optimizar el espacio visual de la tabla de archivos medi
 
 #### Scenario: Acceso a gestión secundaria desde el modal de configuración
 - **WHEN** el docente pulsa el botón de configuración de un archivo
-- **THEN** el modal de configuración ofrece controles integrados para alternar la condición de material oficial destacado, descargar directamente el archivo original y ejecutar la eliminación segura mediante diálogo de confirmación.
+- **THEN** el modal `FileSettingsModal.tsx` ofrece controles integrados para alternar `es_destacado`, ejecutar la eliminación segura y descargar el archivo original para todo recurso almacenado físicamente (incluidos videos MP4/WebM con `origen !== 'MANUAL'`, ocultando la descarga solo en enlaces externos).
 
 ### Requirement: Carga Rápida desde Estado Vacío de Archivos
-La tabla de archivos y recursos de evaluación DEBE (SHALL) ofrecer una llamada a la acción interactiva en su mensaje de estado vacío que permita a los gestores abrir directamente el modal de subida de material.
+La tabla de archivos y recursos de evaluación DEBE (SHALL) ofrecer una llamada a la acción interactiva en su mensaje de estado vacío que permita a docentes, administradores y ayudantes (`ESTUDIANTE` gestor) abrir directamente el modal de subida de material.
 
 #### Scenario: Disparo de subida desde mensaje de tabla vacía
-- **WHEN** un docente o gestor accede a la pestaña de archivos de una evaluación sin recursos registrados
-- **THEN** el componente de estado vacío incluye un enlace o botón interactivo resaltado que al ser pulsado abre el modal de subida o nuevo archivo.
+- **WHEN** un docente, administrador o ayudante autorizado (`tabla_gestor_curso`) accede a la pestaña de archivos de una evaluación sin recursos registrados
+- **THEN** el componente `FilesTable.tsx` incluye un botón interactivo resaltado que al ser pulsado abre el modal de subida o nuevo archivo.
 
 ## 6. Hallazgos de Auditoría y Deuda Técnica (Audit Log)
 
-- [ ] **DEBT-FILE-01 (Validación Temprana de Tamaño de Archivo):** Aunque Supabase Storage impone un límite de 50 MB, la interfaz de usuario en `UploadFileModal.tsx` debe validar tempranamente `file.size <= 52428800` antes de iniciar la lectura del buffer en memoria para prevenir congelamientos en dispositivos con poca RAM.
-- [ ] **DEBT-FILE-02 (Políticas RLS en Mutaciones de tabla_archivo):** En [`rls_policies.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/rls_policies.sql), las sentencias `INSERT`, `UPDATE` y `DELETE` sobre `tabla_archivo` tienen políticas permisivas `WITH CHECK (true)`. A nivel de base de datos se debe exigir la función `fn_puede_gestionar_evaluacion(ref_evaluacion, auth.uid())` para blindar inserciones directas vía PostgREST.
+- [x] **DEBT-FILE-01 (Validación Temprana de Tamaño de Archivo — Cerrada / `UX-04.1`):** `UploadFileModal.tsx` valida tempranamente `file.size <= 52428800` (50 MB) antes de leer el buffer en memoria.
+- [x] **DEBT-FILE-02 (Políticas RLS en Mutaciones de `tabla_archivo` — Cerrada / `SEC-04`):** `rls_policies.sql` endurece `INSERT`, `UPDATE` y `DELETE` sobre `tabla_archivo` mediante `fn_puede_gestionar_evaluacion(ref_evaluacion, auth.uid())` y verificación de estado padre (`INV-FILE-01`).
 - [ ] **DEBT-FILE-03 (Verificación de Magic Bytes):** Actualmente el tipo MIME se deduce a partir de `file.type` del cliente o la extensión del archivo. Para mayor seguridad ante ataques de inyección binaria, se sugiere validar los *magic bytes* del archivo en el servidor Astro antes de subirlo al bucket.
 
 ---
@@ -357,17 +375,28 @@ La tabla de archivos y recursos de evaluación DEBE (SHALL) ofrecer una llamada 
 ## 7. Mapeo de Código Fuente (Code Map)
 
 - **Lógica de Servicio y Orquestación:**
-  - [`frontend/src/services/academic/FileService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/FileService.ts): Subida física, copia raw, estampado de QR, enlaces externos, guarda de dependencias y borrado coordinado.
+  - [`frontend/src/services/academic/FileService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/academic/FileService.ts): Subida física, copia raw, rollback completo `[storagePath, rawStoragePath]`, estampado de QR, enlaces externos HTTP(S), guarda de dependencias y borrado coordinado.
   - [`frontend/src/services/documents/QrPdfService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/documents/QrPdfService.ts): Motor de renderizado e inyección de sellos QR en documentos PDF.
-- **Componentes de Interfaz de Archivos:**
-  - [`frontend/src/components/archivos/UploadFileModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/UploadFileModal.tsx): Modal de carga de archivos con soporte para estampado QR y programación horaria.
-  - [`frontend/src/components/archivos/FilesTable.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/FilesTable.tsx): Grilla docente de gestión de archivos con acciones de visibilidad, re-procesamiento y eliminación.
-  - [`frontend/src/components/archivos/FileSettingsModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/FileSettingsModal.tsx): Configuración de disponibilidad y cambio de posición de códigos QR.
+- **Componentes de Interfaz de Archivos y Visor:**
+  - [`frontend/src/components/archivos/UploadFileModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/UploadFileModal.tsx): Modal de carga de archivos con validación temprana `<= 50 MB`, estampado QR (`?src=qr`) y programación horaria futura.
+  - [`frontend/src/components/archivos/FilesTable.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/FilesTable.tsx): Grilla de gestión de archivos con acciones de visibilidad, re-procesamiento, eliminación y CTA vacío para docentes, administradores y ayudantes.
+  - [`frontend/src/components/archivos/FilesTableHeader.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/FilesTableHeader.tsx): Cabecera de filtros, búsqueda y acción principal de la tabla de archivos.
+  - [`frontend/src/components/archivos/FileRowItem.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/FileRowItem.tsx): Fila de archivo en dos líneas (nombre y badges) con acciones rápidas.
+  - [`frontend/src/components/archivos/FileMetadataForm.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/FileMetadataForm.tsx): Formulario reutilizable de metadatos, visibilidad y fecha programada (`min`).
+  - [`frontend/src/components/archivos/useFilesTable.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/useFilesTable.ts): Hook de estado, filtrado, paginación y mutaciones de la tabla de archivos.
+  - [`frontend/src/components/archivos/FileSettingsModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/FileSettingsModal.tsx): Configuración de disponibilidad, destacado, descarga original (incluyendo videos locales) y cambio de posición de códigos QR.
   - [`frontend/src/components/archivos/EvaluationVisibilityPromptModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/EvaluationVisibilityPromptModal.tsx): Diálogo de advertencia y coordinación cuando se intenta publicar un archivo en evaluación oculta.
+  - [`frontend/src/components/evaluaciones/HeroFileCard.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/evaluaciones/HeroFileCard.tsx): Tarjeta Hero para Documento Oficial e Instrumento Oficial destacados.
+  - **Visor In-App (`components/archivos/viewer/`):**
+    - [`frontend/src/components/archivos/viewer/FileViewerModal.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/viewer/FileViewerModal.tsx): Overlay principal sincronizado con History API (`popstate`) y bloqueo de scroll.
+    - [`frontend/src/components/archivos/viewer/PdfViewerAdapter.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/viewer/PdfViewerAdapter.tsx): Adaptador de renderizado PDF en canvas con zoom y paginación.
+    - [`frontend/src/components/archivos/viewer/MediaViewerAdapters.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/viewer/MediaViewerAdapters.tsx): Adaptadores para imágenes, video HTML5 (`playsinline`), audio y descarga de respaldo.
+    - [`frontend/src/components/archivos/viewer/ExternalEmbedAdapter.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/viewer/ExternalEmbedAdapter.tsx): Adaptador `iframe` seguro para YouTube (`youtube-nocookie.com`), Vimeo y enlaces externos.
+    - [`frontend/src/components/archivos/viewer/fileViewerUtils.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/viewer/fileViewerUtils.ts) y [`index.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/archivos/viewer/index.ts): Utilidades de detección de formato y barril de exportación.
 - **Rutas y Endpoints Proxy (BFF):**
-  - [`frontend/src/pages/api/archivos/[id].ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/archivos/[id].ts): Endpoint público y de estudiantes con control estricto de visibilidad, restricciones de curso y streaming binario.
-  - [`frontend/src/pages/api/docente/archivos/[id].ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/docente/archivos/[id].ts): Endpoint autenticado para previsualización docente sin restricciones de disponibilidad temporal.
+  - [`frontend/src/pages/api/archivos/[id].ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/archivos/[id].ts): Endpoint BFF (`service_role`) para estudiantes con soporte de 3 modos de token, redirección `302` a enlaces externos y compilación PDF *on-demand*.
+  - [`frontend/src/pages/api/docente/archivos/[id].ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/api/docente/archivos/[id].ts): Endpoint BFF (`service_role`) para equipo docente sin restricciones de disponibilidad temporal.
 - **Base de Datos y Almacenamiento:**
-  - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): `tabla_archivo`, enums `tipo_documento_academico`, `origen_documento`, `estado_visibilidad_archivo`.
+  - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): `tabla_archivo`, `idx_archivo_destacado_unico`, RPC `fn_asignar_archivo_destacado`, enums `tipo_documento_academico`, `origen_documento`, `estado_visibilidad_archivo`, `estado_indexacion`.
   - [`backend/dev/storage-bucket.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/storage-bucket.sql): Definición del bucket privado `material-evaluaciones` y políticas RLS sobre `storage.objects`.
-  - [`backend/dev/rls_policies.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/rls_policies.sql): Políticas de lectura condicional para estudiantes y docentes.
+  - [`backend/dev/rls_policies.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/rls_policies.sql): Políticas RLS endurecidas para lectura condicional de estudiantes y mutaciones de gestores docentes.

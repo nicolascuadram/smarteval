@@ -24,20 +24,20 @@ El sistema desacopla la comunicación en dos capas concurrentes:
 
 ### Bounded Context y Responsabilidades
 
-- **Despacho Multicanal y Deduplicación:** Identificación dinámica de destinatarios combinando listas blancas (`tabla_control_acceso`), suscripciones activas (`tabla_suscripcion`) y registros de acceso (`tabla_acceso`).
-- **Exclusión Estricta de Auto-Notificación:** Supresión mandatoria del usuario emisor (`ref_emisor`) para evitar alertas redundantes generadas por sus propias acciones.
+- **Despacho Multicanal y Deduplicación:** Identificación dinámica de destinatarios combinando listas blancas (`tabla_control_acceso`), suscripciones activas (`tabla_suscripcion`) y registros de acceso (`tabla_acceso`), sin referencias a tablas inexistentes (`BUG-05`).
+- **Exclusión de Auto-Notificación en Broadcast:** Supresión del usuario emisor (`ref_emisor`) en despachos masivos a estudiantes para evitar alertas redundantes por sus propias acciones.
 - **Cascada de Revelación Automática:** Motor de tareas en segundo plano (`processScheduledFiles`) que desoculta evaluaciones y archivos con disponibilidad temporal vencida (`PROGRAMADO` -> `VISIBLE`) y dispara automáticamente las notificaciones a la comunidad.
-- **Gestión Criptográfica de Claves VAPID:** Aislamiento de la clave privada VAPID en variables de entorno del servidor SSR y distribución de la clave pública a los navegadores clientes mediante endpoints dedicados.
+- **Gestión Criptográfica de Claves VAPID:** Aislamiento de la clave privada VAPID en variables de entorno del servidor SSR y distribución de la clave pública (`VAPID_PUBLIC_KEY` o `PUBLIC_VAPID_KEY`) mediante `/api/push/vapid-public-key`.
 - **Limpieza Resiliente de Endpoints:** Detección y auto-purga inmediata de registros de suscripción push ante respuestas HTTP `404 Not Found` o `410 Gone` emitidas por los proveedores push de los navegadores (Google FCM, Apple WebPush, Mozilla Autopush).
 
 ---
 
 ### Invariantes del Sistema
 
-- `INV-NOTIF-01 (Exclusión del Emisor):` Ninguna notificación generada por una acción docente o de un gestor debe enviarse al propio usuario emisor (`ref_usuario != ref_emisor`).
+- `INV-NOTIF-01 (Exclusión del Emisor en Broadcast):` En despachos broadcast hacia estudiantes, el usuario emisor es excluido (`ref_usuario != ref_emisor`). Esta regla no aplica a notificaciones dirigidas explícitamente (`targetUserId`), alertas personales de IA (`IA_GENERACION_COMPLETA`, `IA_GENERACION_ERROR`) ni asignaciones de gestor (`GESTOR_ASIGNADO`).
 - `INV-NOTIF-02 (Entrega Híbrida No Bloqueante):` El fallo en la entrega de una notificación Web Push a un dispositivo específico o proveedor externo jamás debe interrumpir ni hacer rollback de la inserción in-app en `tabla_notificacion`.
 - `INV-NOTIF-03 (Cascada de Revelación):` Si un archivo programado vence y su evaluación padre está en estado `OCULTO`, el motor de despacho DEBE promover primero la evaluación a `VISIBLE` (disparando `EVALUACION_INICIADA`) antes de revelar el archivo y disparar `MATERIAL_PUBLICADO` o `PAUTA_PUBLICADA`.
-- `INV-NOTIF-04 (Aislamiento Criptográfico VAPID):` La clave privada VAPID (`VAPID_PRIVATE_KEY`) nunca debe transmitirse al cliente ni exponerse en endpoints públicos; únicamente la clave pública (`VAPID_PUBLIC_KEY`) es accesible vía `/api/push/vapid-public-key`.
+- `INV-NOTIF-04 (Aislamiento Criptográfico VAPID):` La clave privada VAPID (`VAPID_PRIVATE_KEY`) nunca debe transmitirse al cliente ni exponerse en endpoints públicos; únicamente la clave pública (`VAPID_PUBLIC_KEY` / `PUBLIC_VAPID_KEY`) es accesible vía `/api/push/vapid-public-key`.
 - `INV-NOTIF-05 (Throttle de Chequeo Programado):` La invocación client-side de verificación de archivos programados (`triggerScheduledCheck`) debe limitar su frecuencia mediante un throttle en memoria de al menos 15 segundos para proteger la base de datos de sobrecargas de red.
 
 ---
@@ -92,7 +92,7 @@ export interface Notificacion {
     titulo: string;
     mensaje: string;
     url_destino: string;
-    metadata: Record<string, any>;
+    metadata?: Record<string, any>;
     leido: boolean;
     created_at: string;
     updated_at: string;
@@ -102,7 +102,6 @@ export interface Notificacion {
         ref_curso: string;
         curso?: { id: string; nombre: string; codigo: string };
     };
-    curso?: { id: string; nombre: string; codigo: string };
 }
 ```
 
@@ -153,28 +152,37 @@ El despachador DEBE (SHALL) identificar respuestas HTTP 404 o 410 devueltas por 
 ---
 
 ### Requirement: Registro y Ciclo de Vida de Suscripciones Web Push
-El sistema DEBE (SHALL) proporcionar interfaces en el frontend y endpoints en el backend para consultar soporte de navegador, registrar Service Workers, solicitar permisos y persistir claves de suscripción en el servidor.
+El sistema DEBE (SHALL) proporcionar interfaces en el frontend (`NotificationPermissionPrompt` solo para `ESTUDIANTE`, incluyendo guía para iOS Safari) y endpoints autenticados para registrar Service Workers, solicitar permisos y gestionar suscripciones Web Push.
 
 #### Scenario: Suscripción de dispositivo en cliente
-- **WHEN** el usuario acepta el diálogo de permisos de notificaciones del navegador en la interfaz web o PWA instalada,
-- **THEN** `PushNotificationService` obtiene la clave pública VAPID desde `/api/push/vapid-public-key`, registra la suscripción con `userVisibleOnly: true` en el `PushManager`, y la envía autenticada mediante Bearer token a `/api/push/subscribe`.
+- **WHEN** un estudiante acepta el diálogo de permisos en `NotificationPermissionPrompt.tsx` (web o PWA instalada),
+- **THEN** `PushNotificationService` obtiene la clave pública VAPID (`VAPID_PUBLIC_KEY` / `PUBLIC_VAPID_KEY`) desde `/api/push/vapid-public-key`, registra la suscripción con `userVisibleOnly: true` en el `PushManager`, y la envía autenticada mediante Bearer token a `/api/push/subscribe`.
 
-#### Scenario: Desuscripción voluntaria de notificaciones push
+#### Scenario: Desuscripción voluntaria y autenticada de notificaciones push
 - **WHEN** el usuario desactiva las notificaciones en sus ajustes personales,
-- **THEN** `PushNotificationService` invoca `unsubscribe()` en el Service Worker y notifica a `/api/push/unsubscribe` para eliminar el registro en PostgreSQL.
+- **THEN** `PushNotificationService.unsubscribeUser` invoca primero `POST /api/push/unsubscribe` con token `Authorization: Bearer` (donde el servidor exige sesión `401` y filtra `.eq('ref_usuario', user.id)`) y luego ejecuta `subscription.unsubscribe()` en el Service Worker.
 
 ---
 
 ### Requirement: Marcado de Lectura y Control de Estado
-El sistema DEBE (SHALL) permitir actualizar el estado de lectura de notificaciones individuales o masivas respetando las políticas de seguridad a nivel de fila (RLS).
+El sistema DEBE (SHALL) exigir sesión autenticada y verificar la propiedad del usuario en `mark-read.ts` y las consultas cliente antes de actualizar el estado de lectura de notificaciones individuales o masivas.
 
-#### Scenario: Marcar notificación específica como leída
-- **WHEN** el usuario interactúa o hace clic en una notificación no leída de su bandeja,
-- **THEN** el servicio actualiza `leido = true` y `updated_at = NOW()` en `tabla_notificacion` filtrando por el ID de la notificación y asegurando que pertenezca al usuario autenticado.
+#### Scenario: Marcar notificación específica como leída con control de propiedad
+- **WHEN** el usuario interactúa con una notificación no leída y llama a `/api/notificaciones/mark-read` con su token de sesión,
+- **THEN** el endpoint valida la sesión (`401` si falta) y actualiza `leido = true` y `updated_at = NOW()` en `tabla_notificacion` filtrando por `id` y `.eq('ref_usuario', user.id)`.
 
 #### Scenario: Marcar todas las notificaciones como leídas
 - **WHEN** el usuario presiona la acción de marcar todo como leído en la vista de notificaciones,
 - **THEN** se actualizan simultáneamente todas las filas con `ref_usuario = auth.uid()` y `leido = false`, reflejándose de inmediato el contador de no leídas en cero.
+
+---
+
+### Requirement: Autorización de Despacho Manual de Notificaciones
+El endpoint `/api/notificaciones/dispatch` DEBE (SHALL) restringir el despacho de notificaciones a usuarios autenticados con rol `DOCENTE`, `ADMIN` o ayudante asignado en `tabla_gestor_curso` para el curso o evaluación destino (`SEC-03`).
+
+#### Scenario: Rechazo de despacho por estudiante sin rol de gestor
+- **WHEN** un estudiante común (no perteneciente a `tabla_gestor_curso` del curso/evaluación destino) invoca `POST /api/notificaciones/dispatch`,
+- **THEN** el endpoint rechaza la solicitud con HTTP `403 Forbidden` sin ejecutar inserciones ni envíos push.
 
 ---
 
@@ -191,20 +199,27 @@ El servicio DEBE (SHALL) inspeccionar periódicamente los archivos programados v
 
 | Componente / Archivo | Rol en el Módulo |
 | :--- | :--- |
-| `frontend/src/services/notifications/NotificationDispatcherService.ts` | Despacho masivo en el servidor (SSR), resolución de destinatarios, VAPID Web Push y motor de revelación programada. |
+| `frontend/src/services/notifications/NotificationDispatcherService.ts` | Despacho masivo en el servidor (SSR), resolución de destinatarios (`tabla_suscripcion`, `tabla_acceso`, `tabla_control_acceso`), VAPID Web Push y revelación programada. |
 | `frontend/src/services/notifications/NotificationService.ts` | Fachada cliente para consulta de notificaciones, conteo de no leídas, marcado de lectura y throttle de verificación. |
-| `frontend/src/services/notifications/PushNotificationService.ts` | Gestión en el navegador: permisos, Service Worker (`sw.js`), suscripción con `PushManager` y llamadas a la API de push. |
+| `frontend/src/services/notifications/PushNotificationService.ts` | Gestión en el navegador: permisos, Service Worker (`sw.js`), suscripción con `PushManager` y desuscripción autenticada. |
 | `frontend/src/services/notifications/NotificationRealtimeClient.ts` | Suscriptor reactivo a canales WebSocket de Supabase Realtime (`postgres_changes` sobre `tabla_notificacion`). |
-| `frontend/src/pages/api/notificaciones/dispatch.ts` | Endpoint REST autenticado para delegar despachos desde el cliente o servicios auxiliares. |
+| `frontend/src/pages/api/notificaciones/dispatch.ts` | Endpoint REST autenticado (`DOCENTE`, `ADMIN` o gestor en `tabla_gestor_curso`, `403` si estudiante común) para delegar despachos (`SEC-03`). |
 | `frontend/src/pages/api/notificaciones/cron-scheduled.ts` | Endpoint de ejecución de tareas programadas para desocultar archivos y evaluaciones vencidas. |
-| `frontend/src/pages/api/notificaciones/mark-read.ts` | Endpoint de marcado de lectura de notificaciones. |
+| `frontend/src/pages/api/notificaciones/mark-read.ts` | Endpoint autenticado de marcado de lectura filtrando estrictamente por `ref_usuario = user.id` (`SEC-03`). |
 | `frontend/src/pages/api/push/subscribe.ts` | Endpoint para registrar o actualizar tokens Web Push (`tabla_push_subscription`). |
-| `frontend/src/pages/api/push/unsubscribe.ts` | Endpoint para revocar y eliminar suscripciones Web Push del usuario. |
-| `frontend/src/pages/api/push/vapid-public-key.ts` | Endpoint público que expone `VAPID_PUBLIC_KEY` a los navegadores clientes. |
-| `frontend/src/pages/api/push/diagnostico.ts` | Endpoint de diagnóstico y depuración del subsistema VAPID y registro push. |
+| `frontend/src/pages/api/push/unsubscribe.ts` | Endpoint autenticado para revocar suscripciones Web Push filtrando por `ref_usuario = user.id` (`SEC-03`). |
+| `frontend/src/pages/api/push/vapid-public-key.ts` | Endpoint público que expone `VAPID_PUBLIC_KEY` / `PUBLIC_VAPID_KEY` a los navegadores clientes. |
+| `frontend/src/pages/api/push/diagnostico.ts` | Endpoint de diagnóstico VAPID y prueba push con `url_destino` resuelta según rol (`/docente/notificaciones` o `/estudiante/notificaciones`, `BUG-05`). |
+| `frontend/public/sw.js` | Service Worker nativo para recepción de eventos `push`, despliegue de notificaciones y `notificationclick`. |
+| `frontend/public/manifest.webmanifest` | Manifiesto Web App (PWA instalable: nombre, iconos, `display: standalone`). |
+| `frontend/src/layouts/Layout.astro` | Registro del manifiesto PWA y metadatos Apple/WebPush globales. |
+| `frontend/src/pages/docente/notificaciones.astro` | Página SSR de bandeja de notificaciones para docentes. |
+| `frontend/src/pages/estudiante/notificaciones/index.astro` | Página SSR de bandeja de notificaciones para estudiantes. |
 | `frontend/src/components/notificaciones/DocenteNotificationsView.tsx` | Interfaz de bandeja de notificaciones y filtros para el cuerpo docente. |
 | `frontend/src/components/notificaciones/StudentNotificationsView.tsx` | Interfaz de notificaciones de evaluaciones y descargas para estudiantes. |
-| `frontend/src/components/notificaciones/NotificationPermissionPrompt.tsx` | Componente de UI interactivo para solicitar permisos Web Push al usuario. |
-| `backend/dev/schema.sql` (L234-329) | Definición DDL de `tabla_notificacion`, `tabla_suscripcion`, `tabla_push_subscription` y publicación `supabase_realtime`. |
+| `frontend/src/components/notificaciones/NotificationPermissionPrompt.tsx` | Componente de UI interactivo para solicitar permisos Web Push a `ESTUDIANTE` (incluye guía iOS Safari). |
+| `backend/dev/schema.sql` (L288-390, L478-487) | Definición DDL de `tabla_notificacion`, `tabla_suscripcion`, `tabla_push_subscription` y publicación `supabase_realtime`. |
 | `backend/dev/rls_policies.sql` (L398-528) | Reglas RLS para lectura/escritura de notificaciones y suscripciones push. |
-| `frontend/src/test/NotificationDispatcherService.test.ts` | Suite de 16 pruebas unitarias con Vitest para validación de despacho, purga 410/404 y revelación en cascada. |
+| `frontend/src/test/NotificationDispatcherService.test.ts` | Suite de pruebas unitarias con Vitest para validación de despacho, purga 410/404 y revelación en cascada. |
+| `frontend/src/test/pushApi.test.ts` | Suite de 20 pruebas unitarias para endpoints `/api/push/*` y validación VAPID. |
+| `frontend/src/test/pwa.test.ts` | Suite de 7 pruebas unitarias para manifiesto PWA y Service Worker (`sw.js`). |

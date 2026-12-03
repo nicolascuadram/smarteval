@@ -7,6 +7,62 @@ from services.config_service import mask_api_key
 
 client = TestClient(app)
 
+TEST_INTERNAL_ADMIN_KEY = "test-internal-admin-key-smarteval"
+ADMIN_HEADERS = {"X-Internal-Admin-Key": TEST_INTERNAL_ADMIN_KEY}
+
+
+@pytest.fixture(autouse=True)
+def mock_internal_admin_key():
+    with patch("api.v1.admin.settings.INTERNAL_ADMIN_KEY", TEST_INTERNAL_ADMIN_KEY):
+        yield
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "payload"),
+    [
+        ("GET", "/api/v1/admin/config", None),
+        ("PUT", "/api/v1/admin/config", {"modelo_embedding": "x"}),
+        ("POST", "/api/v1/admin/validate-key", {"api_key": "sk-or-v1-test"}),
+        ("POST", "/api/v1/admin/probe-embedding", {"model_id": "liquid/lfm-2.5-embedding-350m"}),
+        ("POST", "/api/v1/admin/migrate-dimension", {"new_dimension": 1024}),
+        ("GET", "/api/v1/admin/openrouter-catalog", None),
+    ],
+)
+def test_admin_endpoints_reject_missing_internal_key(method, path, payload):
+    response = client.request(method, path, json=payload)
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "payload"),
+    [
+        ("GET", "/api/v1/admin/config", None),
+        ("PUT", "/api/v1/admin/config", {"modelo_embedding": "x"}),
+        ("POST", "/api/v1/admin/validate-key", {"api_key": "sk-or-v1-test"}),
+        ("POST", "/api/v1/admin/probe-embedding", {"model_id": "liquid/lfm-2.5-embedding-350m"}),
+        ("POST", "/api/v1/admin/migrate-dimension", {"new_dimension": 1024}),
+        ("GET", "/api/v1/admin/openrouter-catalog", None),
+    ],
+)
+def test_admin_endpoints_reject_invalid_internal_key(method, path, payload):
+    response = client.request(
+        method,
+        path,
+        json=payload,
+        headers={"X-Internal-Admin-Key": "wrong-admin-key"},
+    )
+    assert response.status_code == 403
+
+
+def test_admin_endpoints_fail_closed_when_keys_unconfigured():
+    with patch("api.v1.admin.settings.INTERNAL_ADMIN_KEY", ""):
+        with patch("api.v1.admin.settings.SUPABASE_SERVICE_ROLE_KEY", ""):
+            response = client.get(
+                "/api/v1/admin/config",
+                headers=ADMIN_HEADERS,
+            )
+            assert response.status_code == 403
+
 
 def test_mask_api_key_helper():
     assert mask_api_key(None) == ""
@@ -16,7 +72,7 @@ def test_mask_api_key_helper():
 
 
 def test_get_config_returns_sanitized():
-    response = client.get("/api/v1/admin/config")
+    response = client.get("/api/v1/admin/config", headers=ADMIN_HEADERS)
     assert response.status_code == 200
     data = response.json()
     assert "has_api_key" in data
@@ -43,7 +99,7 @@ def test_put_config_updates_settings():
             "dimension_dimension": 1024,
             "modelo_llm_defecto": "deepseek/deepseek-v4-flash:free",
         }
-        response = client.put("/api/v1/admin/config", json=new_data)
+        response = client.put("/api/v1/admin/config", json=new_data, headers=ADMIN_HEADERS)
         assert response.status_code == 200
         assert mock_update.called
 
@@ -63,7 +119,11 @@ async def test_validate_key_valid():
     }
 
     with patch("httpx.AsyncClient.get", new_callable=AsyncMock, return_value=fake_response):
-        response = client.post("/api/v1/admin/validate-key", json={"api_key": "sk-or-v1-validkey1234"})
+        response = client.post(
+            "/api/v1/admin/validate-key",
+            json={"api_key": "sk-or-v1-validkey1234"},
+            headers=ADMIN_HEADERS,
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["valid"] is True
@@ -78,7 +138,11 @@ async def test_validate_key_invalid():
     fake_response.text = "Unauthorized"
 
     with patch("httpx.AsyncClient.get", new_callable=AsyncMock, return_value=fake_response):
-        response = client.post("/api/v1/admin/validate-key", json={"api_key": "sk-or-v1-badkey"})
+        response = client.post(
+            "/api/v1/admin/validate-key",
+            json={"api_key": "sk-or-v1-badkey"},
+            headers=ADMIN_HEADERS,
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["valid"] is False
@@ -93,6 +157,7 @@ def test_probe_embedding_known_registry():
                 response = client.post(
                     "/api/v1/admin/probe-embedding",
                     json={"model_id": "liquid/lfm-2.5-embedding-350m"},
+                    headers=ADMIN_HEADERS,
                 )
                 assert response.status_code == 200
                 data = response.json()
@@ -109,7 +174,11 @@ def test_migrate_dimension():
         mock_rpc.execute.return_value = MagicMock(data=None)
         mock_client.return_value.rpc.return_value = mock_rpc
 
-        response = client.post("/api/v1/admin/migrate-dimension", json={"new_dimension": 1024})
+        response = client.post(
+            "/api/v1/admin/migrate-dimension",
+            json={"new_dimension": 1024},
+            headers=ADMIN_HEADERS,
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "success"
@@ -123,7 +192,11 @@ def test_migrate_dimension_high_dimensions(high_dim):
         mock_rpc.execute.return_value = MagicMock(data=None)
         mock_client.return_value.rpc.return_value = mock_rpc
 
-        response = client.post("/api/v1/admin/migrate-dimension", json={"new_dimension": high_dim})
+        response = client.post(
+            "/api/v1/admin/migrate-dimension",
+            json={"new_dimension": high_dim},
+            headers=ADMIN_HEADERS,
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "success"
@@ -135,12 +208,20 @@ def test_migrate_dimension_high_dimensions(high_dim):
 
 
 def test_migrate_dimension_exceeds_max_limit():
-    response = client.post("/api/v1/admin/migrate-dimension", json={"new_dimension": 16001})
+    response = client.post(
+        "/api/v1/admin/migrate-dimension",
+        json={"new_dimension": 16001},
+        headers=ADMIN_HEADERS,
+    )
     assert response.status_code == 422
 
 
 def test_migrate_dimension_below_min_limit():
-    response = client.post("/api/v1/admin/migrate-dimension", json={"new_dimension": 64})
+    response = client.post(
+        "/api/v1/admin/migrate-dimension",
+        json={"new_dimension": 64},
+        headers=ADMIN_HEADERS,
+    )
     assert response.status_code == 422
 
 
@@ -151,6 +232,7 @@ def test_probe_embedding_high_dimension_nemotron():
                 response = client.post(
                     "/api/v1/admin/probe-embedding",
                     json={"model_id": "nvidia/nemotron-3-embed-1b"},
+                    headers=ADMIN_HEADERS,
                 )
                 assert response.status_code == 200
                 data = response.json()
@@ -164,7 +246,10 @@ def test_probe_embedding_high_dimension_nemotron():
 def test_openrouter_catalog_fallback_on_network_error():
     # Cuando httpx falla, debe entregar el catálogo de contingencia
     with patch("httpx.AsyncClient.get", side_effect=Exception("Connection refused")):
-        response = client.get("/api/v1/admin/openrouter-catalog?force_refresh=true")
+        response = client.get(
+            "/api/v1/admin/openrouter-catalog?force_refresh=true",
+            headers=ADMIN_HEADERS,
+        )
         assert response.status_code == 200
         data = response.json()
         assert "models" in data
@@ -217,7 +302,10 @@ def test_openrouter_catalog_authenticated_parallel():
 
     with patch("services.config_service.config_service.get_active_api_key", return_value="dummy-test-key"):
         with patch("httpx.AsyncClient.get", side_effect=mock_get):
-            response = client.get("/api/v1/admin/openrouter-catalog?force_refresh=true")
+            response = client.get(
+                "/api/v1/admin/openrouter-catalog?force_refresh=true",
+                headers=ADMIN_HEADERS,
+            )
             assert response.status_code == 200
             data = response.json()
             assert data["cached"] is False

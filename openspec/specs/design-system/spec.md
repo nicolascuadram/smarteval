@@ -6,37 +6,37 @@ Formalizar los contratos visuales, tokens semánticos, directrices de interacci�
 ## Requirements
 
 ### Requirement: Gobernanza de Tokens y Paleta Institucional
-El sistema de diseño DEBE (SHALL) centralizar los tokens de color, espaciado, elevación y tipografía en `DESIGN.md` y sincronizarlos unívocamente con las variables `@theme` en `frontend/src/assets/styles/global.css`, anclando la identidad visual en el Azul Académico UTalca (`#004AC6`).
+El sistema de diseño DEBE (SHALL) centralizar los tokens de color, espaciado, elevación y tipografía en `DESIGN.md` y sincronizarlos con las variables `@theme` en `frontend/src/assets/styles/global.css`, anclando la identidad visual en el Azul Académico UTalca (`#004AC6`).
 
-#### Scenario: Uso normativo del color primario y estados interactivos
-- **WHEN** un componente renderiza botones primarios, enlaces destacados o bordes de selección activa
-- **THEN** utiliza el token `--color-primary` (`#004AC6`) con su correspondiente estado hover (`#003A9E`) calculado mediante oscurecimiento controlado, garantizando contraste accesible sobre fondos claros.
+#### Scenario: Uso normativo del color primario y estado hover
+- **WHEN** un componente renderiza botones primarios (`.btn-primary`), enlaces destacados o bordes de selección activa
+- **THEN** utiliza `--color-primary` (`#004AC6`) y en `:hover` aplica `var(--color-primary-hover)` (`#003A9E`), garantizando contraste accesible sobre fondos claros.
 
-#### Scenario: Superficies limpias y delimitación tonal
+#### Scenario: Superficies limpias y niveles de sombra
 - **WHEN** se estructuran tarjetas de contenido y paneles en la interfaz
-- **THEN** se emplea fondo `--color-surface` (`#FFFFFF`) con bordes nítidos `border-border` (`#E5E7EB`) y elevación sutil `var(--shadow-card)`, evitando fondos saturados o tarjetas anidadas sin jerarquía.
+- **THEN** se emplea fondo `--color-surface` (`#FFFFFF`) con bordes `border-border` (`#E5E7EB`) y sombras sutiles (`shadow-xs`, `shadow-sm` o `var(--shadow-card)`), evitando tarjetas anidadas sin jerarquía.
 
 ---
 
 ### Requirement: Prevención Determinista de Anti-Patrones de IA
-La base de código DEBE (SHALL) superar sin errores las reglas del detector estático de Impeccable (`pnpm run design:detect`), prohibiendo la introducción de clichés visuales propios de código generado por LLMs.
+La base de código DEBE (SHALL) superar sin errores las reglas regex estáticas de `pnpm run design:detect`, prohibiendo clichés visuales generados por LLMs y respetando las excepciones explícitas registradas en `.impeccable/config.json`.
 
 #### Scenario: Detección de paletas artificiales de IA
 - **WHEN** un desarrollador o agente incorpora degradados violeta/cyan o tonos índigo descontextualizados en cabeceras o botones
 - **THEN** el comando `pnpm run design:detect` falla señalando la regla `[ai-color-palette]` e indicando su sustitución por la paleta institucional sobria.
 
 #### Scenario: Detección de bordes incompatibles con esquinas redondeadas
-- **WHEN** se intentan aplicar bordes gruesos direccionales (`border-t-4`, `border-b-4`) sobre contenedores con radio de curvatura pronunciado
-- **THEN** el detector reporta `[border-accent-on-rounded]`, exigiendo el retiro del borde grueso o el uso de marcadores de esquina simétricos.
+- **WHEN** se aplican bordes gruesos direccionales (`border-t-4`, `border-b-4`) sobre contenedores con radio de curvatura pronunciado
+- **THEN** el detector estático reporta `[border-accent-on-rounded]`, exigiendo el retiro del borde grueso o el uso de marcadores de esquina simétricos.
 
 ---
 
-### Requirement: Jerarquía Tipográfica y Rigor Académico
-La tipografía del sistema DEBE (SHALL) garantizar legibilidad óptima para lectura prolongada de instrumentos evaluativos y convivir de manera armónica con el renderizado de fórmulas matemáticas en LaTeX (KaTeX).
+### Requirement: Tipografía Local Public Sans y Jerarquía Académica
+La tipografía rectora del sistema DEBE (SHALL) servirse mediante archivos locales WOFF2 de **Public Sans** (pesos 400 a 800, rangos `latin` y `latin-ext`) en `frontend/src/assets/fonts/` declarados en `global.css`, con **Inter** y fuentes de sistema como respaldo local.
 
-#### Scenario: Preservación de la precisión en fórmulas LaTeX
-- **WHEN** se visualizan bloques de enunciados con notación matemática, física o química
-- **THEN** las fuentes del sistema no alteran el interlineado ni sustituyen los glifos matemáticos nativos de KaTeX/TeX.
+#### Scenario: Carga local de fuentes sin dependencias externas
+- **WHEN** se renderiza cualquier vista de SmartEval en el navegador
+- **THEN** el CSS aplica `@font-face` locales de `Public Sans` (`400–800`, `latin` + `latin-ext`) con fallback a `Inter`, sin solicitudes a CDNs externos ni renderizadores matemáticos KaTeX en el frontend.
 
 #### Scenario: Jerarquía tipográfica consistente
 - **WHEN** se estructura una vista operativa o formulario
@@ -44,39 +44,43 @@ La tipografía del sistema DEBE (SHALL) garantizar legibilidad óptima para lect
 
 ---
 
-### Requirement: Ergonomía PWA y Operación Móvil en Aula
-La interfaz DEBE (SHALL) adaptarse ergonómicamente a smartphones en situaciones de baja conectividad o alta prisa en el aula (escaneo de códigos QR para descarga de certámenes).
+### Requirement: Ergonomía PWA Online-Only y Operación Móvil
+La interfaz DEBE (SHALL) adaptarse ergonómicamente a smartphones en aula mediante un Service Worker **online-only** (`frontend/public/sw.js` pass-through sin caché offline ni `vite-pwa`) y áreas táctiles mínimas diferenciadas por contexto.
 
-#### Scenario: Áreas táctiles mínimas para escaneo móvil
-- **WHEN** el usuario interactúa con la aplicación en pantallas táctiles móviles
-- **THEN** todos los controles interactivos, botones de acción y zonas de escaneo poseen una dimensión mínima de 44×44 píxeles.
+#### Scenario: Áreas táctiles mínimas en móvil y escritorio
+- **WHEN** el usuario interactúa en navegación móvil (`StudentBottomNav.tsx`) o en controles compactos de escritorio
+- **THEN** los controles de navegación y acción móvil garantizan un mínimo de `44×44px` (`min-h-[44px]`), mientras que botones de tablas y paginación en escritorio mantienen un mínimo de `32×32px`.
 
-#### Scenario: Indicadores visibles de foco
-- **WHEN** se navega mediante teclado o dispositivos de asistencia
-- **THEN** todos los elementos interactivos despliegan un anillo de foco visible de dos píxeles (`outline-2 outline-primary outline-offset-2`).
+#### Scenario: Indicadores visibles de foco global
+- **WHEN** se navega mediante teclado o dispositivos de asistencia sobre cualquier control interactivo
+- **THEN** la regla global `:focus-visible` y las utilidades `outline-2 outline-primary outline-offset-2` o `ring-2 ring-primary` despliegan un anillo de foco visible.
 
-### Requirement: Estados Vacíos Accionables y Disparadores de Creación
-Los componentes de estado vacío en tablas y contenedores DEBEN (SHALL) permitir invocar directamente la acción principal de creación o carga asociada, presentando un elemento interactivo resaltado que preserve la estética institucional y los requisitos de accesibilidad WCAG 2.1 AA.
+---
+
+### Requirement: Estados Vacíos Accionables y Diálogos Institucionales
+Los estados vacíos y confirmaciones críticas DEBEN (SHALL) usar los componentes `TableEmptyState`, `feedback` y `ConfirmDialog` de `@components/ui`, prohibiendo diálogos bloqueantes nativos (`alert()`, `window.confirm()`).
 
 #### Scenario: Renderizado de acción interactiva en TableEmptyState
-- **WHEN** un contenedor o tabla renderiza el componente `TableEmptyState` y existe un flujo de creación asociado
-- **THEN** la propiedad `description` o la ranura de acción renderiza un elemento interactivo resaltado (botón o enlace accesible con color primario institucional) que dispara la apertura del modal o formulario de alta.
+- **WHEN** un contenedor o tabla renderiza `TableEmptyState` con un flujo de creación asociado
+- **THEN** la ranura de acción o descripción renderiza un disparador accesible con color primario institucional y foco visible que abre el modal o formulario de alta.
 
-#### Scenario: Accesibilidad y foco en disparadores de estados vacíos
-- **WHEN** un usuario navega hacia el elemento interactivo dentro de un estado vacío mediante teclado o lector de pantalla
-- **THEN** el disparador muestra el anillo de foco visible (`outline-2 outline-primary outline-offset-2`) y se activa mediante la tecla Enter o Espacio.
+#### Scenario: Reemplazo de diálogos nativos del navegador
+- **WHEN** una vista operativa o administrativa solicita confirmación destructiva o muestra notificaciones de estado
+- **THEN** utiliza `ConfirmDialog` y `feedback` en lugar de `window.confirm()` o `alert()`.
+
+---
 
 ### Requirement: Componentes y Estándares de Paginación Universal
-El sistema de diseño DEBE (SHALL) proveer patrones y componentes de paginación universales desacoplados de scroll que garanticen estabilidad visual absoluta (`CLS ~ 0`), dimensiones táctiles mínimas accesibles (32x32px) y una distinción clara entre paginación integrada en pie de tabla y paginación desacoplada para cuadrículas y listados.
+El sistema DEBE (SHALL) proveer paginación universal desacoplada de scroll mediante `TableFooter`, `ListPagination` y el hook `usePagination`, con controles mínimos de `32×32px` y estabilidad visual (`CLS ~ 0`).
 
 #### Scenario: Paginación integrada en pie de tabla
-- **WHEN** un componente de tabla utiliza el pie de tabla (`TableFooter`) con datos paginados
-- **THEN** presenta a la izquierda el resumen "Mostrando X a Y de Z registros" y a la derecha los botones accesibles "Página anterior" y "Página siguiente", deshabilitando los controles en extremos sin desplazar la posición del cursor.
+- **WHEN** una tabla utiliza `TableFooter` con datos paginados
+- **THEN** muestra a la izquierda `"Mostrando X–Y de Z {label}"` (con en-dash `–` y `label` por defecto `"elementos"`) y a la derecha controles `"Página anterior"` y `"Página siguiente"` de `32×32px`.
 
 #### Scenario: Paginación desacoplada para cuadrículas y listados
-- **WHEN** una vista presenta tarjetas o listados en múltiples páginas
-- **THEN** renderiza un contenedor independiente con margen superior (`mt-6`), superficie sutil (`bg-surface border border-border rounded-2xl`), resumen numérico contextual y botones de avance/retroceso con estado deshabilitado accesible.
+- **WHEN** una vista presenta tarjetas o listados paginados con `ListPagination` y `usePagination`
+- **THEN** renderiza un contenedor independiente (`mt-6 bg-surface border border-border rounded-2xl`) con el mismo resumen `"Mostrando X–Y de Z {label}"` y botones accesibles.
 
 #### Scenario: Inmutabilidad estricta de scroll al cambiar de página
-- **WHEN** el usuario acciona los botones de página anterior o página siguiente en cualquier tabla, cuadrícula o listado
-- **THEN** el sistema no ejecuta animaciones de scroll ni altera la posición de desplazamiento de la ventana (`window.scrollTo`), permitiendo clics repetidos sin pérdida de foco ni movimiento del cursor.
+- **WHEN** el usuario acciona los botones de página anterior o siguiente en `TableFooter` o `ListPagination`
+- **THEN** el sistema no invoca `window.scrollTo` ni altera la posición de desplazamiento de la ventana.

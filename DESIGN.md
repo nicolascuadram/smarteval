@@ -154,7 +154,7 @@ La paleta institucional está anclada en el Azul Académico UTalca (`#004AC6`), 
 
 ## Typography
 
-La tipografía rectora del sistema es **Public Sans** (apoyada en Inter y pilas de fuentes del sistema como respaldo local), aportando personalidad institucional y diseño geométrico riguroso.
+La tipografía rectora del sistema es **Public Sans** empaquetada localmente en WOFF2 (`400–800`, `latin` + `latin-ext` en `frontend/src/assets/fonts/`), apoyada en **Inter** y pilas de fuentes del sistema como respaldo local, aportando personalidad institucional y diseño geométrico riguroso.
 
 - **Display (36px / 2.25rem / 700):** Títulos principales de páginas institucionales y pantallas de bienvenida.
 - **Headline (28px / 1.75rem / 700):** Cabeceras de módulo (Constructor de Plantillas, Métricas, Cursos).
@@ -165,7 +165,6 @@ La tipografía rectora del sistema es **Public Sans** (apoyada en Inter y pilas 
 - **Caption (12px / 0.75rem / 500):** Textos de ayuda, subtítulos de modales y notas al pie.
 - **Micro (11px / 600):** Cabeceras de columna en tablas densas (`uppercase tracking-wider`), metadatos secundarios y etiquetas de navegación inferior móvil.
 - **Badge (10px / 700):** Insignias de rol (`DOCENTE`, `AYUDANTE`, `ADMIN`), chips de estado (`PWA`) y contadores numéricos de notificaciones. No utilizar tamaños inferiores a `10px`.
-- **Notación Matemática:** Expresiones en LaTeX renderizadas mediante KaTeX con fuentes tipográficas estándar AMS/TeX (`cmr`, `cmsy`) de escala óptica estricta.
 - **Compilador PDF (`@react-pdf/renderer`):** Utiliza fuentes estándar PostScript Vectorial: `Helvetica`, `Helvetica-Bold` y `Courier` para bloques de código fuente.
 
 ## Layout
@@ -200,7 +199,7 @@ SmartEval favorece la estructuración por **delimitación de bordes y contraste 
 
 ### Botones (`.btn`)
 - `.btn`: `inline-flex items-center justify-center gap-2 font-semibold rounded-lg text-base px-4 py-2 border-[1.5px] border-border`. Altura táctil mínima de 40px en escritorio y 44px en móvil.
-- `.btn-primary`: Fondo `#004AC6`, texto blanco, borde `#004AC6`. En *hover*: `color-mix(in srgb, var(--color-primary) 85%, black)`.
+- `.btn-primary`: Fondo `#004AC6`, texto blanco, borde `#004AC6`. En *hover*: `var(--color-primary-hover)` (`#003A9E`).
 - `.btn-secondary`: Fondo blanco, texto `#111C2D`, borde `#E5E7EB`. En *hover*: fondo `#F0F3FF`.
 - `.btn-danger`: Fondo `#BA1A1A`, texto blanco, borde `#BA1A1A`. En *hover*: `color-mix(in srgb, var(--color-error) 85%, black)`.
 - `.btn-filter`: Botón compacto de filtrado con foco visible `ring-2 ring-primary`.
@@ -228,7 +227,7 @@ SmartEval favorece la estructuración por **delimitación de bordes y contraste 
 - Asegurar que todo elemento interactivo tenga un anillo de foco visible (`outline-2 outline-primary outline-offset-2`).
 - Personalizar las superficies nativas del navegador (`::selection`, `caret-color`, `.custom-scrollbar`, `tabular-nums`) con los tokens de la paleta.
 - Usar estados vacíos (*empty states*) informativos con ilustraciones o iconos institucionales y llamadas claras a la acción.
-- Respetar los contratos de LaTeX sin alterar su formateo dentro de los bloques de evaluación.
+- Preservar la sintaxis LaTeX en prompts y contenido generado por `ai-service` (sin usar KaTeX en frontend).
 - Ejecutar el detector de anti-patrones antes de dar por terminada una tarea UI (`pnpm run design:detect`).
 
 ### Don'ts:

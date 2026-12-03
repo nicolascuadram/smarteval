@@ -100,6 +100,35 @@ export const DocenteMetricsView: React.FC = () => {
                 </div>
             ) : metrics ? (
                 <>
+                    {/* Onboarding guiado cuando no hay cursos o evaluaciones */}
+                    {(metrics.kpis.totalCursos === 0 || metrics.kpis.totalEvaluaciones === 0) && (
+                        <div className="bg-surface border border-border rounded-2xl p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-start gap-4">
+                                <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                                    <BookOpenIcon size={22} />
+                                </div>
+                                <div>
+                                    <h2 className="text-base font-bold text-heading">
+                                        {metrics.kpis.totalCursos === 0
+                                            ? 'Comienza creando tu primer curso'
+                                            : 'Crea tu primera evaluación'}
+                                    </h2>
+                                    <p className="text-sm text-neutral mt-1">
+                                        {metrics.kpis.totalCursos === 0
+                                            ? 'Aún no registras asignaturas activas. Configura un curso para publicar evaluaciones, materiales y códigos QR.'
+                                            : 'Ya cuentas con cursos activos, pero aún no has creado evaluaciones para medir la participación estudiantil.'}
+                                    </p>
+                                </div>
+                            </div>
+                            <a
+                                href="/docente"
+                                className="btn btn-primary shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold text-center"
+                            >
+                                {metrics.kpis.totalCursos === 0 ? 'Crear mi primer curso' : 'Ir a Mis Cursos'}
+                            </a>
+                        </div>
+                    )}
+
                     {/* Tarjetas Clave (KPIs) */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                         {/* Cursos */}
@@ -220,9 +249,14 @@ export const DocenteMetricsView: React.FC = () => {
                                         className="bg-neutral/40 transition-all duration-500"
                                         title={`Subidos: ${metrics.origenes.subido} (${metrics.origenes.porcentajeSubido}%)`}
                                     />
+                                    <div
+                                        style={{ width: `${metrics.origenes.porcentajeManuales}%` }}
+                                        className="bg-success/70 transition-all duration-500"
+                                        title={`Enlaces externos: ${metrics.origenes.manuales} (${metrics.origenes.porcentajeManuales}%)`}
+                                    />
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-3 pt-2">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                                     {/* IA */}
                                     <div className="p-3 bg-primary/5 border border-primary/20 rounded-xl flex flex-col gap-1">
                                         <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
@@ -256,6 +290,18 @@ export const DocenteMetricsView: React.FC = () => {
                                         <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
                                             <span className="text-xl font-bold text-heading">{metrics.origenes.subido}</span>
                                             <span className="text-xs font-semibold text-neutral">({metrics.origenes.porcentajeSubido}%)</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Enlaces externos (MANUAL) */}
+                                    <div className="p-3 bg-success-bg border border-success-border rounded-xl flex flex-col gap-1">
+                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-success">
+                                            <div className="w-2.5 h-2.5 rounded-full bg-success/70" />
+                                            <span>Enlaces externos</span>
+                                        </div>
+                                        <div className="flex items-baseline gap-1.5 mt-1 tabular-nums">
+                                            <span className="text-xl font-bold text-heading">{metrics.origenes.manuales}</span>
+                                            <span className="text-xs font-semibold text-neutral">({metrics.origenes.porcentajeManuales}%)</span>
                                         </div>
                                     </div>
                                 </div>

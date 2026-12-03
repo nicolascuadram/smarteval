@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
+import { supabase } from '@core/utils/supabase';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
 import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
@@ -28,7 +29,36 @@ interface FilesTableProps {
 
 export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     const { user } = useAuth();
-    const canManage = user?.rol === 'DOCENTE' || user?.rol === 'ADMIN';
+    const [isAyudanteGestor, setIsAyudanteGestor] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        if (user?.rol === 'ESTUDIANTE' && user.id && courseId) {
+            Promise.resolve(
+                supabase
+                    .from('tabla_gestor_curso')
+                    .select('id')
+                    .eq('ref_curso', courseId)
+                    .eq('ref_usuario', user.id)
+                    .maybeSingle()
+            )
+                .then(({ data, error }) => {
+                    if (active) {
+                        setIsAyudanteGestor(!error && Boolean(data));
+                    }
+                })
+                .catch(() => {
+                    if (active) setIsAyudanteGestor(false);
+                });
+        } else {
+            setIsAyudanteGestor(false);
+        }
+        return () => {
+            active = false;
+        };
+    }, [user?.id, user?.rol, courseId]);
+
+    const canManage = user?.rol === 'DOCENTE' || user?.rol === 'ADMIN' || isAyudanteGestor;
     const {
         files,
         evaluation,

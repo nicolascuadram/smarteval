@@ -2,6 +2,65 @@
 -- POLÍTICAS RLS (Row Level Security) PARA SMARTEVAL
 -- =========================================================================
 
+-- =========================================================================
+-- FUNCIONES AUXILIARES DE ROLES (SECURITY DEFINER SIN RECURSIÓN)
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_rol_usuario(p_user_id UUID)
+RETURNS public.rol_usuario
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT rol
+    FROM public.tabla_usuario
+    WHERE id = p_user_id
+    LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_es_admin(p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL
+        AND EXISTS (
+            SELECT 1
+            FROM public.tabla_usuario
+            WHERE id = p_user_id AND rol = 'ADMIN'::public.rol_usuario
+        )
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_es_gestor_o_docente(p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL AND (
+            EXISTS (
+                SELECT 1
+                FROM public.tabla_usuario
+                WHERE id = p_user_id
+                  AND rol IN ('ADMIN'::public.rol_usuario, 'DOCENTE'::public.rol_usuario)
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM public.tabla_gestor_curso
+                WHERE ref_usuario = p_user_id
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM public.tabla_curso
+                WHERE ref_docente = p_user_id
+            )
+        )
+    );
+$$;
+
 -- 1. Tabla Usuario
 ALTER TABLE public.tabla_usuario ENABLE ROW LEVEL SECURITY;
 
@@ -10,10 +69,44 @@ DROP POLICY IF EXISTS "Permitir insertar perfil" ON public.tabla_usuario;
 DROP POLICY IF EXISTS "Permitir actualizar perfil" ON public.tabla_usuario;
 DROP POLICY IF EXISTS "Permitir eliminar perfil" ON public.tabla_usuario;
 
-CREATE POLICY "Permitir lectura de perfiles a todos" ON public.tabla_usuario FOR SELECT USING (true);
-CREATE POLICY "Permitir insertar perfil" ON public.tabla_usuario FOR INSERT WITH CHECK (true);
-CREATE POLICY "Permitir actualizar perfil" ON public.tabla_usuario FOR UPDATE USING (true);
-CREATE POLICY "Permitir eliminar perfil" ON public.tabla_usuario FOR DELETE USING (true);
+CREATE POLICY "Permitir lectura de perfiles a todos"
+ON public.tabla_usuario
+FOR SELECT
+TO authenticated
+USING (true);
+
+CREATE POLICY "Permitir insertar perfil"
+ON public.tabla_usuario
+FOR INSERT
+WITH CHECK (
+    (id = (SELECT auth.uid()) AND rol = 'ESTUDIANTE'::public.rol_usuario)
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+);
+
+CREATE POLICY "Permitir actualizar perfil"
+ON public.tabla_usuario
+FOR UPDATE
+TO authenticated
+USING (
+    id = (SELECT auth.uid())
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+)
+WITH CHECK (
+    (id = (SELECT auth.uid()) AND rol = public.fn_rol_usuario(id))
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+);
+
+CREATE POLICY "Permitir eliminar perfil"
+ON public.tabla_usuario
+FOR DELETE
+TO authenticated
+USING (
+    public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+);
 
 -- 2. Tabla Curso
 ALTER TABLE public.tabla_curso ENABLE ROW LEVEL SECURITY;
@@ -23,10 +116,48 @@ DROP POLICY IF EXISTS "Permitir crear cursos" ON public.tabla_curso;
 DROP POLICY IF EXISTS "Permitir actualizar cursos" ON public.tabla_curso;
 DROP POLICY IF EXISTS "Permitir eliminar cursos" ON public.tabla_curso;
 
-CREATE POLICY "Permitir lectura de cursos a todos" ON public.tabla_curso FOR SELECT USING (true);
-CREATE POLICY "Permitir crear cursos" ON public.tabla_curso FOR INSERT WITH CHECK (true);
-CREATE POLICY "Permitir actualizar cursos" ON public.tabla_curso FOR UPDATE USING (true);
-CREATE POLICY "Permitir eliminar cursos" ON public.tabla_curso FOR DELETE USING (true);
+CREATE POLICY "Permitir lectura de cursos a todos"
+ON public.tabla_curso
+FOR SELECT
+USING (true);
+
+CREATE POLICY "Permitir crear cursos"
+ON public.tabla_curso
+FOR INSERT
+TO authenticated
+WITH CHECK (
+    (
+        ref_docente = (SELECT auth.uid())
+        AND public.fn_rol_usuario((SELECT auth.uid())) IN ('DOCENTE'::public.rol_usuario, 'ADMIN'::public.rol_usuario)
+    )
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+);
+
+CREATE POLICY "Permitir actualizar cursos"
+ON public.tabla_curso
+FOR UPDATE
+TO authenticated
+USING (
+    ref_docente = (SELECT auth.uid())
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+)
+WITH CHECK (
+    ref_docente = (SELECT auth.uid())
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+);
+
+CREATE POLICY "Permitir eliminar cursos"
+ON public.tabla_curso
+FOR DELETE
+TO authenticated
+USING (
+    ref_docente = (SELECT auth.uid())
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+);
 
 -- 3. Tabla Gestor Curso
 ALTER TABLE public.tabla_gestor_curso ENABLE ROW LEVEL SECURITY;
@@ -39,7 +170,7 @@ CREATE OR REPLACE FUNCTION public.fn_puede_ver_gestores_curso(p_curso_id UUID, p
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
     SELECT (
         p_user_id IS NOT NULL AND (
@@ -71,7 +202,7 @@ CREATE OR REPLACE FUNCTION public.fn_es_titular_o_admin_curso(p_curso_id UUID, p
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
     SELECT (
         p_user_id IS NOT NULL AND (
@@ -96,7 +227,7 @@ CREATE OR REPLACE FUNCTION public.fn_puede_gestionar_evaluacion(p_eval_id UUID, 
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     IF p_user_id IS NULL THEN
@@ -347,9 +478,62 @@ USING (
     )
     OR CURRENT_USER = 'service_role'
 );
-CREATE POLICY "Permitir insertar archivos" ON public.tabla_archivo FOR INSERT WITH CHECK (true);
-CREATE POLICY "Permitir actualizar archivos" ON public.tabla_archivo FOR UPDATE USING (true);
-CREATE POLICY "Permitir eliminar archivos" ON public.tabla_archivo FOR DELETE USING (true);
+CREATE POLICY "Permitir insertar archivos"
+ON public.tabla_archivo
+FOR INSERT
+TO authenticated
+WITH CHECK (
+    (
+        public.fn_puede_gestionar_evaluacion(ref_evaluacion, (SELECT auth.uid()))
+        OR public.fn_es_admin((SELECT auth.uid()))
+        OR CURRENT_USER = 'service_role'
+    )
+    AND (
+        estado_visibilidad != 'VISIBLE'::public.estado_visibilidad_archivo
+        OR EXISTS (
+            SELECT 1
+            FROM public.tabla_evaluacion e
+            WHERE e.id = ref_evaluacion
+              AND e.estado = 'VISIBLE'::public.estado_evaluacion
+        )
+    )
+);
+
+CREATE POLICY "Permitir actualizar archivos"
+ON public.tabla_archivo
+FOR UPDATE
+TO authenticated
+USING (
+    public.fn_puede_gestionar_evaluacion(ref_evaluacion, (SELECT auth.uid()))
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+)
+WITH CHECK (
+    (
+        public.fn_puede_gestionar_evaluacion(ref_evaluacion, (SELECT auth.uid()))
+        OR public.fn_es_admin((SELECT auth.uid()))
+        OR CURRENT_USER = 'service_role'
+    )
+    AND (
+        estado_visibilidad != 'VISIBLE'::public.estado_visibilidad_archivo
+        OR EXISTS (
+            SELECT 1
+            FROM public.tabla_evaluacion e
+            WHERE e.id = ref_evaluacion
+              AND e.estado = 'VISIBLE'::public.estado_evaluacion
+        )
+    )
+);
+
+CREATE POLICY "Permitir eliminar archivos"
+ON public.tabla_archivo
+FOR DELETE
+TO authenticated
+USING (
+    public.fn_puede_gestionar_evaluacion(ref_evaluacion, (SELECT auth.uid()))
+    OR public.fn_es_admin((SELECT auth.uid()))
+    OR CURRENT_USER = 'service_role'
+);
 
 -- 6. Bucket Storage material-evaluaciones
 INSERT INTO storage.buckets (id, name, public)
@@ -357,7 +541,59 @@ VALUES ('material-evaluaciones', 'material-evaluaciones', false)
 ON CONFLICT (id) DO NOTHING;
 
 DROP POLICY IF EXISTS "Acceso a material-evaluaciones" ON storage.objects;
-CREATE POLICY "Acceso a material-evaluaciones" ON storage.objects FOR ALL USING (bucket_id = 'material-evaluaciones');
+DROP POLICY IF EXISTS "Permitir subida a usuarios autenticados" ON storage.objects;
+DROP POLICY IF EXISTS "Permitir lectura a usuarios autenticados" ON storage.objects;
+DROP POLICY IF EXISTS "Permitir eliminacion a usuarios autenticados" ON storage.objects;
+DROP POLICY IF EXISTS "Permitir actualizacion a usuarios autenticados" ON storage.objects;
+
+CREATE POLICY "Permitir lectura a usuarios autenticados"
+ON storage.objects
+FOR SELECT
+TO authenticated
+USING (bucket_id = 'material-evaluaciones');
+
+CREATE POLICY "Permitir subida a usuarios autenticados"
+ON storage.objects
+FOR INSERT
+TO authenticated
+WITH CHECK (
+    bucket_id = 'material-evaluaciones'
+    AND (
+        public.fn_es_gestor_o_docente((SELECT auth.uid()))
+        OR CURRENT_USER = 'service_role'
+    )
+);
+
+CREATE POLICY "Permitir actualizacion a usuarios autenticados"
+ON storage.objects
+FOR UPDATE
+TO authenticated
+USING (
+    bucket_id = 'material-evaluaciones'
+    AND (
+        public.fn_es_gestor_o_docente((SELECT auth.uid()))
+        OR CURRENT_USER = 'service_role'
+    )
+)
+WITH CHECK (
+    bucket_id = 'material-evaluaciones'
+    AND (
+        public.fn_es_gestor_o_docente((SELECT auth.uid()))
+        OR CURRENT_USER = 'service_role'
+    )
+);
+
+CREATE POLICY "Permitir eliminacion a usuarios autenticados"
+ON storage.objects
+FOR DELETE
+TO authenticated
+USING (
+    bucket_id = 'material-evaluaciones'
+    AND (
+        public.fn_es_gestor_o_docente((SELECT auth.uid()))
+        OR CURRENT_USER = 'service_role'
+    )
+);
 
 -- 7. Tabla Acceso
 ALTER TABLE public.tabla_acceso ENABLE ROW LEVEL SECURITY;

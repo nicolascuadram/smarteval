@@ -3,6 +3,7 @@ import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
 import { ListPagination } from '@components/ui';
 import { StudentAccessService } from '@services/StudentAccessService';
+import { GestorService } from '@services/GestorService';
 import { StudentService } from '@services/StudentService';
 import { FileService } from '@services/FileService';
 import { NotificationService } from '@services/NotificationService';
@@ -56,6 +57,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
 
     // Registro del acceso para descubrimiento
     const recordUserAccess = async (userId: string | null) => {
+        if (evaluacion.estado === 'OCULTO') return;
         if (accessRecorded) return;
         setAccessRecorded(true);
 
@@ -75,12 +77,12 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
 
     // Efecto para cursos públicos: registrar acceso
     useEffect(() => {
-        if (isPublic) {
+        if (isPublic && evaluacion.estado !== 'OCULTO') {
             if (!authLoading) {
                 recordUserAccess(user ? user.id : null);
             }
         }
-    }, [isPublic, authLoading, user?.id]);
+    }, [isPublic, authLoading, user?.id, evaluacion.estado]);
 
     // Efecto para cursos restringidos: verificar autorización
     useEffect(() => {
@@ -99,11 +101,21 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
         const verifyAccess = async () => {
             try {
                 setCheckingAccess(true);
-                const userEmail = user.correo || '';
-                const authorized = await StudentAccessService.checkAccess(
-                    evaluacion.ref_curso,
-                    userEmail
-                );
+                let authorized = user.rol === 'ADMIN';
+                if (!authorized) {
+                    const perms = await GestorService.getUserCoursePermissions(
+                        evaluacion.ref_curso,
+                        user.id
+                    );
+                    authorized = perms.isGestor;
+                }
+                if (!authorized) {
+                    const userEmail = user.correo || '';
+                    authorized = await StudentAccessService.checkAccess(
+                        evaluacion.ref_curso,
+                        userEmail
+                    );
+                }
 
                 setHasAccess(authorized);
 

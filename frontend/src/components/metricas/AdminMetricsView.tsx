@@ -241,9 +241,14 @@ export const AdminMetricsView: React.FC = () => {
                                         className="bg-neutral/40 transition-all duration-500"
                                         title={`Subidos: ${metrics.origenesGlobales.subido} (${metrics.origenesGlobales.porcentajeSubido}%)`}
                                     />
+                                    <div
+                                        style={{ width: `${metrics.origenesGlobales.porcentajeManuales}%` }}
+                                        className="bg-success/70 transition-all duration-500"
+                                        title={`Enlaces externos: ${metrics.origenesGlobales.manuales} (${metrics.origenesGlobales.porcentajeManuales}%)`}
+                                    />
                                 </div>
 
-                                <div className="grid grid-cols-3 gap-3 pt-2">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                                     <div className="p-3 bg-primary/5 border border-primary/20 rounded-xl">
                                         <p className="text-xs font-semibold text-primary">Generado con IA</p>
                                         <p className="text-xl font-bold text-heading mt-1 tabular-nums">
@@ -263,6 +268,13 @@ export const AdminMetricsView: React.FC = () => {
                                         <p className="text-xl font-bold text-heading mt-1 tabular-nums">
                                             {metrics.origenesGlobales.subido}{' '}
                                             <span className="text-xs font-medium text-neutral">({metrics.origenesGlobales.porcentajeSubido}%)</span>
+                                        </p>
+                                    </div>
+                                    <div className="p-3 bg-success-bg border border-success-border rounded-xl">
+                                        <p className="text-xs font-semibold text-success">Enlaces externos</p>
+                                        <p className="text-xl font-bold text-heading mt-1 tabular-nums">
+                                            {metrics.origenesGlobales.manuales}{' '}
+                                            <span className="text-xs font-medium text-neutral">({metrics.origenesGlobales.porcentajeManuales}%)</span>
                                         </p>
                                     </div>
                                 </div>

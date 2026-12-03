@@ -1,12 +1,21 @@
 import type { APIRoute } from 'astro';
 import { getAdminClient } from '../../../utils/supabase';
+import { getAuthenticatedUser } from '../../../utils/serverAuth';
 
 interface UnsubscribeBody {
     endpoint: string;
 }
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
     try {
+        const user = await getAuthenticatedUser(request, url);
+        if (!user) {
+            return new Response(
+                JSON.stringify({ error: 'No autorizado. Se requiere iniciar sesión.' }),
+                { status: 401, headers: { 'Content-Type': 'application/json' } }
+            );
+        }
+
         const body: UnsubscribeBody = await request.json();
         const { endpoint } = body;
 
@@ -21,7 +30,8 @@ export const POST: APIRoute = async ({ request }) => {
         const { error } = await adminClient
             .from('tabla_push_subscription')
             .delete()
-            .eq('endpoint', endpoint);
+            .eq('endpoint', endpoint)
+            .eq('ref_usuario', user.id);
 
         if (error) {
             console.error('[API-Push-Unsubscribe] Error al eliminar suscripción:', error);

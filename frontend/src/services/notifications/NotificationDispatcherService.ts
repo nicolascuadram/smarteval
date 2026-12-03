@@ -251,20 +251,6 @@ export class NotificationDispatcherService {
 
                 // B. Estudiantes matriculados/autorizados en el curso
                 if (resolvedCourseId) {
-                    // Consulta preventiva en tabla_curso_estudiante si existiese
-                    try {
-                        const { data: ceRows } = await adminClient
-                            .from('tabla_curso_estudiante')
-                            .select('ref_usuario')
-                            .eq('ref_curso', resolvedCourseId);
-
-                        ceRows?.forEach((r) => {
-                            if (r.ref_usuario) recipientIds.add(r.ref_usuario);
-                        });
-                    } catch {
-                        // Ignorar si no existe la tabla
-                    }
-
                     // Consulta en tabla_control_acceso (lista blanca por correo)
                     const { data: caRows } = await adminClient
                         .from('tabla_control_acceso')

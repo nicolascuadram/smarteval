@@ -148,55 +148,6 @@ export class AuthService {
         return data;
     }
 
-    // Registro exclusivo de un DOCENTE por parte del Administrador
-    static async registerDocente(email: string, password: string, nombreCompleto: string) {
-        const cleanEmail = email.trim().toLowerCase();
-        const cleanName = nombreCompleto.trim();
-
-        if (!cleanEmail || !password || !cleanName) {
-            throw new Error('Todos los campos son obligatorios.');
-        }
-
-        if (!cleanEmail.endsWith('@utalca.cl')) {
-            throw new Error('Las cuentas de docentes deben pertenecer exclusivamente al dominio @utalca.cl.');
-        }
-
-        if (!validatePasswordStrength(password).isValid) {
-            throw new Error('La contraseña debe cumplir con las políticas de seguridad (mínimo 12 caracteres, mayúscula, minúscula, número y carácter especial).');
-        }
-
-        // 1. Crear el usuario en Supabase Auth con metadata de rol DOCENTE
-        const { data, error } = await supabase.auth.signUp({
-            email: cleanEmail,
-            password,
-            options: {
-                data: {
-                    nombre_completo: cleanName,
-                    rol: 'DOCENTE',
-                },
-            },
-        });
-
-        if (error) {
-            throw new Error(error.message);
-        }
-
-        // 2. Asegurar que en tabla_usuario quede explícitamente con rol DOCENTE
-        if (data.user) {
-            await supabase
-                .from('tabla_usuario')
-                .upsert({
-                    id: data.user.id,
-                    nombre_completo: cleanName,
-                    correo: cleanEmail,
-                    rol: 'DOCENTE',
-                    updated_at: new Date().toISOString(),
-                });
-        }
-
-        return data;
-    }
-
     // Enviar correo de restablecimiento de contraseña
     static async resetPassword(email: string) {
         const cleanEmail = email.trim();
@@ -352,7 +303,7 @@ export class AuthService {
                     id: authUser.id,
                     nombre_completo: authUser.user_metadata?.nombre_completo || authUser.email?.split('@')[0].replace('.', ' ') || 'Usuario',
                     correo: authUser.email || '',
-                    rol: (authUser.user_metadata?.rol as any) || 'DOCENTE',
+                    rol: (authUser.user_metadata?.rol as any) || 'ESTUDIANTE',
                     created_at: authUser.created_at,
                     updated_at: authUser.updated_at || authUser.created_at,
                 };

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { EvaluationService } from '@services/EvaluationService';
+import { GestorService } from '@services/GestorService';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
 import { feedback } from '@core/utils/feedback';
@@ -39,7 +40,26 @@ interface EvaluationsTableProps {
 
 export const EvaluationsTable: React.FC<EvaluationsTableProps> = ({ courseId }) => {
     const { user } = useAuth();
-    const canManage = user?.rol === 'DOCENTE' || user?.rol === 'ADMIN';
+    const [isAyudanteGestor, setIsAyudanteGestor] = useState(false);
+    const canManage = user?.rol === 'DOCENTE' || user?.rol === 'ADMIN' || isAyudanteGestor;
+
+    useEffect(() => {
+        let active = true;
+        if (user?.id && user.rol === 'ESTUDIANTE' && courseId) {
+            GestorService.getUserCoursePermissions(courseId, user.id)
+                .then((perms) => {
+                    if (active) setIsAyudanteGestor(perms.isGestor);
+                })
+                .catch(() => {
+                    if (active) setIsAyudanteGestor(false);
+                });
+        } else {
+            setIsAyudanteGestor(false);
+        }
+        return () => {
+            active = false;
+        };
+    }, [courseId, user?.id, user?.rol]);
     const [evaluations, setEvaluations] = useState<Evaluacion[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');

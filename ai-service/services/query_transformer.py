@@ -121,18 +121,5 @@ class QueryTransformer:
 
         return f"Conceptos fundamentales, definiciones teóricas, propiedades y aplicaciones prácticas para evaluación de {tipo_evaluacion.lower()}."
 
-    def generate_hyde_expansion(self, topic_query: str, tipo_evaluacion: str = "PRUEBA") -> str:
-        """
-        Genera una expansión sintética de apunte pedagógico (Hypothetical Document Embeddings).
-        Proporciona un fragmento canónico denso en vocabulario académico para mejorar la
-        captura semántica en espacios vectoriales.
-        """
-        return (
-            f"Material académico de cátedra universitaria. {topic_query} "
-            f"El documento expone los fundamentos conceptuales, taxonomías, características esenciales, "
-            f"fórmulas, modelos de análisis, ventajas y desventajas, y casos de estudio aplicados "
-            f"para la preparación y evaluación de estudiantes en {tipo_evaluacion.lower()}."
-        )
-
 
 query_transformer = QueryTransformer()

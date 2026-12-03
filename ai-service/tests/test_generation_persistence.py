@@ -35,7 +35,7 @@ def test_persist_generated_template():
 
     # Mock tabla_evaluacion
     mock_eval_table = MagicMock()
-    mock_eval_table.select.return_value.eq.return_value.single.return_value.execute.return_value.data = {
+    mock_eval_table.select.return_value.eq.return_value.maybe_single.return_value.execute.return_value.data = {
         "ref_gestor": "docente_uuid_789"
     }
 

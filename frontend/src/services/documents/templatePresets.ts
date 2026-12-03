@@ -64,7 +64,6 @@ export const crearPresetPrueba = (ctx: ContextoPlantilla): DocumentoPlantillaJSO
         mostrar_rut: true,
         mostrar_matricula: false,
         mostrar_numero_copia: true,
-        mostrar_firma: false,
         texto_nombre_placeholder: 'NOMBRE (NO LLENAR):',
         etiqueta_seccion: 'SECCION:',
     };
@@ -353,7 +352,6 @@ export const crearPresetPautaCotejo = (ctx: ContextoPlantilla): DocumentoPlantil
         mostrar_rut: true,
         mostrar_matricula: false,
         mostrar_numero_copia: false,
-        mostrar_firma: false,
         texto_nombre_placeholder: 'ESTUDIANTE / GRUPO:',
         etiqueta_seccion: 'GRUPO / SECCIÓN:',
     };

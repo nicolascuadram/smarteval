@@ -83,10 +83,15 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
         return `${origin}/e/${slugOrId}`;
     };
 
+    const getQrUrl = (): string => {
+        const base = getEvaluationUrl();
+        return base ? `${base}?src=qr` : '';
+    };
+
     useEffect(() => {
         if (!isOpen || !evaluation) return;
 
-        const url = getEvaluationUrl();
+        const url = getQrUrl();
         QRCode.toDataURL(url, {
             errorCorrectionLevel: 'H',
             margin: 2,

@@ -1,18 +1,43 @@
 import asyncio
+import hmac
 import logging
 import time
 from typing import Any
 
 import httpx
+from core.config import settings
 from core.supabase_client import get_supabase_client
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from openai import AsyncOpenAI
 from pydantic import BaseModel, Field
 from services.config_service import config_service
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/admin", tags=["Administración de IA"])
+
+def verify_internal_admin_key(
+    x_internal_admin_key: str | None = Header(default=None, alias="X-Internal-Admin-Key"),
+) -> None:
+    """Valida la clave compartida BFF <-> ai-service en tiempo constante (fail-closed)."""
+    if not x_internal_admin_key:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Falta la cabecera X-Internal-Admin-Key.",
+        )
+
+    expected_key = (settings.INTERNAL_ADMIN_KEY or settings.SUPABASE_SERVICE_ROLE_KEY or "").strip()
+    if not expected_key or not hmac.compare_digest(x_internal_admin_key.strip(), expected_key):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Clave de administración interna inválida o no configurada.",
+        )
+
+
+router = APIRouter(
+    prefix="/admin",
+    tags=["Administración de IA"],
+    dependencies=[Depends(verify_internal_admin_key)],
+)
 
 # Caché ligera en memoria para el catálogo de modelos de OpenRouter (5 minutos)
 _catalog_cache: list[dict[str, Any]] | None = None

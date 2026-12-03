@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getAdminClient } from '../../../utils/supabase';
-import { getAuthenticatedUser } from '../../../utils/serverAuth';
+import { getAuthenticatedUser, getAuthenticatedUserProfile } from '../../../utils/serverAuth';
 import { NotificationDispatcherService } from '../../../services/NotificationDispatcherService';
 
 interface DiagnosticPushBody {
@@ -67,13 +67,14 @@ export const GET: APIRoute = async ({ request, url }) => {
 
 export const POST: APIRoute = async ({ request, url }) => {
     try {
-        const user = await getAuthenticatedUser(request, url);
-        if (!user) {
+        const profile = await getAuthenticatedUserProfile(request, url);
+        if (!profile) {
             return new Response(
                 JSON.stringify({ error: 'No autorizado. Se requiere iniciar sesión.' }),
                 { status: 401, headers: { 'Content-Type': 'application/json' } }
             );
         }
+        const { user, rol } = profile;
 
         let body: DiagnosticPushBody = {};
         try {
@@ -83,6 +84,8 @@ export const POST: APIRoute = async ({ request, url }) => {
         }
 
         const targetUserId = body.targetUserId || user.id;
+        const defaultUrlDestino =
+            rol === 'ESTUDIANTE' ? '/estudiante/notificaciones' : '/docente/notificaciones';
 
         const result = await NotificationDispatcherService.dispatch({
             tipo_evento: 'AVISO_DOCENTE',
@@ -91,7 +94,7 @@ export const POST: APIRoute = async ({ request, url }) => {
                 ref_emisor: user.id,
                 titulo: body.titulo || 'Notificación de Diagnóstico SmartEval',
                 mensaje: body.mensaje || 'Prueba de verificación de conectividad Web Push PWA.',
-                url_destino: body.url_destino || '/notificaciones',
+                url_destino: body.url_destino || defaultUrlDestino,
             },
         });
 

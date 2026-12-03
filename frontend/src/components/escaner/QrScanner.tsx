@@ -284,26 +284,28 @@ export const QrScanner: React.FC = () => {
 
             {/* Botones de Acción (Flash y Switch con target mínimo de 48-52px) */}
             <div className="flex items-center justify-center gap-6 sm:gap-8">
-                {/* Botón Flash */}
-                <div className="flex flex-col items-center">
-                    <button
-                        type="button"
-                        onClick={toggleTorch}
-                        className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${
-                            isTorchOn
-                                ? 'bg-warning text-white ring-4 ring-warning/30'
-                                : 'bg-primary hover:bg-primary/90 text-white shadow-primary/20'
-                        }`}
-                        title={isTorchOn ? 'Apagar linterna' : 'Encender linterna'}
-                        aria-label={isTorchOn ? 'Apagar linterna' : 'Encender linterna'}
-                        aria-pressed={isTorchOn}
-                    >
-                        <FlashlightIcon size={20} />
-                    </button>
-                    <span className="text-micro sm:text-xs font-semibold text-heading text-center mt-1.5">
-                        Flash
-                    </span>
-                </div>
+                {/* Botón Flash (solo visible si el dispositivo soporta linterna) */}
+                {isTorchSupported && (
+                    <div className="flex flex-col items-center">
+                        <button
+                            type="button"
+                            onClick={toggleTorch}
+                            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 ${
+                                isTorchOn
+                                    ? 'bg-warning text-white ring-4 ring-warning/30'
+                                    : 'bg-primary hover:bg-primary/90 text-white shadow-primary/20'
+                            }`}
+                            title={isTorchOn ? 'Apagar linterna' : 'Encender linterna'}
+                            aria-label={isTorchOn ? 'Apagar linterna' : 'Encender linterna'}
+                            aria-pressed={isTorchOn}
+                        >
+                            <FlashlightIcon size={20} />
+                        </button>
+                        <span className="text-micro sm:text-xs font-semibold text-heading text-center mt-1.5">
+                            Flash
+                        </span>
+                    </div>
+                )}
 
                 {/* Botón Switch Cámara */}
                 <div className="flex flex-col items-center">

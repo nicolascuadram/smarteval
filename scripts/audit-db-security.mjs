@@ -65,14 +65,16 @@ for (const table of tables) {
   }
 }
 
-// 3. Verificar funciones SECURITY DEFINER sin SET search_path
-const funcRegex = /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(?:public\.)?([a-zA-Z0-9_]+)\s*\(([\s\S]*?)\)\s*RETURNS([\s\S]*?)(?=AS\s+\$\$|\$func\$|\$body\$)/gi;
-while ((match = funcRegex.exec(schemaContent)) !== null) {
+// 3. Verificar funciones SECURITY DEFINER sin SET search_path seguro (con pg_temp o '')
+// Extrae bloques completos desde CREATE OR REPLACE FUNCTION hasta el cierre del cuerpo ($tag$ ... ;)
+const funcBlockRegex = /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(?:public\.)?([a-zA-Z0-9_]+)\s*\([\s\S]*?\)\s*RETURNS\s+[\s\S]*?(?:\$\$|\$func\$|\$body\$)[\s\S]*?(?:\$\$|\$func\$|\$body\$)[\s\S]*?;/gi;
+while ((match = funcBlockRegex.exec(combinedSql)) !== null) {
+  const fullFuncDef = match[0];
   const funcName = match[1];
-  const funcHeader = match[3];
 
-  if (/SECURITY\s+DEFINER/i.test(funcHeader)) {
-    if (!/SET\s+search_path/i.test(funcHeader)) {
+  if (/SECURITY\s+DEFINER/i.test(fullFuncDef)) {
+    const hasSafeSearchPath = /SET\s+search_path\s*=\s*(?:''|[^;]*\bpg_temp\b)/i.test(fullFuncDef);
+    if (!hasSafeSearchPath) {
       findings.push({
         severity: "HIGH",
         type: "INSECURE_SECURITY_DEFINER",
@@ -83,18 +85,23 @@ while ((match = funcRegex.exec(schemaContent)) !== null) {
   }
 }
 
-// 4. Analizar políticas RLS potencialmente permisivas en operaciones de escritura (INSERT, UPDATE, DELETE)
-const policyRegex = /CREATE\s+POLICY\s+"([^"]+)"\s+ON\s+(?:public\.)?([a-zA-Z0-9_]+)\s+FOR\s+([A-Z]+)[\s\S]*?(?:USING\s*\(([^;]+?)\))?[\s\S]*?(?:WITH\s+CHECK\s*\(([^;]+?)\))?;/gi;
+// 4. Analizar políticas RLS potencialmente permisivas en operaciones de escritura (INSERT, UPDATE, DELETE, ALL)
+const policyRegex = /CREATE\s+POLICY\s+"([^"]+)"\s+ON\s+(?:public\.|storage\.)?([a-zA-Z0-9_]+)\s+FOR\s+(SELECT|INSERT|UPDATE|DELETE|ALL)\b([\s\S]*?);/gi;
 while ((match = policyRegex.exec(rlsContent)) !== null) {
-  const [_, policyName, tableName, action, usingClause, checkClause] = match;
-  
-  if (["UPDATE", "DELETE"].includes(action.toUpperCase())) {
-    if (usingClause && usingClause.trim().toLowerCase() === "true") {
+  const [_, policyName, tableName, action, policyBody] = match;
+  const upperAction = action.toUpperCase();
+
+  if (["INSERT", "UPDATE", "DELETE", "ALL"].includes(upperAction)) {
+    const hasPermissiveUsing = /\bUSING\s*\(\s*true\s*\)/i.test(policyBody);
+    const hasPermissiveCheck = /\bWITH\s+CHECK\s*\(\s*true\s*\)/i.test(policyBody);
+
+    if (hasPermissiveUsing || hasPermissiveCheck) {
+      const clause = hasPermissiveUsing ? "USING (true)" : "WITH CHECK (true)";
       findings.push({
         severity: "HIGH",
         type: "OVERLY_PERMISSIVE_POLICY",
         target: `POLICY "${policyName}" ON ${tableName}`,
-        message: `La política para ${action} tiene 'USING (true)', lo cual permite a cualquier usuario ejecutar dicha acción sobre cualquier fila si tiene acceso a la tabla.`
+        message: `La política para ${upperAction} tiene '${clause}', lo cual permite a cualquier usuario ejecutar dicha acción sin restricción.`
       });
     }
   }
