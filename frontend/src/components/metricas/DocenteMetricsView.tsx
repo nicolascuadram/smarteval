@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { MetricsService, type DocenteMetricsDTO } from '@services/MetricsService';
 import { feedback } from '@core/utils/feedback';
+import { FilterSelect } from '@components/ui';
 import {
     GraduationCapIcon,
     FileSlidersIcon,
@@ -14,7 +15,6 @@ import {
     EyeOffIcon,
     CheckIcon,
     RotateCwIcon,
-    ChevronDownIcon,
 } from '@components/icons/react/Icons';
 
 export const DocenteMetricsView: React.FC = () => {
@@ -39,10 +39,6 @@ export const DocenteMetricsView: React.FC = () => {
         loadMetrics(selectedCourseId);
     }, [selectedCourseId]);
 
-    const handleCourseChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        setSelectedCourseId(e.target.value);
-    };
-
     return (
         <div className="flex flex-col gap-8 pb-12">
             {/* Encabezado y Filtro por Curso */}
@@ -60,31 +56,27 @@ export const DocenteMetricsView: React.FC = () => {
                     <label htmlFor="curso-selector" className="text-xs font-bold text-neutral uppercase tracking-wider shrink-0">
                         Filtrar Curso:
                     </label>
-                    <div className="relative">
-                        <select
-                            id="curso-selector"
-                            value={selectedCourseId}
-                            onChange={handleCourseChange}
-                            disabled={loading}
-                            className="bg-surface border border-border rounded-xl px-4 py-2 text-sm font-semibold text-heading appearance-none pr-9 focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs cursor-pointer min-w-[200px]"
-                        >
-                            <option value="todos">Todos mis cursos</option>
-                            {metrics?.cursosDisponibles?.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.codigo ? `${c.codigo} - ${c.nombre}` : c.nombre}
-                                </option>
-                            ))}
-                        </select>
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral">
-                            <ChevronDownIcon size={16} />
-                        </div>
-                    </div>
+                    <FilterSelect
+                        id="curso-selector"
+                        value={selectedCourseId}
+                        onChange={setSelectedCourseId}
+                        disabled={loading}
+                        ariaLabel="Filtrar métricas por curso"
+                        className="w-full sm:w-64"
+                        options={[
+                            { value: 'todos', label: 'Todos mis cursos' },
+                            ...(metrics?.cursosDisponibles?.map((c) => ({
+                                value: c.id,
+                                label: c.codigo ? `${c.codigo} - ${c.nombre}` : c.nombre,
+                            })) || []),
+                        ]}
+                    />
 
                     <button
                         type="button"
                         onClick={() => loadMetrics(selectedCourseId)}
                         disabled={loading}
-                        className="btn btn-secondary btn-sm p-2 rounded-xl text-neutral hover:text-heading cursor-pointer focus-visible:outline-2 focus-visible:outline-primary min-w-[36px] min-h-[36px]"
+                        className="btn btn-secondary btn-sm p-2 rounded-xl text-neutral hover:text-heading cursor-pointer focus-visible:outline-2 focus-visible:outline-primary h-10 w-10 shrink-0"
                         title="Actualizar métricas"
                         aria-label="Actualizar métricas"
                     >

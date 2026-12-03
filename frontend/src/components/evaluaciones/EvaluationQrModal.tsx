@@ -163,7 +163,7 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
                         <button
                             type="button"
                             onClick={toggleFullscreen}
-                            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 min-h-10 rounded-xl border border-border bg-surface text-heading text-xs font-semibold hover:bg-secondary transition-colors cursor-pointer"
+                            className="hidden sm:inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl border border-border bg-surface text-heading text-xs sm:text-sm font-semibold hover:bg-secondary transition-colors cursor-pointer"
                             title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
                         >
                             {isFullscreen ? <Minimize2Icon size={16} /> : <Maximize2Icon size={16} />}
@@ -172,7 +172,7 @@ export const EvaluationQrModal: React.FC<EvaluationQrModalProps> = ({
                         <button
                             type="button"
                             onClick={handleExitProjecting}
-                            className="inline-flex items-center gap-2 px-4 py-2 min-h-10 rounded-xl bg-secondary hover:bg-tertiary border border-border text-heading text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-secondary hover:bg-tertiary border border-border text-heading text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                         >
                             <span>Salir</span>
                             <kbd className="px-1.5 py-0.5 text-[10px] bg-surface rounded border border-border text-neutral font-mono shadow-2xs">ESC</kbd>

@@ -37,7 +37,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
                 onChange={(e) => onChange(e.target.value)}
                 autoFocus={autoFocus}
                 aria-label={placeholder}
-                className="w-full bg-surface border border-border rounded-xl pl-10 pr-9 py-2 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-xs transition-all"
+                className="w-full h-10 bg-surface border border-border rounded-xl pl-10 pr-9 py-2 text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary shadow-xs transition-all"
             />
             {value && (
                 <button

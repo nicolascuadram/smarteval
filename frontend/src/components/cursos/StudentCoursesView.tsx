@@ -2,13 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { StudentService } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
-import { ListPagination } from '@components/ui';
+import { ListPagination, SearchInput, FilterSelect } from '@components/ui';
 import { comparePeriods } from '@core/utils/period';
 import type { StudentCourseItem } from '@core/types/database.types';
 import {
     BookOpenIcon,
-    SearchIcon,
-    XIcon,
     CalendarIcon,
     UserRoundIcon,
     ArrowRightIcon,
@@ -95,70 +93,46 @@ export const StudentCoursesView: React.FC = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            {/* Cabecera y Buscador */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex flex-col">
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-heading">
-                        Mis Cursos
-                    </h1>
-                    <p className="text-xs sm:text-sm text-neutral">
-                        Asignaturas donde has abierto evaluaciones o participas como ayudante.
-                    </p>
-                </div>
-
-                {courses.length > 0 && (
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-                        <div className="relative w-full sm:w-64">
-                            <input
-                                type="text"
-                                id="search-student-courses"
-                                name="search"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Buscar asignatura..."
-                                className="w-full min-h-[40px] bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs"
-                            />
-                            <SearchIcon
-                                size={16}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder"
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    onClick={() => setSearchQuery('')}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading"
-                                    aria-label="Limpiar búsqueda"
-                                >
-                                    <XIcon size={14} />
-                                </button>
-                            )}
-                        </div>
-
-                        {availablePeriods.length > 0 && (
-                            <div className="relative w-full sm:w-44">
-                                <CalendarIcon
-                                    size={15}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder pointer-events-none"
-                                />
-                                <select
-                                    id="filter-student-courses-period"
-                                    value={periodoFilter}
-                                    onChange={(e) => setPeriodoFilter(e.target.value)}
-                                    aria-label="Filtrar por semestre o período"
-                                    className="w-full min-h-[40px] bg-surface border border-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-heading focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs cursor-pointer"
-                                >
-                                    <option value="ALL">Todos los semestres</option>
-                                    {availablePeriods.map((period) => (
-                                        <option key={period} value={period}>
-                                            Semestre {period}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        )}
-                    </div>
-                )}
+            {/* Cabecera */}
+            <div className="flex flex-col">
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-heading">
+                    Mis Cursos
+                </h1>
+                <p className="text-xs sm:text-sm text-neutral">
+                    Asignaturas donde has abierto evaluaciones o participas como ayudante.
+                </p>
             </div>
+
+            {/* Barra de Búsqueda y Filtro por Semestre */}
+            {courses.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+                    <SearchInput
+                        id="search-student-courses"
+                        value={searchQuery}
+                        onChange={setSearchQuery}
+                        placeholder="Buscar asignatura, código o docente..."
+                        maxWidth="max-w-none"
+                    />
+
+                    {availablePeriods.length > 0 && (
+                        <FilterSelect
+                            id="filter-student-courses-period"
+                            value={periodoFilter}
+                            onChange={setPeriodoFilter}
+                            ariaLabel="Filtrar por semestre o período"
+                            icon={<CalendarIcon size={16} />}
+                            className="w-full sm:w-64 shrink-0"
+                            options={[
+                                { value: 'ALL', label: 'Todos los semestres' },
+                                ...availablePeriods.map((period) => ({
+                                    value: period,
+                                    label: `Semestre ${period}`,
+                                })),
+                            ]}
+                        />
+                    )}
+                </div>
+            )}
 
             {/* Listado o Estado Vacío */}
             {courses.length === 0 ? (

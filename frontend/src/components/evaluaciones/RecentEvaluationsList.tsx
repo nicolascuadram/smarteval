@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { StudentService } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
-import { ListPagination } from '@components/ui';
+import { ListPagination, SearchInput, FilterSelect } from '@components/ui';
 import type { RecentEvaluationItem, TipoEvaluacion } from '@core/types/database.types';
 import { formatRelativeTime, formatTipoEvaluacion } from '@core/utils/formatters';
 import {
@@ -11,8 +11,6 @@ import {
     ArrowRightIcon,
     ClockIcon,
     CircleCheckIcon,
-    SearchIcon,
-    XIcon,
     ListFilterIcon,
 } from '@components/icons/react/Icons';
 
@@ -157,53 +155,30 @@ export const RecentEvaluationsList: React.FC = () => {
             </div>
 
             {/* Barra de Búsqueda y Filtro */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <div className="relative flex-1">
-                    <input
-                        type="text"
-                        id="search-recent-evaluations"
-                        name="search"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Buscar por evaluación o asignatura..."
-                        className="w-full min-h-[40px] bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs"
-                    />
-                    <SearchIcon
-                        size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder"
-                    />
-                    {searchQuery && (
-                        <button
-                            type="button"
-                            onClick={() => setSearchQuery('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading"
-                            aria-label="Limpiar búsqueda"
-                        >
-                            <XIcon size={14} />
-                        </button>
-                    )}
-                </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+                <SearchInput
+                    id="search-recent-evaluations"
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder="Buscar por evaluación o asignatura..."
+                    maxWidth="max-w-none"
+                />
 
-                <div className="relative w-full sm:w-48">
-                    <ListFilterIcon
-                        size={15}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder pointer-events-none"
-                    />
-                    <select
-                        id="filter-recent-evaluations-type"
-                        value={tipoFilter}
-                        onChange={(e) => setTipoFilter(e.target.value as 'ALL' | TipoEvaluacion)}
-                        aria-label="Filtrar por tipo de evaluación"
-                        className="w-full min-h-[40px] bg-surface border border-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-heading focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs cursor-pointer"
-                    >
-                        <option value="ALL">Todos los tipos</option>
-                        {EVALUATION_TYPES.map((tipo) => (
-                            <option key={tipo} value={tipo}>
-                                {formatTipoEvaluacion(tipo)}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+                <FilterSelect
+                    id="filter-recent-evaluations-type"
+                    value={tipoFilter}
+                    onChange={(val) => setTipoFilter(val as 'ALL' | TipoEvaluacion)}
+                    ariaLabel="Filtrar por tipo de evaluación"
+                    icon={<ListFilterIcon size={16} />}
+                    className="w-full sm:w-56 shrink-0"
+                    options={[
+                        { value: 'ALL', label: 'Todos los tipos' },
+                        ...EVALUATION_TYPES.map((tipo) => ({
+                            value: tipo,
+                            label: formatTipoEvaluacion(tipo),
+                        })),
+                    ]}
+                />
             </div>
 
             {filteredItems.length === 0 ? (

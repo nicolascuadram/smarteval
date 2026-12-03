@@ -7,4 +7,5 @@ export * from './FeedbackContainer';
 export * from './PwaInstallBanner';
 export * from './Logo';
 export * from './ListPagination';
+export * from './FilterSelect';
 

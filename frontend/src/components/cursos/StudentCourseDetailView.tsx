@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { StudentService, type StudentCourseDetail } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
-import { ListPagination } from '@components/ui';
+import { ListPagination, SearchInput, FilterSelect } from '@components/ui';
 import type { TipoEvaluacion } from '@core/types/database.types';
 import { formatTipoEvaluacion } from '@core/utils/formatters';
 import {
@@ -14,8 +14,6 @@ import {
     CircleCheckIcon,
     ShieldCheckIcon,
     FileTextIcon,
-    SearchIcon,
-    XIcon,
     ListFilterIcon,
 } from '@components/icons/react/Icons';
 
@@ -223,65 +221,40 @@ export const StudentCourseDetailView: React.FC<StudentCourseDetailViewProps> = (
 
             {/* Listado de Evaluaciones */}
             <section className="flex flex-col gap-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h2 className="text-base font-bold text-heading tracking-tight flex items-center gap-2">
-                        <span>Evaluaciones de la Asignatura</span>
-                        <span className="text-xs font-semibold text-neutral px-2 py-0.5 bg-tertiary rounded-full">
-                            {visibleEvaluaciones.length}
-                        </span>
-                    </h2>
+                <h2 className="text-base font-bold text-heading tracking-tight flex items-center gap-2">
+                    <span>Evaluaciones de la Asignatura</span>
+                    <span className="text-xs font-semibold text-neutral px-2 py-0.5 bg-tertiary rounded-full">
+                        {visibleEvaluaciones.length}
+                    </span>
+                </h2>
 
-                    {visibleEvaluaciones.length > 0 && (
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
-                            <div className="relative w-full sm:w-56">
-                                <input
-                                    type="text"
-                                    id="search-course-evaluations"
-                                    name="search"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Buscar evaluación..."
-                                    className="w-full min-h-[40px] bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs"
-                                />
-                                <SearchIcon
-                                    size={16}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder"
-                                />
-                                {searchQuery && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setSearchQuery('')}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading"
-                                        aria-label="Limpiar búsqueda"
-                                    >
-                                        <XIcon size={14} />
-                                    </button>
-                                )}
-                            </div>
+                {visibleEvaluaciones.length > 0 && (
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+                        <SearchInput
+                            id="search-course-evaluations"
+                            value={searchQuery}
+                            onChange={setSearchQuery}
+                            placeholder="Buscar evaluación..."
+                            maxWidth="max-w-none"
+                        />
 
-                            <div className="relative w-full sm:w-44">
-                                <ListFilterIcon
-                                    size={15}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder pointer-events-none"
-                                />
-                                <select
-                                    id="filter-course-evaluations-type"
-                                    value={tipoFilter}
-                                    onChange={(e) => setTipoFilter(e.target.value as 'ALL' | TipoEvaluacion)}
-                                    aria-label="Filtrar por tipo de evaluación"
-                                    className="w-full min-h-[40px] bg-surface border border-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-heading focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs cursor-pointer"
-                                >
-                                    <option value="ALL">Todos los tipos</option>
-                                    {EVALUATION_TYPES.map((tipo) => (
-                                        <option key={tipo} value={tipo}>
-                                            {formatTipoEvaluacion(tipo)}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-                    )}
-                </div>
+                        <FilterSelect
+                            id="filter-course-evaluations-type"
+                            value={tipoFilter}
+                            onChange={(val) => setTipoFilter(val as 'ALL' | TipoEvaluacion)}
+                            ariaLabel="Filtrar por tipo de evaluación"
+                            icon={<ListFilterIcon size={16} />}
+                            className="w-full sm:w-56 shrink-0"
+                            options={[
+                                { value: 'ALL', label: 'Todos los tipos' },
+                                ...EVALUATION_TYPES.map((tipo) => ({
+                                    value: tipo,
+                                    label: formatTipoEvaluacion(tipo),
+                                })),
+                            ]}
+                        />
+                    </div>
+                )}
 
                 {visibleEvaluaciones.length === 0 ? (
                     <div className="bg-surface border border-border rounded-2xl p-6 text-center text-xs text-neutral flex flex-col items-center gap-2">
