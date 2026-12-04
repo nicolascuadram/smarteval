@@ -12,6 +12,7 @@ import {
     BookOpenIcon,
     Maximize2Icon,
     Minimize2Icon,
+    InfoIcon,
 } from '@components/icons/react/Icons';
 import type { Curso } from '@core/types/database.types';
 
@@ -154,7 +155,7 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                         <button
                             type="button"
                             onClick={toggleFullscreen}
-                            className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-border bg-surface text-heading text-xs font-semibold hover:bg-secondary transition-colors cursor-pointer"
+                            className="hidden sm:inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl border border-border bg-surface text-heading text-xs sm:text-sm font-semibold hover:bg-secondary transition-colors cursor-pointer"
                             title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
                         >
                             {isFullscreen ? <Minimize2Icon size={16} /> : <Maximize2Icon size={16} />}
@@ -163,7 +164,7 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                         <button
                             type="button"
                             onClick={handleExitProjecting}
-                            className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl bg-secondary hover:bg-tertiary border border-border text-heading text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-secondary hover:bg-tertiary border border-border text-heading text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                         >
                             <span>Salir</span>
                             <kbd className="px-1.5 py-0.5 text-[10px] bg-surface rounded border border-border text-neutral font-mono shadow-2xs">ESC</kbd>
@@ -213,6 +214,14 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                                 <p className="text-xs font-bold text-heading mt-0.5">Revisa tus contenidos</p>
                                 <p className="text-[11px] text-neutral leading-snug">Accede al listado de evaluaciones y material disponible.</p>
                             </div>
+                        </div>
+
+                        {/* Aviso de acceso institucional en proyector */}
+                        <div className="p-3 rounded-xl bg-tertiary/70 border border-border flex items-start gap-2.5 text-xs text-neutral">
+                            <InfoIcon size={16} className="text-primary shrink-0 mt-0.5" />
+                            <span>
+                                <strong className="text-heading">Requiere cuenta institucional:</strong> este QR dirige al portal de la asignatura (a diferencia del QR individual de una evaluación, que permite acceso a invitados en cursos públicos).
+                            </span>
                         </div>
 
                         {/* Acceso Directo por Enlace */}
@@ -316,7 +325,15 @@ export const CourseQrModal: React.FC<CourseQrModalProps> = ({
                         )}
                     </div>
                     <span className="text-xs text-neutral text-center max-w-xs">
-                        Los estudiantes que escaneen este código accederán directamente al portal del curso.
+                        Los estudiantes que escaneen este código accederán al portal de la asignatura.
+                    </span>
+                </div>
+
+                {/* Aviso sobre inicio de sesión institucional */}
+                <div className="p-3 rounded-xl bg-tertiary/70 border border-border flex items-start gap-2.5 text-xs text-neutral">
+                    <InfoIcon size={16} className="text-primary shrink-0 mt-0.5" />
+                    <span>
+                        Este código QR dirige al portal de la asignatura y requiere que el estudiante inicie sesión con su cuenta institucional (a diferencia del QR de una evaluación, que permite acceso directo a invitados en cursos públicos).
                     </span>
                 </div>
 

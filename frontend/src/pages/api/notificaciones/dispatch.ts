@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { getAuthenticatedUser } from '../../../utils/serverAuth';
+import { getAdminClient } from '../../../utils/supabase';
+import { getAuthenticatedUserProfile } from '../../../utils/serverAuth';
 import {
     NotificationDispatcherService,
     type NotificationEventType,
@@ -27,13 +28,14 @@ interface DispatchRequestBody {
 
 export const POST: APIRoute = async ({ request, url }) => {
     try {
-        const user = await getAuthenticatedUser(request, url);
-        if (!user) {
+        const profile = await getAuthenticatedUserProfile(request, url);
+        if (!profile) {
             return new Response(
                 JSON.stringify({ error: 'No autorizado. Se requiere iniciar sesión.' }),
                 { status: 401, headers: { 'Content-Type': 'application/json' } }
             );
         }
+        const { user, rol } = profile;
 
         let body: DispatchRequestBody;
         try {
@@ -52,6 +54,42 @@ export const POST: APIRoute = async ({ request, url }) => {
                 JSON.stringify({ error: 'El campo tipo_evento es obligatorio.' }),
                 { status: 400, headers: { 'Content-Type': 'application/json' } }
             );
+        }
+
+        // Verificar autorización para ESTUDIANTE: solo si es gestor asignado en tabla_gestor_curso
+        if (rol === 'ESTUDIANTE') {
+            const adminClient = getAdminClient();
+            let targetCursoId = payload.ref_curso || null;
+
+            if (!targetCursoId && payload.ref_evaluacion) {
+                const { data: evalRow } = await adminClient
+                    .from('tabla_evaluacion')
+                    .select('ref_curso')
+                    .eq('id', payload.ref_evaluacion)
+                    .maybeSingle();
+                targetCursoId = evalRow?.ref_curso || null;
+            }
+
+            if (!targetCursoId) {
+                return new Response(
+                    JSON.stringify({ error: 'Acceso denegado. No tienes permisos para despachar notificaciones.' }),
+                    { status: 403, headers: { 'Content-Type': 'application/json' } }
+                );
+            }
+
+            const { data: gestorRow } = await adminClient
+                .from('tabla_gestor_curso')
+                .select('id')
+                .eq('ref_curso', targetCursoId)
+                .eq('ref_usuario', user.id)
+                .maybeSingle();
+
+            if (!gestorRow) {
+                return new Response(
+                    JSON.stringify({ error: 'Acceso denegado. Solo docentes o gestores del curso pueden despachar notificaciones.' }),
+                    { status: 403, headers: { 'Content-Type': 'application/json' } }
+                );
+            }
         }
 
         // Si el payload no tiene ref_emisor, se asigna el usuario autenticado

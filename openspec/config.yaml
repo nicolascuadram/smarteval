@@ -4,16 +4,16 @@ schema: spec-driven
 context: |
   Proyecto: SmartEval (Plataforma de evaluación automatizada con IA)
   Stack:
-    - Frontend: Astro 5, React, Tailwind CSS (gestor de paquetes: SIEMPRE pnpm)
-    - Backend: FastAPI (Python 3.11+, Pydantic v2)
-    - AI Service: FastAPI, LangChain / LangGraph, RAG
-    - Base de Datos: Supabase (PostgreSQL 15+ con Row Level Security)
+    - Frontend: Astro 7 (^7.4.7, SSR + Islands), React 19 (^19.2.7), Tailwind CSS v4 (^4.3.1 vía @tailwindcss/vite), Node >=22.12.0 (gestor de paquetes: SIEMPRE pnpm)
+    - Backend / BFF: Astro SSR API Routes (frontend/src/pages/api/**) + Supabase Self-Hosted (PostgreSQL 17, pgvector, Row Level Security)
+    - AI Service: FastAPI (Python 3.12), OpenAI SDK (OpenRouter), httpx, supabase, langchain-text-splitters (sin LangChain/LangGraph), RAG híbrido
+    - Infraestructura / Proxy: Caddy 2 (proxy/Caddyfile) con TLS automático y flush_interval -1 para SSE
   
   Reglas críticas innegociables:
     - En proyectos Node.js, utilizar exclusivamente pnpm (nunca npm ni yarn).
     - Cualquier migración SQL incremental en backend/dev/migrations/*.sql DEBE sincronizarse
       obligatoriamente en backend/dev/schema.sql y backend/dev/rls_policies.sql.
-    - No alterar expresiones matemáticas ni sintaxis LaTeX a menos que sea explícitamente requerido.
+    - No alterar sintaxis LaTeX en prompts ni contenido generado por ai-service (no existe KaTeX en frontend).
     - Las especificaciones y artefactos deben redactarse en español.
     - Metodología Brownfield: En módulos existentes, especificar el comportamiento real (as-is),
       documentando contratos reales, invariantes inviolables y registrando deuda técnica observada.

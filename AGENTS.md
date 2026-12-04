@@ -29,7 +29,7 @@ El Agente Principal (Orquestador) debe preservar la claridad y capacidad de su v
 - **`ui-ux-auditor`:** Auditoría de accesibilidad (WCAG 2.1 AA), consistencia del sistema de diseño (Tailwind CSS, estados de carga y vacíos) y ergonomía visual para docentes y estudiantes. Ejecuta `pnpm run design:detect` e incorpora la heurística de Impeccable (`critique`, `audit`).
 
 ### Protocolo de Handoff (Entrega y Retorno)
-1. **Instrucción de delegación:** El orquestador proporciona contexto concreto, archivos objetivo, restricciones mandatorias (uso exclusivo de `pnpm`, sin editar LaTeX) y criterios de aceptación verificables.
+1. **Instrucción de delegación:** El orquestador proporciona contexto concreto, archivos objetivo, restricciones mandatorias (uso exclusivo de `pnpm`, sin alterar sintaxis LaTeX en `ai-service`) y criterios de aceptación verificables.
 2. **Reporte condensado:** El subagente ejecuta de forma autónoma y devuelve un resumen conciso con los archivos modificados, decisiones clave y el resultado de la verificación técnica (tests/build/design detect).
 
 ## 4. Gestión de Especificaciones y Seguimiento con OpenSpec
@@ -70,5 +70,5 @@ SmartEval utiliza **Impeccable** (`.agents/skills/impeccable/`) para garantizar 
 2. **Comandos Especializados:**
    - Para auditorías UX detalladas, utilizar las directrices de `impeccable critique` e `impeccable audit`.
    - Para refinamiento estético: `polish`, `bolder`, `typeset`, `layout` o `harden`.
-3. **Protección de LaTeX:**
-   - Queda estrictamente prohibido alterar estilos, fuentes o selectores que afecten el renderizado matemático de KaTeX en los bloques de examen y plantillas.
+3. **Protección de LaTeX en IA:**
+   - Queda estrictamente prohibido alterar sintaxis LaTeX en prompts o contenido matemático generado por `ai-service` (no existe renderizador KaTeX en el frontend).

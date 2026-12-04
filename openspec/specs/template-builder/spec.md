@@ -23,12 +23,12 @@ Proveer un entorno visual interactivo y declarativo para diseñar, editar y prev
 
 ### Responsabilidades Primarias
 - Modelar y validar el esquema JSON del documento de evaluación (`DocumentoPlantillaJSON`), estructurado en una jerarquía de configuración global y bloques polimórficos (`BloqueDocumento`).
-- Proveer catálogo de plantillas predefinidas (*Presets*) adaptadas a los estándares de la Universidad de Talca: `crearPresetPrueba`, `crearPresetRubrica`, `crearPresetListaCotejo`, `crearPresetGuia` y `crearPresetTallerCodigo`.
-- Gestionar las mutaciones del lienzo de bloques de forma inmutable mediante el hook [`useTemplateDocument`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplateDocument.ts): adición, actualización de payload, reordenamiento vertical (arriba/abajo), duplicación, alternancia de salto de página antes del bloque (`salto_pagina_antes`) y eliminación.
-- Mantener un mecanismo de autoguardado y persistencia en cliente (*Local Draft Storage*) con TTL de 7 días en `localStorage` a través de [`useTemplateAutoSave`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplateAutoSave.ts), permitiendo la recuperación tras caídas del navegador o desconexión mediante [`DraftRecoveryBanner`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/DraftRecoveryBanner.tsx).
+- Proveer el catálogo de 4 plantillas predefinidas (*Presets*) adaptadas a los estándares de la Universidad de Talca: `crearPresetPrueba`, `crearPresetRubrica`, `crearPresetPautaCotejo` y `crearPresetSolucionario`.
+- Gestionar las mutaciones del lienzo de bloques de forma inmutable mediante el hook [`useTemplateDocument`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplateDocument.ts) (basado en `useState`): adición, actualización de payload, reordenamiento vertical, duplicación (`dup_...`), salto de página (`salto_pagina_antes`) y eliminación.
+- Mantener un mecanismo de autoguardado y persistencia en cliente (*Local Draft Storage*) con debounce de `600ms` y TTL de 7 días en `localStorage` a través de [`useTemplateAutoSave`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplateAutoSave.ts), permitiendo la recuperación mediante [`DraftRecoveryBanner`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/DraftRecoveryBanner.tsx).
 - Compilar en tiempo real el árbol de bloques a un documento PDF vectorial en memoria utilizando `@react-pdf/renderer` cargado de forma diferida (*dynamic import*).
-- Renderizar la vista previa del PDF generado en un lienzo Canvas de alta fidelidad mediante `pdfjs-dist` en [`PdfCanvasViewer`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/pdf/PdfCanvasViewer.tsx).
-- Persistir la versión definitiva en base de datos (`tabla_archivo.datos_plantilla`) y almacenar el binario PDF en el bucket `material-evaluaciones` con su copia limpia `_raw.pdf` y estampa de código QR configurable.
+- Renderizar la vista previa del PDF generado en un lienzo Canvas de alta fidelidad mediante `pdfjs-dist` en [`PdfCanvasViewer`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/pdf/PdfCanvasViewer.tsx) (aislado con `client:only="react"`).
+- Persistir la versión definitiva en base de datos (`tabla_archivo.datos_plantilla`), ejecutar autoguardado inicial automático (`isInitialSaving`) y almacenar el binario PDF en `material-evaluaciones` con su copia limpia `_raw.pdf`; el estampado posterior del código QR se gestiona desde `FileSettingsModal.tsx`.
 - Interceptar intentos de navegación cuando existan modificaciones sin guardar mediante [`UnsavedChangesModal`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/modals/UnsavedChangesModal.tsx).
 
 ### Fuera de Alcance (Non-Goals)
@@ -44,7 +44,7 @@ Proveer un entorno visual interactivo y declarativo para diseñar, editar y prev
 ```typescript
 export interface DocumentoPlantillaJSON {
     version: 1;
-    tipo_plantilla: 'PRUEBA' | 'RUBRICA' | 'PAUTA_COTEJO' | 'PERSONALIZADA';
+    tipo_plantilla: 'PRUEBA' | 'RUBRICA' | 'PAUTA_COTEJO' | 'SOLUCIONARIO' | 'PERSONALIZADA';
     titulo_documento: string;
     configuracion_global: {
         tamano_hoja: 'A4' | 'LETTER';
@@ -60,7 +60,7 @@ export interface DocumentoPlantillaJSON {
 
 ### Catálogo de Bloques Polimórficos (`TipoBloque`)
 1. **`ENCABEZADO_INSTITUCIONAL`:** Datos de la Universidad de Talca, facultad, carrera, asignatura, código, docente, período, puntaje total, escala de exigencia, tiempo estimado y logotipo institucional.
-2. **`DATOS_ESTUDIANTE`:** Campos formales para nombre, RUT, sección, número de copia asignada y firma.
+2. **`DATOS_ESTUDIANTE`:** Campos formales para nombre, RUT, sección, número de copia asignada y matrícula (`mostrar_matricula`).
 3. **`METADATOS_ACTIVIDAD`:** Objetivos de aprendizaje, metodología, herramientas requeridas, escala de evaluación y canal de entrega.
 4. **`INSTRUCCIONES_GENERALES`:** Reglas obligatorias de la evaluación y alerta formal de probidad académica.
 5. **`SECCION_TITULO`:** Separador modular con número de sección, título, descripción y ponderación parcial.
@@ -68,10 +68,10 @@ export interface DocumentoPlantillaJSON {
    - `DESARROLLO`: Con líneas punteadas, cuadro de texto delimitado o espacio libre.
    - `SELECCION_MULTIPLE`: Alternativas tipificadas con opción de indicar respuesta correcta.
    - `SUB_INCISOS`: Pregunta matriz con sub-preguntas desglosadas (a, b, c) y puntajes individuales.
-7. **`CODIGO_FUENTE`:** Fragmento de código con tipografía monospace, numeración de líneas y nombre del archivo fuente.
+7. **`CODIGO_FUENTE`:** Fragmento de código con tipografía monospace y nombre del archivo fuente (sin numeración automática de líneas).
 8. **`IMAGEN_FIGURA`:** Imagen ilustrativa (diagramas, esquemas) con epígrafe formal, ancho porcentual y alineación.
-9. **`MATRIZ_RUBRICA`:** Tabla analítica de evaluación con niveles de desempeño (Pésimo, Regular, Bueno, Excelente), criterios ponderados en porcentaje y descriptores por celda.
-10. **`TABLA_LISTA_COTEJO`:** Pauta binaria de indicadores observables, puntaje máximo, observaciones y casillero de firma del evaluador.
+9. **`MATRIZ_RUBRICA`:** Tabla analítica de evaluación con 5 niveles canónicos predeterminados (Pésimo, Deficiente, Regular, Bueno, Excelente; ajustable de 3 a 7 columnas), criterios ponderados en porcentaje y descriptores por celda.
+10. **`TABLA_LISTA_COTEJO`:** Pauta binaria de indicadores observables, puntaje máximo, observaciones y casillero de firma del evaluador (`mostrar_firma_evaluador`).
 11. **`TEXTO_LIBRE`:** Bloque editorial con estilos semánticos (`NORMAL`, `DESTACADO`, `CONSIDERACIONES`, `ANEXO`).
 
 ---
@@ -82,10 +82,10 @@ export interface DocumentoPlantillaJSON {
 > Reglas técnicas de integridad que garantizan la fidelidad visual y persistencia del editor:
 
 - **INV-TPL-01 (Restricción de Origen en Persistencia):** La columna `datos_plantilla` en PostgreSQL solo puede contener datos JSON válidos cuando el origen del registro sea `'PLANTILLA'` o `'IA'` (`CONSTRAINT chk_archivo_datos_plantilla CHECK (datos_plantilla IS NULL OR origen IN ('PLANTILLA', 'IA'))`).
-- **INV-TPL-02 (Inmutabilidad del Árbol de Estado):** Todo cambio en el editor debe retornar una copia profunda inmutable del documento. Cada bloque debe conservar un identificador UUID único e invariable durante su ciclo de vida para evitar anomalías en el foco de los inputs y en el reordenamiento del DOM.
-- **INV-TPL-03 (Compilación Dual Atómica: Binario y JSON):** Al invocar `TemplateService.saveTemplateDocument`, el sistema compila el JSON a Blob PDF, almacena tanto la versión activa como la copia `_raw.pdf` en Supabase Storage, y actualiza el registro en `tabla_archivo` con el árbol JSON íntegro. No puede coexistir un registro en base de datos sin su binario PDF correspondiente en Storage.
-- **INV-TPL-04 (Consistencia de Borrador Local y Detección de Conflicto):** Los borradores en `localStorage` tienen vigencia de 7 días. Si al abrir una plantilla existente se detecta un borrador local cuyo timestamp es superior al de la última actualización en base de datos (`updated_at`), el sistema despliega mandatoriamente el banner de recuperación (`DraftRecoveryBanner`), permitiendo al usuario restaurar o descartar los cambios locales.
-- **INV-TPL-05 (Carga Diferida de Motores Pesados):** Las bibliotecas de procesamiento visual pesado (`@react-pdf/renderer` y `pdfjs-dist`) deben cargarse exclusivamente de manera diferida mediante `import()` dinámico dentro de métodos cliente. Ningún motor de PDF debe importarse en el nivel superior de archivos compartidos de Astro para no degradar el tiempo de respuesta del servidor (SSR).
+- **INV-TPL-02 (Inmutabilidad del Árbol de Estado):** Todo cambio en el editor debe retornar una copia profunda inmutable del documento. Cada bloque conserva su identificador único durante su ciclo de vida (`crypto.randomUUID()` en creación y prefijo `dup_` en duplicación) para evitar anomalías de foco y reordenamiento en el DOM.
+- **INV-TPL-03 (Compilación Dual Atómica y Rollback Completo):** Al invocar `TemplateService.saveTemplateDocument`, el sistema compila el JSON a Blob PDF, almacena tanto la versión activa como la copia `_raw.pdf` en Supabase Storage, y registra o actualiza `tabla_archivo` con `datos_plantilla`. Si falla la inserción o actualización (`INSERT` o `UPDATE`) en base de datos, debe ejecutarse rollback eliminando `[storagePath, rawStoragePath]` en Storage para no dejar binarios huérfanos (`BUG-05`).
+- **INV-TPL-04 (Consistencia de Borrador Local y Detección de Conflicto):** Los borradores en `localStorage` tienen vigencia de 7 días (debounce `600ms`). Si al abrir una plantilla existente se detecta un borrador local cuyo snapshot JSON difiere del `datos_plantilla` del servidor, el sistema despliega `DraftRecoveryBanner`, permitiendo al usuario restaurar o descartar los cambios locales.
+- **INV-TPL-05 (Aislamiento SSR de Motores PDF):** `@react-pdf/renderer` debe cargarse mediante `import()` dinámico en cliente; `pdfjs-dist` se importa de forma estática top-level en `PdfCanvasViewer.tsx` pero queda aislado del servidor (SSR) mediante `client:only="react"` y empaquetado en el chunk `vendor-pdf` ([`frontend/astro.config.mjs`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/astro.config.mjs) L27-30).
 - **INV-TPL-06 (Validación de Ponderación en Rúbricas):** En el bloque `MATRIZ_RUBRICA`, la suma de los pesos porcentuales (`peso_porcentaje`) de todos los criterios debe evaluarse visualmente, mostrando una advertencia destacada en la interfaz si el total difiere del 100%.
 
 ---
@@ -124,14 +124,14 @@ classDiagram
 ### Ciclo de Edición, Autoguardado y Publicación
 ```mermaid
 flowchart TD
-    Start["Docente ingresa a TemplateEditor"] --> CheckLocal{"¿Existe borrador local reciente en localStorage?"}
-    CheckLocal -- "Sí (timestamp > BD)" --> ShowBanner["Mostrar DraftRecoveryBanner\n(Restaurar o Descartar)"]
-    CheckLocal -- "No / Descartado" --> LoadServer["Cargar datos_plantilla desde tabla_archivo o Preset"]
+    Start["Docente ingresa a TemplateEditor"] --> CheckLocal{"¿Existe borrador local que difiere del snapshot JSON del servidor?"}
+    CheckLocal -- "Sí (snapshot distinto)" --> ShowBanner["Mostrar DraftRecoveryBanner\n(Restaurar o Descartar)"]
+    CheckLocal -- "No / Descartado" --> LoadServer["Cargar datos_plantilla desde tabla_archivo o Preset\n(Si es nuevo: autoguardado inicial isInitialSaving)"]
     
     ShowBanner --> EditLoop["Docente modifica bloques / configuración"]
     LoadServer --> EditLoop
 
-    EditLoop --> AutoSave["Debounce 2000ms: saveLocalDraft en localStorage"]
+    EditLoop --> AutoSave["Debounce 600ms: saveLocalDraft en localStorage"]
     EditLoop --> DebouncePreview["Debounce 600ms: useTemplatePdfPreview\nCompilación en memoria -> Blob -> Canvas"]
     
     EditLoop --> UserSave["Docente presiona Guardar"]
@@ -208,11 +208,11 @@ El sistema DEBE (SHALL) garantizar la atomicidad en el guardado de la plantilla,
 ---
 
 ### Requirement: Soporte para Estampado de Código QR en Instrumentos
-El sistema DEBE (SHALL) permitir integrar de forma automática el código QR de acceso a la evaluación en la esquina configurada del documento PDF.
+El sistema DEBE (SHALL) permitir integrar el código QR de acceso a la evaluación en el PDF del instrumento mediante configuración posterior en `FileSettingsModal`, manteniendo `TemplateEditor` enfocado en la edición de contenido.
 
-#### Scenario: Instrumento con QR habilitado en esquina superior derecha
-- **WHEN** la configuración global tiene `incluir_qr_evaluacion = true` y `posicion_qr = 'TOP_RIGHT'`
-- **THEN** el compilador estampa el código QR con el enlace unívoco de la evaluación en la esquina seleccionada sobre la primera página del PDF generado.
+#### Scenario: Estampado posterior de QR sobre plantilla guardada
+- **WHEN** el docente abre `FileSettingsModal.tsx` sobre una plantilla ya guardada y activa el estampado QR en una esquina (`TOP_RIGHT`, `TOP_LEFT`, `BOTTOM_RIGHT`, `BOTTOM_LEFT`)
+- **THEN** `FileService.reprocessPdfQr` recupera el respaldo `_raw.pdf`, estampa el QR con `?src=qr` vía `QrPdfService` y actualiza la versión activa en Storage sin alterar el contenido JSON.
 
 ---
 
@@ -265,23 +265,29 @@ El compilador PDF DEBE (SHALL) calcular dinámicamente el ancho proporcional de 
 ## 7. Mapeo de Código Fuente (Code Map)
 
 - **Contratos y Modelos de Datos:**
-  - [`frontend/src/core/types/template.types.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/types/template.types.ts): Definición de `DocumentoPlantillaJSON`, payloads y tipos de bloques.
-  - [`frontend/src/services/documents/templatePresets.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/documents/templatePresets.ts): Generadores de plantillas iniciales.
+  - [`frontend/src/core/types/template.types.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/types/template.types.ts): Definición de `DocumentoPlantillaJSON`, payloads y tipos de bloques (sin `mostrar_firma` en `DatosEstudianteContenido`, preservando `mostrar_firma_evaluador` en `TablaListaCotejo`).
+  - [`frontend/src/services/documents/templatePresets.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/documents/templatePresets.ts): Generadores de los 4 presets iniciales (`crearPresetPrueba`, `crearPresetRubrica`, `crearPresetPautaCotejo`, `crearPresetSolucionario`).
+  - [`frontend/src/core/utils/templateNaming.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/utils/templateNaming.ts): Generación de nombres descriptivos por defecto (`generarNombrePorDefecto`).
 - **Servicios de Compilación y Almacenamiento:**
-  - [`frontend/src/services/documents/TemplateService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/documents/TemplateService.ts): Compilación a Blob con `@react-pdf/renderer`, guardado atómico y lectura de borradores.
+  - [`frontend/src/services/documents/TemplateService.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/services/documents/TemplateService.ts): Compilación a Blob con `@react-pdf/renderer`, guardado atómico dual con rollback `[storagePath, rawStoragePath]` en `INSERT`/`UPDATE`, y lectura de borradores.
   - [`frontend/src/core/utils/templateDraftStorage.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/core/utils/templateDraftStorage.ts): Mecanismo de persistencia local en `localStorage`.
 - **Hooks de Gestión de Estado y Vista Previa:**
-  - [`frontend/src/components/plantillas/hooks/useTemplateDocument.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplateDocument.ts): Reducer y operaciones inmutables sobre el árbol de bloques.
-  - [`frontend/src/components/plantillas/hooks/useTemplateAutoSave.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplateAutoSave.ts): Autoguardado periódico en cliente.
+  - [`frontend/src/components/plantillas/hooks/useTemplateDocument.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplateDocument.ts): Gestión de estado basada en `useState` y operaciones inmutables sobre el árbol de bloques.
+  - [`frontend/src/components/plantillas/hooks/useTemplateAutoSave.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplateAutoSave.ts): Autoguardado periódico en cliente (debounce `600ms`) y comparación por snapshot JSON.
   - [`frontend/src/components/plantillas/hooks/useTemplatePdfPreview.ts`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/hooks/useTemplatePdfPreview.ts): Compilación debounced en segundo plano.
-- **Componentes de Interfaz de Edición:**
-  - [`frontend/src/components/plantillas/TemplateEditor.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/TemplateEditor.tsx): Vista principal de edición en doble panel (Editor / Preview).
-  - [`frontend/src/components/plantillas/PlantillasView.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/PlantillasView.tsx): Gestión de instrumentos creados por plantilla en la evaluación.
+- **Páginas Astro y Componentes de Interfaz:**
+  - [`frontend/src/pages/docente/curso/[id_curso]/evaluacion/[id_evaluacion]/plantillas/index.astro`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/docente/curso/[id_curso]/evaluacion/[id_evaluacion]/plantillas/index.astro): Galería de selección de los 4 presets de plantillas.
+  - [`frontend/src/pages/docente/curso/[id_curso]/evaluacion/[id_evaluacion]/plantilla/index.astro`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/pages/docente/curso/[id_curso]/evaluacion/[id_evaluacion]/plantilla/index.astro): Página contenedora del editor visual (`client:only="react"`).
+  - [`frontend/src/components/plantillas/TemplateEditor.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/TemplateEditor.tsx): Vista principal de edición en doble panel (Editor / Preview) con autoguardado inicial (`isInitialSaving`).
+  - [`frontend/src/components/plantillas/PlantillasView.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/PlantillasView.tsx): Galería interactiva de 4 tarjetas de presets para crear nuevos instrumentos.
+  - [`frontend/src/components/plantillas/components/TemplateHeader.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/components/TemplateHeader.tsx): Barra superior del editor (título editable, acciones de guardado y retorno; limpia de props muertas `UX-05`).
+  - [`frontend/src/components/plantillas/components/PdfPreviewPane.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/components/PdfPreviewPane.tsx): Panel derecho de previsualización PDF.
+  - [`frontend/src/components/plantillas/AddBlockMenu.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/AddBlockMenu.tsx): Menú de inserción de los 11 tipos de bloques polimórficos.
   - [`frontend/src/components/plantillas/components/BlockEditorList.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/components/BlockEditorList.tsx): Lista ordenable de bloques con controles contextuales.
   - Formularios de Bloques: [`frontend/src/components/plantillas/bloques/`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/bloques) (`ItemPreguntaBloque`, `MatrizRubricaBloque`, `TablaListaCotejoBloque`, `CodigoFuenteBloque`, `EncabezadoBloque`, etc.).
 - **Motor de Renderizado PDF:**
   - [`frontend/src/components/plantillas/pdf/DocumentoPdfRenderer.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/pdf/DocumentoPdfRenderer.tsx): Componente raíz `@react-pdf/renderer`.
-  - [`frontend/src/components/plantillas/pdf/PdfCanvasViewer.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/pdf/PdfCanvasViewer.tsx): Visor Canvas con zoom y paginación rápida.
+  - [`frontend/src/components/plantillas/pdf/PdfCanvasViewer.tsx`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/pdf/PdfCanvasViewer.tsx): Visor Canvas `pdfjs-dist` (chunk `vendor-pdf`) con zoom y paginación rápida.
   - Bloques PDF: [`frontend/src/components/plantillas/pdf/blocks/`](file:///c:/Users/nikoc/Desktop/Github/smarteval/frontend/src/components/plantillas/pdf/blocks) (`PdfItemPregunta`, `PdfMatrizRubrica`, `PdfTablaCotejo`, `PdfCodigoFuente`, etc.).
 - **Persistencia en Base de Datos:**
   - [`backend/dev/schema.sql`](file:///c:/Users/nikoc/Desktop/Github/smarteval/backend/dev/schema.sql): Columna `datos_plantilla JSONB` en `tabla_archivo` y restricción `chk_archivo_datos_plantilla`.

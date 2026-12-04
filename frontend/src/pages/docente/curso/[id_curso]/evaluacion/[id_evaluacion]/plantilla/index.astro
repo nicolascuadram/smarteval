@@ -84,8 +84,8 @@ if (!initialData) {
 }
 
 const fullEvalUrl = evalSlugUrl
-    ? `${Astro.url.origin}/e/${evalSlugUrl}`
-    : `${Astro.url.origin}/e/${id_evaluacion}`;
+    ? `${Astro.url.origin}/e/${evalSlugUrl}?src=qr`
+    : `${Astro.url.origin}/e/${id_evaluacion}?src=qr`;
 ---
 
 <DocenteLayout

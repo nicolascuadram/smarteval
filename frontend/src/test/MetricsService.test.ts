@@ -33,12 +33,14 @@ describe('MetricsService - Módulo de Analítica y Métricas', () => {
                 totalEstudiantesEnrolados: 60,
             },
             origenes: {
-                ia: 6,
-                plantilla: 4,
+                ia: 5,
+                plantilla: 3,
                 subido: 2,
-                porcentajeIA: 50,
-                porcentajePlantilla: 33,
+                manuales: 2,
+                porcentajeIA: 42,
+                porcentajePlantilla: 25,
                 porcentajeSubido: 17,
+                porcentajeManuales: 16,
             },
             visibilidad: {
                 visibles: 8,
@@ -85,7 +87,13 @@ describe('MetricsService - Módulo de Analítica y Métricas', () => {
             });
             expect(result).toEqual(mockDocenteDTO);
             expect(result.kpis.totalCursos).toBe(2);
-            expect(result.origenes.porcentajeIA).toBe(50);
+            expect(result.origenes.porcentajeIA).toBe(42);
+            expect(
+                result.origenes.porcentajeIA +
+                    result.origenes.porcentajePlantilla +
+                    result.origenes.porcentajeSubido +
+                    result.origenes.porcentajeManuales
+            ).toBe(100);
         });
 
         it('debe adjuntar el parámetro ?cursoId cuando se filtra por una asignatura', async () => {
@@ -145,10 +153,12 @@ describe('MetricsService - Módulo de Analítica y Métricas', () => {
             origenesGlobales: {
                 ia: 95,
                 plantilla: 65,
-                subido: 50,
+                subido: 40,
+                manuales: 10,
                 porcentajeIA: 45,
                 porcentajePlantilla: 31,
-                porcentajeSubido: 24,
+                porcentajeSubido: 19,
+                porcentajeManuales: 5,
             },
             accesosGlobales: {
                 total: 1420,
@@ -187,6 +197,12 @@ describe('MetricsService - Módulo de Analítica y Métricas', () => {
             expect(result.kpis.totalUsuarios).toBe(250);
             expect(result.kpis.totalFragmentosVectoriales).toBe(850);
             expect(result.topDocentes).toHaveLength(1);
+            expect(
+                result.origenesGlobales.porcentajeIA +
+                    result.origenesGlobales.porcentajePlantilla +
+                    result.origenesGlobales.porcentajeSubido +
+                    result.origenesGlobales.porcentajeManuales
+            ).toBe(100);
         });
 
         it('debe rechazar con error si un usuario no administrador intenta acceder', async () => {

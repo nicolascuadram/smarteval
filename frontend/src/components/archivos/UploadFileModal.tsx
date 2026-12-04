@@ -79,7 +79,7 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
             }
 
             const fechaDisponibilidad = visibilidad === 'PROGRAMADO' && scheduledDate ? new Date(scheduledDate).toISOString() : null;
-            const evalUrl = `${window.location.origin}/e/${evalId}`;
+            const evalUrl = `${window.location.origin}/e/${evalId}?src=qr`;
 
             const newFile = await FileService.uploadPhysicalFile(selectedFile, {
                 ref_evaluacion: evalId,
@@ -130,9 +130,20 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
             return;
         }
 
-        if (visibilidad === 'PROGRAMADO' && !scheduledDate) {
-            feedback.error('Fecha requerida', 'Debes seleccionar una fecha y hora para programar la publicación del archivo.');
+        if (selectedFile.size > 52428800) {
+            feedback.error('Archivo demasiado grande', 'El tamaño máximo permitido por archivo es de 50 MB.');
             return;
+        }
+
+        if (visibilidad === 'PROGRAMADO') {
+            if (!scheduledDate) {
+                feedback.error('Fecha requerida', 'Debes seleccionar una fecha y hora para programar la publicación del archivo.');
+                return;
+            }
+            if (new Date(scheduledDate).getTime() <= Date.now()) {
+                feedback.error('Fecha inválida', 'La fecha y hora programada debe ser estrictamente futura.');
+                return;
+            }
         }
 
         if (visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO') {
@@ -201,9 +212,15 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
     const handleLinkSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (visibilidad === 'PROGRAMADO' && !scheduledDate) {
-            feedback.error('Fecha requerida', 'Debes seleccionar una fecha y hora para programar la publicación del enlace.');
-            return;
+        if (visibilidad === 'PROGRAMADO') {
+            if (!scheduledDate) {
+                feedback.error('Fecha requerida', 'Debes seleccionar una fecha y hora para programar la publicación del enlace.');
+                return;
+            }
+            if (new Date(scheduledDate).getTime() <= Date.now()) {
+                feedback.error('Fecha inválida', 'La fecha y hora programada debe ser estrictamente futura.');
+                return;
+            }
         }
 
         if (visibilidad === 'VISIBLE' && evaluationEstado === 'OCULTO') {
@@ -276,6 +293,12 @@ export const UploadFileModal: React.FC<UploadFileModalProps> = ({
                                 type="file"
                                 onChange={(e) => {
                                     const f = e.target.files?.[0] || null;
+                                    if (f && f.size > 52428800) {
+                                        e.target.value = '';
+                                        setSelectedFile(null);
+                                        feedback.error('Archivo demasiado grande', 'El tamaño máximo permitido por archivo es de 50 MB.');
+                                        return;
+                                    }
                                     setSelectedFile(f);
                                     if (f && !customName) {
                                         setCustomName(f.name);

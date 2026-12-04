@@ -12,6 +12,7 @@ import {
 import type { Archivo } from '@core/types/database.types';
 import type { TipoInstrumentoGenerativo } from '@services/AiService';
 import { AiGenerationManager } from '@services/AiGenerationManager';
+import { isIndexableFileType } from '@core/utils/fileClassification';
 import { SelectorContextoApoyo } from './SelectorContextoApoyo';
 
 interface GenerarInstrumentoModalProps {
@@ -48,9 +49,9 @@ export const GenerarInstrumentoModal: React.FC<GenerarInstrumentoModalProps> = (
         (f) => f.tipo_documento === 'DOCUMENTO' && !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
     );
 
-    // Archivos de apoyo docente para fundamentación conceptual y RAG (exclusivamente 'APOYO', sin videos)
+    // Archivos de apoyo docente para fundamentación conceptual y RAG (exclusivamente 'APOYO' indexables)
     const supportFiles = files.filter(
-        (f) => f.tipo_documento === 'APOYO' && !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
+        (f) => f.tipo_documento === 'APOYO' && isIndexableFileType(f)
     );
 
     const [tipoInstrumento, setTipoInstrumento] = useState<TipoInstrumentoGenerativo>('RUBRICA');

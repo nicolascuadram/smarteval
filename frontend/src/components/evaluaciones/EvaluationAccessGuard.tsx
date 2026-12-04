@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
 import { ListPagination } from '@components/ui';
 import { StudentAccessService } from '@services/StudentAccessService';
+import { GestorService } from '@services/GestorService';
 import { StudentService } from '@services/StudentService';
 import { FileService } from '@services/FileService';
 import { NotificationService } from '@services/NotificationService';
-import type { Evaluacion, Archivo } from '@core/types/database.types';
+import type { Evaluacion, Archivo, TipoDocumentoAcademico } from '@core/types/database.types';
 import { formatTipoDoc } from '@core/utils/formatters';
 import {
     BookOpenIcon,
@@ -43,6 +44,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
     const [accessRecorded, setAccessRecorded] = useState(false);
     const [selectedFileForViewer, setSelectedFileForViewer] = useState<Archivo | null>(null);
     const [isViewerOpen, setIsViewerOpen] = useState(false);
+    const [materialFilter, setMaterialFilter] = useState<'ALL' | TipoDocumentoAcademico>('ALL');
 
     const handleOpenFileViewer = (file: Archivo) => {
         setSelectedFileForViewer(file);
@@ -56,6 +58,7 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
 
     // Registro del acceso para descubrimiento
     const recordUserAccess = async (userId: string | null) => {
+        if (evaluacion.estado === 'OCULTO') return;
         if (accessRecorded) return;
         setAccessRecorded(true);
 
@@ -75,12 +78,12 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
 
     // Efecto para cursos públicos: registrar acceso
     useEffect(() => {
-        if (isPublic) {
+        if (isPublic && evaluacion.estado !== 'OCULTO') {
             if (!authLoading) {
                 recordUserAccess(user ? user.id : null);
             }
         }
-    }, [isPublic, authLoading, user?.id]);
+    }, [isPublic, authLoading, user?.id, evaluacion.estado]);
 
     // Efecto para cursos restringidos: verificar autorización
     useEffect(() => {
@@ -99,11 +102,21 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
         const verifyAccess = async () => {
             try {
                 setCheckingAccess(true);
-                const userEmail = user.correo || '';
-                const authorized = await StudentAccessService.checkAccess(
-                    evaluacion.ref_curso,
-                    userEmail
-                );
+                let authorized = user.rol === 'ADMIN';
+                if (!authorized) {
+                    const perms = await GestorService.getUserCoursePermissions(
+                        evaluacion.ref_curso,
+                        user.id
+                    );
+                    authorized = perms.isGestor;
+                }
+                if (!authorized) {
+                    const userEmail = user.correo || '';
+                    authorized = await StudentAccessService.checkAccess(
+                        evaluacion.ref_curso,
+                        userEmail
+                    );
+                }
 
                 setHasAccess(authorized);
 
@@ -174,10 +187,17 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
         visibleFiles.find((f) => f.tipo_documento === 'INSTRUMENTO') ||
         null;
 
-    const secondaryFiles = visibleFiles.filter(
-        (f) => f.id !== officialDoc?.id && f.id !== officialInst?.id
+    const secondaryFiles = useMemo(
+        () => visibleFiles.filter((f) => f.id !== officialDoc?.id && f.id !== officialInst?.id),
+        [visibleFiles, officialDoc?.id, officialInst?.id]
     );
-    const secondaryPagination = usePagination(secondaryFiles, 5, [evaluacion.id]);
+
+    const filteredSecondaryFiles = useMemo(() => {
+        if (materialFilter === 'ALL') return secondaryFiles;
+        return secondaryFiles.filter((f) => f.tipo_documento === materialFilter);
+    }, [secondaryFiles, materialFilter]);
+
+    const secondaryPagination = usePagination(filteredSecondaryFiles, 5, [evaluacion.id, materialFilter]);
 
     // 1. Estado de carga / comprobación
     if (!isPublic && (authLoading || checkingAccess)) {
@@ -416,79 +436,135 @@ export const EvaluationAccessGuard: React.FC<EvaluationAccessGuardProps> = ({
                         {/* Materiales Complementarios y de Apoyo */}
                         {secondaryFiles.length > 0 && (
                             <div className="flex flex-col gap-3 pt-2">
-                                <h3 className="text-sm font-bold text-heading">
-                                    Materiales Complementarios y de Apoyo ({secondaryFiles.length})
-                                </h3>
-                                <div className="grid grid-cols-1 gap-3">
-                                    {secondaryPagination.paginatedItems.map((file) => {
-                                        const isExternalVideo =
-                                            file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
-                                        return (
-                                            <div
-                                                key={file.id}
-                                                className="bg-surface rounded-2xl border border-border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs hover:border-primary/40 transition-colors"
-                                            >
-                                                <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                                                    <div className="p-2.5 bg-secondary/50 text-primary rounded-xl shrink-0 mt-0.5 sm:mt-0">
-                                                        <FileTextIcon size={20} />
-                                                    </div>
-                                                    <div className="min-w-0 flex flex-col">
-                                                        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                                                            <h4 className="text-sm sm:text-base font-bold text-heading truncate">
-                                                                {file.nombre}
-                                                            </h4>
-                                                            {file.qr_inyectado && (
-                                                                <span className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-primary/10 text-primary rounded shrink-0">
-                                                                    QR
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                    <h3 className="text-sm font-bold text-heading">
+                                        Materiales Complementarios y de Apoyo ({secondaryFiles.length})
+                                    </h3>
+
+                                    <div
+                                        className="flex flex-wrap items-center gap-1.5"
+                                        role="group"
+                                        aria-label="Filtrar materiales complementarios por tipo"
+                                    >
+                                        {(
+                                            [
+                                                { value: 'ALL', label: 'Todos' },
+                                                { value: 'DOCUMENTO', label: formatTipoDoc('DOCUMENTO') },
+                                                { value: 'INSTRUMENTO', label: formatTipoDoc('INSTRUMENTO') },
+                                                { value: 'APOYO', label: formatTipoDoc('APOYO') },
+                                            ] as const
+                                        ).map((opt) => {
+                                            const active = materialFilter === opt.value;
+                                            return (
+                                                <button
+                                                    key={opt.value}
+                                                    type="button"
+                                                    onClick={() => setMaterialFilter(opt.value)}
+                                                    aria-pressed={active}
+                                                    className={`px-3 py-1.5 min-h-[36px] sm:min-h-[34px] rounded-xl text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+                                                        active
+                                                            ? 'bg-primary text-white border-primary shadow-2xs'
+                                                            : 'bg-surface text-neutral border-border hover:bg-tertiary hover:text-heading'
+                                                    }`}
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                {filteredSecondaryFiles.length === 0 ? (
+                                    <div className="bg-surface border border-border rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-3 shadow-2xs">
+                                        <p className="text-xs sm:text-sm text-neutral">
+                                            No hay materiales complementarios de tipo{' '}
+                                            <strong className="text-heading">
+                                                {formatTipoDoc(materialFilter)}
+                                            </strong>{' '}
+                                            en esta evaluación.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setMaterialFilter('ALL')}
+                                            className="btn btn-secondary btn-sm text-xs font-semibold rounded-xl"
+                                        >
+                                            Limpiar filtro
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="grid grid-cols-1 gap-3">
+                                            {secondaryPagination.paginatedItems.map((file) => {
+                                                const isExternalVideo =
+                                                    file.tipo_mime.includes('youtube') || file.tipo_mime.includes('vimeo');
+                                                return (
+                                                    <div
+                                                        key={file.id}
+                                                        className="bg-surface rounded-2xl border border-border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs hover:border-primary/40 transition-colors"
+                                                    >
+                                                        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                                                            <div className="p-2.5 bg-secondary/50 text-primary rounded-xl shrink-0 mt-0.5 sm:mt-0">
+                                                                <FileTextIcon size={20} />
+                                                            </div>
+                                                            <div className="min-w-0 flex flex-col">
+                                                                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                                                                    <h4 className="text-sm sm:text-base font-bold text-heading truncate">
+                                                                        {file.nombre}
+                                                                    </h4>
+                                                                    {file.qr_inyectado && (
+                                                                        <span className="px-1.5 py-0.5 text-badge font-extrabold uppercase bg-primary/10 text-primary rounded shrink-0">
+                                                                            QR
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <span className="text-xs text-neutral mt-0.5">
+                                                                    {formatTipoDoc(file.tipo_documento, true)}
                                                                 </span>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleOpenFileViewer(file)}
+                                                                className="btn btn-secondary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                                aria-label={`Ver archivo ${file.nombre} en la aplicación`}
+                                                            >
+                                                                <EyeIcon size={15} />
+                                                                <span>Ver</span>
+                                                            </button>
+
+                                                            {!isExternalVideo && (
+                                                                <a
+                                                                    href={`/api/archivos/${file.id}?download=1`}
+                                                                    download={file.nombre}
+                                                                    className="btn btn-primary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                                                    title={`Descargar ${file.nombre}`}
+                                                                    aria-label={`Descargar archivo ${file.nombre}`}
+                                                                >
+                                                                    <DownloadIcon size={15} />
+                                                                    <span>Descargar</span>
+                                                                </a>
                                                             )}
                                                         </div>
-                                                        <span className="text-xs text-neutral mt-0.5">
-                                                            {formatTipoDoc(file.tipo_documento, true)}
-                                                        </span>
                                                     </div>
-                                                </div>
-
-                                                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleOpenFileViewer(file)}
-                                                        className="btn btn-secondary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                                                        aria-label={`Ver archivo ${file.nombre} en la aplicación`}
-                                                    >
-                                                        <EyeIcon size={15} />
-                                                        <span>Ver</span>
-                                                    </button>
-
-                                                    {!isExternalVideo && (
-                                                        <a
-                                                            href={`/api/archivos/${file.id}?download=1`}
-                                                            download={file.nombre}
-                                                            className="btn btn-primary min-h-[44px] flex-1 sm:flex-initial sm:min-h-[38px] px-4 py-2 flex items-center justify-center gap-1.5 cursor-pointer text-xs font-semibold rounded-xl shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                                                            title={`Descargar ${file.nombre}`}
-                                                            aria-label={`Descargar archivo ${file.nombre}`}
-                                                        >
-                                                            <DownloadIcon size={15} />
-                                                            <span>Descargar</span>
-                                                        </a>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                                <ListPagination
-                                    currentPage={secondaryPagination.currentPage}
-                                    totalPages={secondaryPagination.totalPages}
-                                    startIndex={secondaryPagination.startIndex}
-                                    endIndex={secondaryPagination.endIndex}
-                                    totalItems={secondaryPagination.totalItems}
-                                    hasPrevPage={secondaryPagination.hasPrevPage}
-                                    hasNextPage={secondaryPagination.hasNextPage}
-                                    onPrevPage={secondaryPagination.prevPage}
-                                    onNextPage={secondaryPagination.nextPage}
-                                    label="materiales complementarios"
-                                />
+                                                );
+                                            })}
+                                        </div>
+                                        <ListPagination
+                                            currentPage={secondaryPagination.currentPage}
+                                            totalPages={secondaryPagination.totalPages}
+                                            startIndex={secondaryPagination.startIndex}
+                                            endIndex={secondaryPagination.endIndex}
+                                            totalItems={secondaryPagination.totalItems}
+                                            hasPrevPage={secondaryPagination.hasPrevPage}
+                                            hasNextPage={secondaryPagination.hasNextPage}
+                                            onPrevPage={secondaryPagination.prevPage}
+                                            onNextPage={secondaryPagination.nextPage}
+                                            label="materiales complementarios"
+                                        />
+                                    </>
+                                )}
                             </div>
                         )}
                     </div>

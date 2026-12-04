@@ -1,13 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StudentService } from '@services/StudentService';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
-import { ListPagination } from '@components/ui';
+import { ListPagination, SearchInput, FilterSelect } from '@components/ui';
+import { comparePeriods } from '@core/utils/period';
 import type { StudentCourseItem } from '@core/types/database.types';
 import {
     BookOpenIcon,
-    SearchIcon,
-    XIcon,
     CalendarIcon,
     UserRoundIcon,
     ArrowRightIcon,
@@ -21,6 +20,7 @@ export const StudentCoursesView: React.FC = () => {
     const [courses, setCourses] = useState<StudentCourseItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
+    const [periodoFilter, setPeriodoFilter] = useState('ALL');
 
     useEffect(() => {
         if (authLoading) return;
@@ -46,17 +46,26 @@ export const StudentCoursesView: React.FC = () => {
         };
     }, [authLoading, user?.id]);
 
-    const filteredCourses = courses.filter((c) => {
-        if (!searchQuery.trim()) return true;
-        const query = searchQuery.toLowerCase();
-        return (
-            c.nombre.toLowerCase().includes(query) ||
-            (c.codigo && c.codigo.toLowerCase().includes(query)) ||
-            c.docente?.nombre_completo?.toLowerCase().includes(query)
-        );
-    });
+    const availablePeriods = useMemo(() => {
+        const unique = Array.from(new Set(courses.map((c) => c.periodo).filter(Boolean)));
+        return unique.sort((a, b) => comparePeriods(b, a));
+    }, [courses]);
 
-    const pagination = usePagination(filteredCourses, 6, [searchQuery]);
+    const filteredCourses = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+        return courses.filter((c) => {
+            const matchesPeriod = periodoFilter === 'ALL' || c.periodo === periodoFilter;
+            if (!matchesPeriod) return false;
+            if (!query) return true;
+            return (
+                c.nombre.toLowerCase().includes(query) ||
+                (c.codigo && c.codigo.toLowerCase().includes(query)) ||
+                c.docente?.nombre_completo?.toLowerCase().includes(query)
+            );
+        });
+    }, [courses, searchQuery, periodoFilter]);
+
+    const pagination = usePagination(filteredCourses, 6, [searchQuery, periodoFilter]);
 
     if (loading) {
         return (
@@ -84,45 +93,46 @@ export const StudentCoursesView: React.FC = () => {
 
     return (
         <div className="flex flex-col gap-5">
-            {/* Cabecera y Buscador */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex flex-col">
-                    <h1 className="text-xl sm:text-2xl font-black tracking-tight text-heading">
-                        Mis Cursos
-                    </h1>
-                    <p className="text-xs sm:text-sm text-neutral">
-                        Asignaturas donde has abierto evaluaciones o participas como ayudante.
-                    </p>
-                </div>
-
-                {courses.length > 0 && (
-                    <div className="relative w-full sm:w-64">
-                        <input
-                            type="text"
-                            id="search-student-courses"
-                            name="search"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="Buscar asignatura..."
-                            className="w-full bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-heading placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary shadow-2xs"
-                        />
-                        <SearchIcon
-                            size={16}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-placeholder"
-                        />
-                        {searchQuery && (
-                            <button
-                                type="button"
-                                onClick={() => setSearchQuery('')}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-placeholder hover:text-heading"
-                                aria-label="Limpiar búsqueda"
-                            >
-                                <XIcon size={14} />
-                            </button>
-                        )}
-                    </div>
-                )}
+            {/* Cabecera */}
+            <div className="flex flex-col">
+                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-heading">
+                    Mis Cursos
+                </h1>
+                <p className="text-xs sm:text-sm text-neutral">
+                    Asignaturas donde has abierto evaluaciones o participas como ayudante.
+                </p>
             </div>
+
+            {/* Barra de Búsqueda y Filtro por Semestre */}
+            {courses.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
+                    <SearchInput
+                        id="search-student-courses"
+                        value={searchQuery}
+                        onChange={setSearchQuery}
+                        placeholder="Buscar asignatura, código o docente..."
+                        maxWidth="max-w-none"
+                    />
+
+                    {availablePeriods.length > 0 && (
+                        <FilterSelect
+                            id="filter-student-courses-period"
+                            value={periodoFilter}
+                            onChange={setPeriodoFilter}
+                            ariaLabel="Filtrar por semestre o período"
+                            icon={<CalendarIcon size={16} />}
+                            className="w-full sm:w-64 shrink-0"
+                            options={[
+                                { value: 'ALL', label: 'Todos los semestres' },
+                                ...availablePeriods.map((period) => ({
+                                    value: period,
+                                    label: `Semestre ${period}`,
+                                })),
+                            ]}
+                        />
+                    )}
+                </div>
+            )}
 
             {/* Listado o Estado Vacío */}
             {courses.length === 0 ? (
@@ -147,8 +157,20 @@ export const StudentCoursesView: React.FC = () => {
                     </a>
                 </div>
             ) : filteredCourses.length === 0 ? (
-                <div className="bg-surface border border-border rounded-2xl p-6 text-center text-xs text-neutral">
-                    No se encontraron asignaturas que coincidan con "{searchQuery}".
+                <div className="bg-surface border border-border rounded-2xl p-6 text-center flex flex-col items-center justify-center gap-3 shadow-2xs">
+                    <p className="text-xs sm:text-sm text-neutral">
+                        No se encontraron asignaturas que coincidan con los filtros aplicados.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSearchQuery('');
+                            setPeriodoFilter('ALL');
+                        }}
+                        className="btn btn-secondary btn-sm text-xs font-semibold rounded-xl"
+                    >
+                        Limpiar filtros
+                    </button>
                 </div>
             ) : (
                 <>

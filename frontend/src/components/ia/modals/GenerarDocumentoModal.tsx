@@ -12,6 +12,7 @@ import {
 import type { Archivo } from '@core/types/database.types';
 import type { TipoEvaluacionGenerativa } from '@services/AiService';
 import { AiGenerationManager } from '@services/AiGenerationManager';
+import { isIndexableFileType } from '@core/utils/fileClassification';
 import { SelectorContextoApoyo } from './SelectorContextoApoyo';
 
 interface GenerarDocumentoModalProps {
@@ -110,9 +111,9 @@ export const GenerarDocumentoModal: React.FC<GenerarDocumentoModalProps> = ({
     const [prompt, setPrompt] = useState('');
     const [localError, setLocalError] = useState<string | null>(null);
 
-    // Archivos de apoyo docente para contextualización conceptual con RAG (exclusivamente 'APOYO', sin videos)
+    // Archivos de apoyo docente para contextualización conceptual con RAG (exclusivamente 'APOYO' indexables)
     const supportFiles = files.filter(
-        (f) => f.tipo_documento === 'APOYO' && !f.tipo_mime.includes('youtube') && !f.tipo_mime.includes('vimeo')
+        (f) => f.tipo_documento === 'APOYO' && isIndexableFileType(f)
     );
 
     const [selectedFileIds, setSelectedFileIds] = useState<string[]>(() =>

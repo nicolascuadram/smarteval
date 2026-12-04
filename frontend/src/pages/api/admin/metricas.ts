@@ -19,9 +19,11 @@ export interface AdminOrigenStats {
     ia: number;
     plantilla: number;
     subido: number;
+    manuales: number;
     porcentajeIA: number;
     porcentajePlantilla: number;
     porcentajeSubido: number;
+    porcentajeManuales: number;
 }
 
 export interface AdminAccesosStats {
@@ -120,14 +122,17 @@ export const GET: APIRoute = async ({ request, url }) => {
         const iaCount = archivos.filter((a) => a.origen === 'IA').length;
         const plantillaCount = archivos.filter((a) => a.origen === 'PLANTILLA').length;
         const subidoCount = archivos.filter((a) => a.origen === 'SUBIDO').length;
+        const manualesCount = archivos.filter((a) => a.origen === 'MANUAL').length;
 
         const origenesGlobales: AdminOrigenStats = {
             ia: iaCount,
             plantilla: plantillaCount,
             subido: subidoCount,
+            manuales: manualesCount,
             porcentajeIA: totalMateriales > 0 ? Math.round((iaCount / totalMateriales) * 100) : 0,
             porcentajePlantilla: totalMateriales > 0 ? Math.round((plantillaCount / totalMateriales) * 100) : 0,
             porcentajeSubido: totalMateriales > 0 ? Math.round((subidoCount / totalMateriales) * 100) : 0,
+            porcentajeManuales: totalMateriales > 0 ? Math.round((manualesCount / totalMateriales) * 100) : 0,
         };
 
         // Métricas de accesos globales

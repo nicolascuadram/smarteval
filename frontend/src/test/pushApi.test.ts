@@ -13,12 +13,13 @@ import {
     POST as postDiagnosticoPush,
 } from '../pages/api/push/diagnostico';
 
-import { getAuthenticatedUser } from '../utils/serverAuth';
+import { getAuthenticatedUser, getAuthenticatedUserProfile } from '../utils/serverAuth';
 import { getAdminClient } from '../utils/supabase';
 import { NotificationDispatcherService } from '../services/NotificationDispatcherService';
 
 vi.mock('../utils/serverAuth', () => ({
     getAuthenticatedUser: vi.fn(),
+    getAuthenticatedUserProfile: vi.fn(),
     extractToken: vi.fn(),
 }));
 
@@ -54,6 +55,7 @@ function createApiContext(request: Request): any {
 describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
     let mockFrom: ReturnType<typeof vi.fn>;
     let mockUpsert: ReturnType<typeof vi.fn>;
+    let mockDeleteEq2: ReturnType<typeof vi.fn>;
     let mockDeleteEq: ReturnType<typeof vi.fn>;
     let mockDelete: ReturnType<typeof vi.fn>;
     let mockSelectEq: ReturnType<typeof vi.fn>;
@@ -61,12 +63,14 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
     let mockUpdateEq2: ReturnType<typeof vi.fn>;
     let mockUpdateEq1: ReturnType<typeof vi.fn>;
     let mockUpdate: ReturnType<typeof vi.fn>;
+    let mockMaybeSingle: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
         vi.clearAllMocks();
 
         mockUpsert = vi.fn().mockResolvedValue({ error: null });
-        mockDeleteEq = vi.fn().mockResolvedValue({ error: null });
+        mockDeleteEq2 = vi.fn().mockResolvedValue({ error: null });
+        mockDeleteEq = vi.fn().mockReturnValue({ eq: mockDeleteEq2 });
         mockDelete = vi.fn().mockReturnValue({ eq: mockDeleteEq });
         mockSelectEq = vi.fn().mockResolvedValue({
             data: [
@@ -84,6 +88,7 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
         mockUpdateEq2 = vi.fn().mockResolvedValue({ error: null });
         mockUpdateEq1 = vi.fn().mockReturnValue({ eq: mockUpdateEq2 });
         mockUpdate = vi.fn().mockReturnValue({ eq: mockUpdateEq1 });
+        mockMaybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
 
         mockFrom = vi.fn((table: string) => {
             if (table === 'tabla_push_subscription') {
@@ -96,6 +101,16 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
             if (table === 'tabla_notificacion') {
                 return {
                     update: mockUpdate,
+                };
+            }
+            if (table === 'tabla_gestor_curso' || table === 'tabla_evaluacion') {
+                return {
+                    select: vi.fn().mockReturnValue({
+                        eq: vi.fn().mockReturnValue({
+                            eq: vi.fn().mockReturnValue({ maybeSingle: mockMaybeSingle }),
+                            maybeSingle: mockMaybeSingle,
+                        }),
+                    }),
                 };
             }
             return {
@@ -218,7 +233,25 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
     });
 
     describe('3. POST /api/push/unsubscribe', () => {
+        it('debe responder 401 si no hay usuario autenticado (SEC-03)', async () => {
+            (getAuthenticatedUser as any).mockResolvedValue(null);
+
+            const req = new Request('http://localhost:3000/api/push/unsubscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ endpoint: 'https://fcm.googleapis.com/fcm/send/target-sub' }),
+            });
+
+            const res = await postUnsubscribe(createApiContext(req));
+
+            expect(res.status).toBe(401);
+            const data = await res.json();
+            expect(data.error).toContain('No autorizado');
+        });
+
         it('debe responder 400 si no se provee el endpoint', async () => {
+            (getAuthenticatedUser as any).mockResolvedValue({ id: 'user-unsub-1' });
+
             const req = new Request('http://localhost:3000/api/push/unsubscribe', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -232,7 +265,9 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
             expect(data.error).toContain('Endpoint requerido');
         });
 
-        it('debe responder 200 y eliminar la suscripción por endpoint', async () => {
+        it('debe responder 200 y eliminar la suscripción por endpoint y usuario autenticado', async () => {
+            (getAuthenticatedUser as any).mockResolvedValue({ id: 'user-unsub-1' });
+
             const req = new Request('http://localhost:3000/api/push/unsubscribe', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -247,6 +282,7 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
 
             expect(mockDelete).toHaveBeenCalled();
             expect(mockDeleteEq).toHaveBeenCalledWith('endpoint', 'https://fcm.googleapis.com/fcm/send/target-sub');
+            expect(mockDeleteEq2).toHaveBeenCalledWith('ref_usuario', 'user-unsub-1');
         });
     });
 
@@ -330,7 +366,7 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
 
     describe('5. POST /api/notificaciones/dispatch', () => {
         it('debe responder 401 si no está autenticado', async () => {
-            (getAuthenticatedUser as any).mockResolvedValue(null);
+            (getAuthenticatedUserProfile as any).mockResolvedValue(null);
 
             const req = new Request('http://localhost:3000/api/notificaciones/dispatch', {
                 method: 'POST',
@@ -345,8 +381,35 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
             expect(data.error).toContain('No autorizado');
         });
 
+        it('debe responder 403 cuando un ESTUDIANTE no gestor intenta despachar notificaciones (SEC-03)', async () => {
+            (getAuthenticatedUserProfile as any).mockResolvedValue({
+                user: { id: 'est-no-gestor' },
+                rol: 'ESTUDIANTE',
+            });
+            mockMaybeSingle.mockResolvedValue({ data: null, error: null });
+
+            const req = new Request('http://localhost:3000/api/notificaciones/dispatch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    tipo_evento: 'PAUTA_PUBLICADA',
+                    payload: { ref_curso: 'curso-123' },
+                }),
+            });
+
+            const res = await postDispatch(createApiContext(req));
+
+            expect(res.status).toBe(403);
+            const data = await res.json();
+            expect(data.error).toContain('Acceso denegado');
+            expect(NotificationDispatcherService.dispatch).not.toHaveBeenCalled();
+        });
+
         it('debe responder 400 si falta el campo tipo_evento', async () => {
-            (getAuthenticatedUser as any).mockResolvedValue({ id: 'docente-auth-1' });
+            (getAuthenticatedUserProfile as any).mockResolvedValue({
+                user: { id: 'docente-auth-1' },
+                rol: 'DOCENTE',
+            });
 
             const req = new Request('http://localhost:3000/api/notificaciones/dispatch', {
                 method: 'POST',
@@ -362,7 +425,10 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
         });
 
         it('debe enriquecer el payload con ref_emisor del usuario y despachar con HTTP 200', async () => {
-            (getAuthenticatedUser as any).mockResolvedValue({ id: 'docente-auth-1' });
+            (getAuthenticatedUserProfile as any).mockResolvedValue({
+                user: { id: 'docente-auth-1' },
+                rol: 'DOCENTE',
+            });
             (NotificationDispatcherService.dispatch as any).mockResolvedValue({
                 success: true,
                 count: 5,
@@ -494,7 +560,7 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
         });
 
         it('debe responder 401 en POST si no hay sesión activa', async () => {
-            (getAuthenticatedUser as any).mockResolvedValue(null);
+            (getAuthenticatedUserProfile as any).mockResolvedValue(null);
 
             const req = new Request('http://localhost:3000/api/push/diagnostico', {
                 method: 'POST',
@@ -509,7 +575,10 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
         });
 
         it('debe responder 200 en POST y despachar notificación de prueba al usuario objetivo', async () => {
-            (getAuthenticatedUser as any).mockResolvedValue({ id: 'user-diag-1' });
+            (getAuthenticatedUserProfile as any).mockResolvedValue({
+                user: { id: 'user-diag-1' },
+                rol: 'DOCENTE',
+            });
             (NotificationDispatcherService.dispatch as any).mockResolvedValue({
                 success: true,
                 count: 1,
@@ -540,7 +609,7 @@ describe('Pruebas de Integración de Endpoints Push y Notificaciones', () => {
                     ref_emisor: 'user-diag-1',
                     titulo: 'Test Push Android',
                     mensaje: 'Verificación de entrega inmediata',
-                    url_destino: '/notificaciones',
+                    url_destino: '/docente/notificaciones',
                 },
             });
         });

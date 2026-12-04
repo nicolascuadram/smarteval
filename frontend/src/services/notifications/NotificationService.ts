@@ -108,6 +108,7 @@ export class NotificationService {
                     evaluacion:tabla_evaluacion!fk_notificacion_evaluacion(
                         id,
                         titulo,
+                        slug_url,
                         ref_curso,
                         curso:tabla_curso!fk_evaluacion_curso(id, nombre, codigo)
                     ),
@@ -194,6 +195,27 @@ export class NotificationService {
             }
         } catch (e: any) {
             console.error('[NotificationService] Error al marcar todas como leídas:', e);
+            throw e;
+        }
+    }
+
+    /**
+     * Elimina una notificación específica del usuario autenticado (protegido por RLS).
+     */
+    static async deleteNotification(notificationId: string): Promise<void> {
+        if (!notificationId) return;
+
+        try {
+            const { error } = await supabase
+                .from('tabla_notificacion')
+                .delete()
+                .eq('id', notificationId);
+
+            if (error) {
+                throw new Error(error.message);
+            }
+        } catch (e: any) {
+            console.error('[NotificationService] Error al eliminar notificación:', e);
             throw e;
         }
     }

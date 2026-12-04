@@ -12,9 +12,11 @@ export interface OrigenDocumentosStats {
     ia: number;
     plantilla: number;
     subido: number;
+    manuales: number;
     porcentajeIA: number;
     porcentajePlantilla: number;
     porcentajeSubido: number;
+    porcentajeManuales: number;
 }
 
 export interface VisibilidadStats {

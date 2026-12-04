@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@core/hooks/useAuth';
 import { usePagination } from '@core/hooks/usePagination';
+import { supabase } from '@core/utils/supabase';
 import { UploadFileModal } from './UploadFileModal';
 import { FileSettingsModal } from './FileSettingsModal';
 import { EvaluationVisibilityPromptModal } from './EvaluationVisibilityPromptModal';
 import { FileViewerModal } from './viewer';
-import { FileTextIcon } from '@components/icons/react/Icons';
+import { FileTextIcon, AlertCircleIcon } from '@components/icons/react/Icons';
 import {
     Table,
     TableHeader,
@@ -28,7 +29,36 @@ interface FilesTableProps {
 
 export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     const { user } = useAuth();
-    const canManage = user?.rol === 'DOCENTE' || user?.rol === 'ADMIN';
+    const [isAyudanteGestor, setIsAyudanteGestor] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        if (user?.rol === 'ESTUDIANTE' && user.id && courseId) {
+            Promise.resolve(
+                supabase
+                    .from('tabla_gestor_curso')
+                    .select('id')
+                    .eq('ref_curso', courseId)
+                    .eq('ref_usuario', user.id)
+                    .maybeSingle()
+            )
+                .then(({ data, error }) => {
+                    if (active) {
+                        setIsAyudanteGestor(!error && Boolean(data));
+                    }
+                })
+                .catch(() => {
+                    if (active) setIsAyudanteGestor(false);
+                });
+        } else {
+            setIsAyudanteGestor(false);
+        }
+        return () => {
+            active = false;
+        };
+    }, [user?.id, user?.rol, courseId]);
+
+    const canManage = user?.rol === 'DOCENTE' || user?.rol === 'ADMIN' || isAyudanteGestor;
     const {
         files,
         evaluation,
@@ -77,6 +107,8 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
     } = useFilesTable(evalId);
 
     const pagination = usePagination(filteredFiles, 10, [search, tipoFilter, estadoFilter]);
+    const hasVisibleFilesOnHiddenEval =
+        evaluation?.estado === 'OCULTO' && files.some((f) => f.estado_visibilidad === 'VISIBLE');
 
     return (
         <div className="flex flex-col gap-6">
@@ -102,6 +134,30 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                 formatTipoDoc={formatTipoDoc}
             />
 
+            {hasVisibleFilesOnHiddenEval && (
+                <div
+                    role="status"
+                    className="bg-warning-bg border border-warning-border rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                    <div className="flex items-start sm:items-center gap-2.5 text-xs text-warning">
+                        <AlertCircleIcon size={16} className="shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
+                        <span>
+                            Hay archivos marcados como <strong>Visibles</strong> que permanecen retenidos para los estudiantes mientras la evaluación siga <strong>Oculta</strong>.
+                        </span>
+                    </div>
+                    {canManage && (
+                        <button
+                            type="button"
+                            disabled={togglingEvalVisibility}
+                            onClick={() => handleToggleEvaluationVisibility()}
+                            className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-warning border border-warning-border hover:bg-warning/10 transition-colors cursor-pointer shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                            {togglingEvalVisibility ? 'Publicando...' : 'Publicar evaluación'}
+                        </button>
+                    )}
+                </div>
+            )}
+
             {/* Tabla de Archivos */}
             <Table>
                 <TableHeader>
@@ -124,6 +180,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({ evalId, courseId }) => {
                                 courseId={courseId}
                                 evalId={evalId}
                                 estado={getFileEstado(file)}
+                                evaluationEstado={evaluation?.estado}
                                 isToggling={togglingId === file.id}
                                 isDownloading={downloadingId === file.id}
                                 isTogglingFeatured={togglingFeaturedId === file.id}

@@ -586,7 +586,11 @@ CREATE OR REPLACE TRIGGER on_auth_user_created
 -- =========================================================================
 -- Función para eliminar perfil en public.tabla_usuario al borrar usuario en auth.users
 CREATE OR REPLACE FUNCTION public.handle_user_deleted()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 BEGIN
     IF pg_trigger_depth() > 1 THEN
         RETURN OLD;
@@ -594,7 +598,7 @@ BEGIN
     DELETE FROM public.tabla_usuario WHERE id = OLD.id;
     RETURN OLD;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 DROP TRIGGER IF EXISTS on_auth_user_deleted ON auth.users;
 CREATE TRIGGER on_auth_user_deleted
@@ -606,7 +610,11 @@ COMMENT ON FUNCTION public.handle_user_deleted() IS
 
 -- Función para eliminar cuenta en auth.users al borrar perfil en public.tabla_usuario
 CREATE OR REPLACE FUNCTION public.handle_tabla_usuario_deleted()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 BEGIN
     IF pg_trigger_depth() > 1 THEN
         RETURN OLD;
@@ -614,7 +622,7 @@ BEGIN
     DELETE FROM auth.users WHERE id = OLD.id;
     RETURN OLD;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 DROP TRIGGER IF EXISTS on_tabla_usuario_deleted ON public.tabla_usuario;
 CREATE TRIGGER on_tabla_usuario_deleted
@@ -853,7 +861,7 @@ CREATE OR REPLACE FUNCTION public.fn_es_curso_publico(p_curso_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
     SELECT NOT EXISTS (
         SELECT 1 
@@ -867,7 +875,7 @@ CREATE OR REPLACE FUNCTION public.fn_puede_estudiante_acceder_curso(p_curso_id U
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     -- Si el curso es público (no tiene lista blanca), se permite el acceso
@@ -895,7 +903,7 @@ CREATE OR REPLACE FUNCTION public.fn_puede_estudiante_acceder_evaluacion(p_eval_
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_curso_id UUID;
@@ -913,13 +921,69 @@ END;
 $$;
 
 -- =========================================================================
--- FUNCIONES AUXILIARES: GESTIÓN DE CURSOS Y EVALUACIONES (SECURITY DEFINER)
+-- FUNCIONES AUXILIARES: ROLES Y GESTIÓN DE CURSOS Y EVALUACIONES (SECURITY DEFINER)
 -- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_rol_usuario(p_user_id UUID)
+RETURNS public.rol_usuario
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT rol
+    FROM public.tabla_usuario
+    WHERE id = p_user_id
+    LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_es_admin(p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL
+        AND EXISTS (
+            SELECT 1
+            FROM public.tabla_usuario
+            WHERE id = p_user_id AND rol = 'ADMIN'::public.rol_usuario
+        )
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_es_gestor_o_docente(p_user_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+    SELECT (
+        p_user_id IS NOT NULL AND (
+            EXISTS (
+                SELECT 1
+                FROM public.tabla_usuario
+                WHERE id = p_user_id
+                  AND rol IN ('ADMIN'::public.rol_usuario, 'DOCENTE'::public.rol_usuario)
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM public.tabla_gestor_curso
+                WHERE ref_usuario = p_user_id
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM public.tabla_curso
+                WHERE ref_docente = p_user_id
+            )
+        )
+    );
+$$;
+
 CREATE OR REPLACE FUNCTION public.fn_puede_ver_gestores_curso(p_curso_id UUID, p_user_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
     SELECT (
         p_user_id IS NOT NULL AND (
@@ -951,7 +1015,7 @@ CREATE OR REPLACE FUNCTION public.fn_es_titular_o_admin_curso(p_curso_id UUID, p
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
     SELECT (
         p_user_id IS NOT NULL AND (
@@ -976,7 +1040,7 @@ CREATE OR REPLACE FUNCTION public.fn_puede_gestionar_evaluacion(p_eval_id UUID, 
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     IF p_user_id IS NULL THEN
@@ -1137,6 +1201,43 @@ COMMENT ON FUNCTION public.fn_completar_onboarding_admin() IS
 'Desactiva el requerimiento de cambio obligatorio de contraseña para el administrador autenticado una vez completado el flujo de onboarding.';
 
 GRANT EXECUTE ON FUNCTION public.fn_completar_onboarding_admin() TO authenticated;
+
+-- =========================================================================
+-- TRIGGER DE VALIDACIÓN DE VISIBILIDAD DE ARCHIVOS (INV-FILE-01)
+-- =========================================================================
+CREATE OR REPLACE FUNCTION public.fn_validar_visibilidad_archivo()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_eval_estado public.estado_evaluacion;
+BEGIN
+    IF (TG_OP = 'INSERT' AND NEW.estado_visibilidad = 'VISIBLE'::public.estado_visibilidad_archivo)
+       OR (TG_OP = 'UPDATE' AND OLD.estado_visibilidad IS DISTINCT FROM NEW.estado_visibilidad
+           AND NEW.estado_visibilidad = 'VISIBLE'::public.estado_visibilidad_archivo) THEN
+        SELECT estado INTO v_eval_estado
+        FROM public.tabla_evaluacion
+        WHERE id = NEW.ref_evaluacion;
+
+        IF v_eval_estado = 'OCULTO'::public.estado_evaluacion THEN
+            RAISE EXCEPTION 'No es posible publicar un archivo como VISIBLE mientras la evaluación asociada esté OCULTO.';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+COMMENT ON FUNCTION public.fn_validar_visibilidad_archivo() IS
+'Impide insertar o transicionar un archivo a VISIBLE mientras su evaluación asociada se encuentre en estado OCULTO, permitiendo editar metadatos de archivos ya visibles.';
+
+DROP TRIGGER IF EXISTS trg_validar_visibilidad_archivo ON public.tabla_archivo;
+CREATE TRIGGER trg_validar_visibilidad_archivo
+    BEFORE INSERT OR UPDATE ON public.tabla_archivo
+    FOR EACH ROW
+    EXECUTE FUNCTION public.fn_validar_visibilidad_archivo();
 
 -- =========================================================================
 -- TABLA DE CONTROL DE MIGRACIONES (_schema_migrations)

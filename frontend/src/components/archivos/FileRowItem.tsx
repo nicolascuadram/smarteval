@@ -1,10 +1,11 @@
 import React from 'react';
-import type { Archivo, TipoDocumentoAcademico } from '@core/types/database.types';
+import type { Archivo, EstadoEvaluacion, TipoDocumentoAcademico } from '@core/types/database.types';
 import { TableRow, TableCell } from '@components/ui';
 import {
     FileSlidersIcon,
     SettingsIcon,
     CircleCheckIcon,
+    AlertCircleIcon,
 } from '@components/icons/react/Icons';
 
 interface FileRowItemProps {
@@ -12,6 +13,7 @@ interface FileRowItemProps {
     courseId: string;
     evalId: string;
     estado: 'Visible' | 'Oculto' | 'Programado';
+    evaluationEstado?: EstadoEvaluacion;
     isToggling: boolean;
     isDownloading?: boolean;
     isTogglingFeatured?: boolean;
@@ -32,6 +34,7 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
     courseId,
     evalId,
     estado,
+    evaluationEstado,
     isToggling,
     onOpenFile,
     onToggleVisibility,
@@ -129,7 +132,30 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
 
             {/* Estado */}
             <TableCell className="w-[12%] px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
-                {estado === 'Visible' && (
+                {estado === 'Visible' && evaluationEstado === 'OCULTO' && (
+                    <div className="relative inline-flex group/vis">
+                        <button
+                            type="button"
+                            disabled={isToggling}
+                            onClick={(e) => onToggleVisibility(file, e)}
+                            aria-describedby={`vis-tooltip-${file.id}`}
+                            aria-label="Visible, pero retenido porque la evaluación está oculta. Haz clic para ocultar."
+                            title="La evaluación está oculta; este archivo volverá a ser visible cuando publiques la evaluación"
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-micro font-bold bg-warning-bg text-warning border border-warning-border shadow-2xs hover:bg-warning/10 transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                            <AlertCircleIcon size={12} className="shrink-0" aria-hidden="true" />
+                            <span>Visible</span>
+                        </button>
+                        <div
+                            id={`vis-tooltip-${file.id}`}
+                            role="tooltip"
+                            className="pointer-events-none opacity-0 group-hover/vis:opacity-100 group-focus-within/vis:opacity-100 transition-opacity duration-150 absolute right-0 bottom-full mb-2 w-60 rounded-lg bg-heading text-white text-caption px-3 py-2 shadow-lg z-30 whitespace-normal leading-snug"
+                        >
+                            La evaluación está oculta; este archivo volverá a ser visible cuando publiques la evaluación
+                        </div>
+                    </div>
+                )}
+                {estado === 'Visible' && evaluationEstado !== 'OCULTO' && (
                     <button
                         type="button"
                         disabled={isToggling}
@@ -146,7 +172,11 @@ export const FileRowItem: React.FC<FileRowItemProps> = ({
                         disabled={isToggling}
                         onClick={(e) => onToggleVisibility(file, e)}
                         className="inline-flex items-center px-2.5 py-0.5 rounded-full text-micro font-bold bg-warning-bg text-warning border border-warning-border shadow-2xs hover:bg-warning/10 transition-colors cursor-pointer disabled:opacity-50"
-                        title="Programado para liberarse automáticamente. Haz clic para publicar ahora."
+                        title={
+                            evaluationEstado === 'OCULTO'
+                                ? 'Programado: al llegar la fecha indicada se publicará automáticamente junto con la evaluación (cascada JIT). Haz clic para publicar ahora.'
+                                : 'Programado para liberarse automáticamente. Haz clic para publicar ahora.'
+                        }
                     >
                         Programado
                     </button>

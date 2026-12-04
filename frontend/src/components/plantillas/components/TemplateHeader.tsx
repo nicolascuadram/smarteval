@@ -19,8 +19,6 @@ interface TemplateHeaderProps {
     saving: boolean;
     estadoVisibilidad: EstadoVisibilidadArchivo;
     onEstadoVisibilidadChange: (val: EstadoVisibilidadArchivo) => void;
-    isEvaluationDoc?: boolean;
-    onGenerateInstrument?: () => void;
     onNavigateBack: () => void;
     onTituloChange: (val: string) => void;
     onViewModeChange: (mode: 'EDITOR' | 'SPLIT' | 'PREVIEW') => void;

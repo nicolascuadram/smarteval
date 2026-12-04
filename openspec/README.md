@@ -4,6 +4,8 @@ Este directorio contiene las especificaciones formales y el seguimiento del esta
 
 ## Estructura de Directorios
 
+- **`config.yaml` (Configuración Global y Contexto):**
+  - Define el esquema `spec-driven`, el stack tecnológico oficial, las reglas críticas para agentes de IA y las directrices por tipo de artefacto (`proposal`, `design`, `tasks`).
 - **`specs/` (Living Specs - Fuente de Verdad):**
   - Contiene las especificaciones vivas de cada módulo o capacidad del sistema en `specs/<capacidad>/spec.md`.
   - Describe el comportamiento real validado, los contratos de datos, las invariantes críticas y la deuda técnica identificada.
@@ -22,14 +24,20 @@ Este directorio contiene las especificaciones formales y el seguimiento del esta
 Los comandos se ejecutan a través de `pnpm` desde la raíz del proyecto:
 
 ```bash
-# Ver estado y cambios activos
+# Ver estado general y cambios activos
 pnpm openspec list
+pnpm openspec status
 
 # Listar las especificaciones vivas de los módulos
 pnpm openspec list --specs
 
+# Inspeccionar el detalle de un cambio o especificación
+pnpm openspec show <nombre-del-cambio-o-spec>
+pnpm openspec view
+
 # Validar integridad de las especificaciones y cambios
 pnpm openspec validate
+pnpm openspec validate --specs
 
 # Verificar salud general de la configuración de OpenSpec
 pnpm openspec doctor

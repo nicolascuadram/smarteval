@@ -1,0 +1,79 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ScanQrCodeIcon from "@assets/icons/ScanQrCodeIcon.astro";
+import ArrowRightIcon from "@assets/icons/ArrowRightIcon.astro";
+
+Astro.response.status = 404;
+---
+
+<Layout
+    title="Página no encontrada | SmartEval"
+    description="La página o recurso que buscas no existe o fue movido."
+>
+    <main class="flex-1 flex items-center justify-center px-4 py-12 sm:py-16">
+        <section
+            aria-labelledby="not-found-title"
+            class="bg-surface rounded-3xl border border-border p-8 sm:p-10 max-w-xl w-full text-center shadow-xs flex flex-col items-center gap-5"
+        >
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-micro font-bold uppercase tracking-wider tabular-nums">
+                Error 404
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <h1
+                    id="not-found-title"
+                    class="text-2xl sm:text-3xl font-extrabold text-heading tracking-tight"
+                >
+                    Página no encontrada
+                </h1>
+                <p class="text-sm text-neutral leading-relaxed max-w-md mx-auto">
+                    El enlace que intentas abrir puede estar desactualizado, mal escrito o el recurso ya no se encuentra disponible en SmartEval.
+                </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full pt-2">
+                <a
+                    href="/"
+                    class="btn btn-primary min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                >
+                    <span>Ir al Inicio</span>
+                    <ArrowRightIcon size={16} />
+                </a>
+
+                <a
+                    href="/escaner"
+                    class="btn btn-secondary min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                >
+                    <ScanQrCodeIcon size={16} />
+                    <span>Escanear QR</span>
+                </a>
+
+                <button
+                    type="button"
+                    id="btn-go-back"
+                    class="btn btn-secondary min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+                >
+                    <span>Volver atrás</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        function bindBackButton() {
+            const btn = document.getElementById("btn-go-back");
+            if (!btn || btn.dataset.bound === "true") return;
+            btn.dataset.bound = "true";
+            btn.addEventListener("click", () => {
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = "/";
+                }
+            });
+        }
+
+        bindBackButton();
+        document.addEventListener("astro:page-load", bindBackButton);
+    </script>
+</Layout>

@@ -15,7 +15,13 @@ import {
     AlertCircleIcon,
     ShieldCheckIcon,
     FileTextIcon,
+    TrashIcon,
 } from '@components/icons/react/Icons';
+import {
+    markNotificationReadBeforeNavigate,
+    resolveNotificationCtaLabel,
+    resolveNotificationDestination,
+} from './notificationHelpers';
 
 function formatRelativeTime(dateString: string): string {
     if (!dateString) return '';
@@ -50,6 +56,16 @@ export const DocenteNotificationsView: React.FC = () => {
     const [filter, setFilter] = useState<'TODAS' | 'NO_LEIDAS'>('TODAS');
     const [loading, setLoading] = useState(true);
     const [markingAll, setMarkingAll] = useState(false);
+    const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+
+    const setCardBusy = (id: string, busy: boolean) => {
+        setBusyIds((prev) => {
+            const next = new Set(prev);
+            if (busy) next.add(id);
+            else next.delete(id);
+            return next;
+        });
+    };
 
     const fetchNotifications = async () => {
         if (!user?.id) return;
@@ -102,23 +118,51 @@ export const DocenteNotificationsView: React.FC = () => {
         }
     };
 
-    const handleNotificationClick = (notif: Notificacion) => {
+    const handleNotificationClick = async (notif: Notificacion) => {
         if (!notif.leido) {
-            NotificationService.markAsRead(notif.id).catch((e) =>
-                console.warn('Error marcando como leída:', e)
-            );
             setNotifications((prev) =>
                 prev.map((n) => (n.id === notif.id ? { ...n, leido: true } : n))
             );
             window.dispatchEvent(new CustomEvent('notifications-updated'));
+            await markNotificationReadBeforeNavigate(notif.id);
         }
 
-        const destination =
-            notif.url_destino && notif.url_destino !== '/'
-                ? notif.url_destino
-                : '/docente/cursos';
-
+        const destination = resolveNotificationDestination(notif, 'DOCENTE');
         window.location.href = destination;
+    };
+
+    const handleMarkAsRead = async (e: React.MouseEvent, notif: Notificacion) => {
+        e.stopPropagation();
+        if (notif.leido || busyIds.has(notif.id)) return;
+
+        setCardBusy(notif.id, true);
+        try {
+            await NotificationService.markAsRead(notif.id);
+            setNotifications((prev) =>
+                prev.map((n) => (n.id === notif.id ? { ...n, leido: true } : n))
+            );
+            window.dispatchEvent(new CustomEvent('notifications-updated'));
+        } catch (err) {
+            console.warn('[DocenteNotificationsView] Error marcando notificación como leída:', err);
+        } finally {
+            setCardBusy(notif.id, false);
+        }
+    };
+
+    const handleDeleteNotification = async (e: React.MouseEvent, notif: Notificacion) => {
+        e.stopPropagation();
+        if (busyIds.has(notif.id)) return;
+
+        setCardBusy(notif.id, true);
+        try {
+            await NotificationService.deleteNotification(notif.id);
+            setNotifications((prev) => prev.filter((n) => n.id !== notif.id));
+            window.dispatchEvent(new CustomEvent('notifications-updated'));
+        } catch (err) {
+            console.warn('[DocenteNotificationsView] Error eliminando notificación:', err);
+        } finally {
+            setCardBusy(notif.id, false);
+        }
     };
 
     const unreadCount = notifications.filter((n) => !n.leido).length;
@@ -317,6 +361,7 @@ export const DocenteNotificationsView: React.FC = () => {
                                     tabIndex={0}
                                     onClick={() => handleNotificationClick(notif)}
                                     onKeyDown={(e) => {
+                                        if (e.target !== e.currentTarget) return;
                                         if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault();
                                             handleNotificationClick(notif);
@@ -350,10 +395,45 @@ export const DocenteNotificationsView: React.FC = () => {
                                         <p className="text-xs text-neutral leading-relaxed line-clamp-2">
                                             {notif.mensaje}
                                         </p>
-                                    </div>
 
-                                    <div className="text-placeholder group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0 self-center hidden sm:block">
-                                        <ArrowRightIcon size={16} />
+                                        <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-border/40 text-micro">
+                                            <span className="text-primary font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                                                <span>{resolveNotificationCtaLabel(notif, 'DOCENTE')}</span>
+                                                <ArrowRightIcon size={12} />
+                                            </span>
+
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                {isUnread ? (
+                                                    <button
+                                                        type="button"
+                                                        disabled={busyIds.has(notif.id)}
+                                                        onClick={(e) => handleMarkAsRead(e, notif)}
+                                                        aria-label="Marcar como leída"
+                                                        title="Marcar como leída"
+                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-badge font-semibold text-primary hover:bg-secondary/60 transition-colors cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        <CheckIcon size={12} />
+                                                        <span>Marcar leída</span>
+                                                    </button>
+                                                ) : (
+                                                    <span className="text-placeholder flex items-center gap-1 text-badge px-1.5 py-0.5">
+                                                        <CircleCheckIcon size={12} />
+                                                        <span>Leída</span>
+                                                    </span>
+                                                )}
+
+                                                <button
+                                                    type="button"
+                                                    disabled={busyIds.has(notif.id)}
+                                                    onClick={(e) => handleDeleteNotification(e, notif)}
+                                                    aria-label="Eliminar notificación"
+                                                    title="Eliminar notificación"
+                                                    className="p-1.5 rounded-lg text-placeholder hover:text-error hover:bg-error-bg/60 transition-colors cursor-pointer disabled:opacity-50"
+                                                >
+                                                    <TrashIcon size={14} />
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             );

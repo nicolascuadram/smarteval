@@ -94,8 +94,7 @@ export async function getAuthenticatedUserProfile(
 
     if (!rol) {
         const metaRol = user.user_metadata?.rol as RolUsuario | undefined;
-        const email = user.email?.toLowerCase().trim() || '';
-        rol = metaRol || (email.endsWith('@alumnos.utalca.cl') ? 'ESTUDIANTE' : 'DOCENTE');
+        rol = metaRol || 'ESTUDIANTE';
     }
 
     return { user, rol };

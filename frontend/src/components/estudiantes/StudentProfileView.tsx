@@ -410,9 +410,17 @@ export const StudentProfileView: React.FC = () => {
                 </button>
             </section>
 
-            <p className="text-micro text-center text-placeholder pt-1">
-                SmartEval v1.0 • Universidad de Talca
-            </p>
+            <div className="flex flex-col items-center gap-1.5 pt-1">
+                <a
+                    href="/privacidad"
+                    className="text-xs text-neutral hover:text-primary underline-offset-4 hover:underline transition-colors focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 rounded"
+                >
+                    Política de Privacidad y Uso de Datos
+                </a>
+                <p className="text-micro text-center text-placeholder">
+                    SmartEval v1.0 • Universidad de Talca
+                </p>
+            </div>
         </div>
     );
 };

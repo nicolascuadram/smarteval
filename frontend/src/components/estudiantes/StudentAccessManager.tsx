@@ -165,7 +165,7 @@ export const StudentAccessManager: React.FC<StudentAccessManagerProps> = ({ cour
                     <InfoIcon size={18} className="text-warning shrink-0" />
                     <span>
                         <strong>Modo lectura:</strong> Puedes consultar los estudiantes con acceso a este curso. Solo el
-                        Docente Titular o co-docentes pueden modificar la lista blanca de estudiantes autorizados.
+                        Docente Titular del curso puede modificar la lista blanca de estudiantes autorizados.
                     </span>
                 </div>
             )}

@@ -19,7 +19,6 @@ import { BlockEditorList } from './components/BlockEditorList';
 import { PdfPreviewPane } from './components/PdfPreviewPane';
 import { DraftRecoveryBanner } from './DraftRecoveryBanner';
 import { UnsavedChangesModal } from './modals/UnsavedChangesModal';
-import { GenerarInstrumentoModal } from '@components/ia/modals/GenerarInstrumentoModal';
 import { formatDraftAge } from '@core/utils/templateDraftStorage';
 
 interface TemplateEditorProps {
@@ -105,8 +104,6 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
         viewMode,
     });
 
-    const [isInstrumentModalOpen, setIsInstrumentModalOpen] = useState(false);
-
     return (
         <div className="flex flex-col h-full gap-3 overflow-hidden">
             {/* Barra Superior de Herramientas y Navegación */}
@@ -119,8 +116,6 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                 saving={saving}
                 estadoVisibilidad={estadoVisibilidad}
                 onEstadoVisibilidadChange={setEstadoVisibilidad}
-                isEvaluationDoc={documento.tipo_plantilla === 'PRUEBA' || tipoDoc === 'DOCUMENTO'}
-                onGenerateInstrument={() => setIsInstrumentModalOpen(true)}
                 onNavigateBack={handleNavigateBack}
                 onTituloChange={setTitulo}
                 onViewModeChange={setViewMode}
@@ -170,18 +165,6 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({
                 onSaveAndLeave={handleConfirmSaveAndLeave}
                 onDiscardAndLeave={handleConfirmDiscardAndLeave}
                 onCancel={handleCancelLeave}
-            />
-
-            {/* Modal para Generar Instrumento IA encadenado a partir de esta evaluación */}
-            <GenerarInstrumentoModal
-                isOpen={isInstrumentModalOpen}
-                onClose={() => setIsInstrumentModalOpen(false)}
-                courseId={courseId}
-                evalId={evalId}
-                evalTitle={titulo || 'Evaluación'}
-                files={existingFile ? [existingFile] : []}
-                preselectedDocId={archivoId}
-                preselectedDocJson={documento}
             />
         </div>
     );

@@ -14,9 +14,11 @@ export interface OrigenDocumentosStats {
     ia: number;
     plantilla: number;
     subido: number;
+    manuales: number;
     porcentajeIA: number;
     porcentajePlantilla: number;
     porcentajeSubido: number;
+    porcentajeManuales: number;
 }
 
 export interface VisibilidadStats {
@@ -70,9 +72,9 @@ export const GET: APIRoute = async ({ request, url }) => {
         .eq('id', callerUser.id)
         .single();
 
-    if (profileErr || !callerProfile) {
+    if (profileErr || !callerProfile || (callerProfile.rol !== 'DOCENTE' && callerProfile.rol !== 'ADMIN')) {
         return new Response(
-            JSON.stringify({ error: 'No se encontró el perfil del usuario.' }),
+            JSON.stringify({ error: 'Acceso denegado. Se requiere rol de Docente o Administrador.' }),
             { status: 403, headers: { 'Content-Type': 'application/json' } }
         );
     }
@@ -135,9 +137,11 @@ export const GET: APIRoute = async ({ request, url }) => {
                     ia: 0,
                     plantilla: 0,
                     subido: 0,
+                    manuales: 0,
                     porcentajeIA: 0,
                     porcentajePlantilla: 0,
                     porcentajeSubido: 0,
+                    porcentajeManuales: 0,
                 },
                 visibilidad: {
                     visibles: 0,
@@ -184,15 +188,18 @@ export const GET: APIRoute = async ({ request, url }) => {
         const iaCount = materiales.filter((m) => m.origen === 'IA').length;
         const plantillaCount = materiales.filter((m) => m.origen === 'PLANTILLA').length;
         const subidoCount = materiales.filter((m) => m.origen === 'SUBIDO').length;
+        const manualesCount = materiales.filter((m) => m.origen === 'MANUAL').length;
         const totalMateriales = materiales.length;
 
         const origenes: OrigenDocumentosStats = {
             ia: iaCount,
             plantilla: plantillaCount,
             subido: subidoCount,
+            manuales: manualesCount,
             porcentajeIA: totalMateriales > 0 ? Math.round((iaCount / totalMateriales) * 100) : 0,
             porcentajePlantilla: totalMateriales > 0 ? Math.round((plantillaCount / totalMateriales) * 100) : 0,
             porcentajeSubido: totalMateriales > 0 ? Math.round((subidoCount / totalMateriales) * 100) : 0,
+            porcentajeManuales: totalMateriales > 0 ? Math.round((manualesCount / totalMateriales) * 100) : 0,
         };
 
         // Cómputo de visibilidad de materiales

@@ -48,7 +48,7 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
         return Array.from(new Set(tokens));
     }, [rawInput]);
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@alumnos\.utalca\.cl$/i;
     const validManualEmails = useMemo(() => {
         return parsedManualEmails.filter((email) => emailRegex.test(email));
     }, [parsedManualEmails]);
@@ -139,7 +139,11 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
         e.preventDefault();
 
         if (activeEmailsToEnroll.length === 0) {
-            setErrorMessage('Ingresa o carga al menos un correo electrónico de estudiante válido.');
+            setErrorMessage(
+                activeTab === 'manual' && invalidManualEmails.length > 0
+                    ? 'Solo se permiten correos institucionales de estudiantes (@alumnos.utalca.cl).'
+                    : 'Ingresa o carga al menos un correo institucional (@alumnos.utalca.cl) válido.'
+            );
             return;
         }
 
@@ -381,7 +385,7 @@ export const AddStudentsModal: React.FC<AddStudentsModalProps> = ({
 
                         {invalidManualEmails.length > 0 && (
                             <div className="p-2.5 rounded-lg bg-warning-bg border border-warning-border text-xs text-warning">
-                                <strong>Formato no reconocido:</strong> {invalidManualEmails.slice(0, 3).join(', ')}
+                                <strong>Dominio o formato no permitido:</strong> Solo se admiten correos <code className="bg-warning/15 px-1 py-0.5 rounded font-mono">@alumnos.utalca.cl</code>. Rechazados: {invalidManualEmails.slice(0, 3).join(', ')}
                                 {invalidManualEmails.length > 3 && ` y ${invalidManualEmails.length - 3} más.`}
                             </div>
                         )}

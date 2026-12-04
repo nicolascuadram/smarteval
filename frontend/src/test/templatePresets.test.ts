@@ -2,8 +2,13 @@ import { describe, it, expect } from 'vitest';
 import {
     obtenerNivelesPorDefecto,
     crearPresetRubrica,
+    crearPresetPrueba,
+    crearPresetPautaCotejo,
 } from '../services/documents/templatePresets';
-import type { MatrizRubricaPayload } from '../core/types/template.types';
+import type {
+    MatrizRubricaPayload,
+    TablaListaCotejoPayload,
+} from '../core/types/template.types';
 
 describe('templatePresets - obtenerNivelesPorDefecto', () => {
     it('debe generar exactamente 3 niveles con títulos canónicos correctos', () => {
@@ -95,5 +100,28 @@ describe('templatePresets - obtenerNivelesPorDefecto', () => {
         expect(matriz.cantidad_columnas).toBe(5);
         expect(matriz.niveles).toHaveLength(5);
         expect(matriz.criterios.length).toBeGreaterThan(0);
+    });
+
+    it('DATOS_ESTUDIANTE no debe contener mostrar_firma y TABLA_LISTA_COTEJO debe preservar mostrar_firma_evaluador (TECH-01)', () => {
+        const presetPrueba = crearPresetPrueba({
+            cursoNombre: 'Ingeniería de Software',
+            cursoCodigo: 'ICC-400',
+        });
+        const datosPrueba = presetPrueba.bloques.find((b) => b.tipo === 'DATOS_ESTUDIANTE');
+        expect(datosPrueba).toBeDefined();
+        expect(datosPrueba?.contenido).not.toHaveProperty('mostrar_firma');
+
+        const presetCotejo = crearPresetPautaCotejo({
+            cursoNombre: 'Ingeniería de Software',
+            cursoCodigo: 'ICC-400',
+        });
+        const datosCotejo = presetCotejo.bloques.find((b) => b.tipo === 'DATOS_ESTUDIANTE');
+        expect(datosCotejo).toBeDefined();
+        expect(datosCotejo?.contenido).not.toHaveProperty('mostrar_firma');
+
+        const tablaCotejo = presetCotejo.bloques.find((b) => b.tipo === 'TABLA_LISTA_COTEJO');
+        expect(tablaCotejo).toBeDefined();
+        const contenidoTabla = tablaCotejo?.contenido as TablaListaCotejoPayload;
+        expect(contenidoTabla.mostrar_firma_evaluador).toBe(true);
     });
 });

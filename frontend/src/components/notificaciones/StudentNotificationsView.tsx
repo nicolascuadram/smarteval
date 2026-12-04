@@ -11,7 +11,13 @@ import {
     ClockIcon,
     ArrowRightIcon,
     CheckIcon,
+    TrashIcon,
 } from '@components/icons/react/Icons';
+import {
+    markNotificationReadBeforeNavigate,
+    resolveNotificationCtaLabel,
+    resolveNotificationDestination,
+} from './notificationHelpers';
 
 function formatRelativeTime(dateString: string): string {
     if (!dateString) return '';
@@ -46,6 +52,16 @@ export const StudentNotificationsView: React.FC = () => {
     const [filter, setFilter] = useState<'TODAS' | 'NO_LEIDAS'>('TODAS');
     const [loading, setLoading] = useState(true);
     const [markingAll, setMarkingAll] = useState(false);
+    const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+
+    const setCardBusy = (id: string, busy: boolean) => {
+        setBusyIds((prev) => {
+            const next = new Set(prev);
+            if (busy) next.add(id);
+            else next.delete(id);
+            return next;
+        });
+    };
 
     const fetchNotifications = async () => {
         if (!user?.id) return;
@@ -100,27 +116,49 @@ export const StudentNotificationsView: React.FC = () => {
 
     const handleNotificationClick = async (notif: Notificacion) => {
         if (!notif.leido) {
-            // Marcar como leída optimistamente
-            NotificationService.markAsRead(notif.id).catch((e) =>
-                console.warn('Error marcando como leída:', e)
-            );
             setNotifications((prev) =>
                 prev.map((n) => (n.id === notif.id ? { ...n, leido: true } : n))
             );
             window.dispatchEvent(new CustomEvent('notifications-updated'));
+            await markNotificationReadBeforeNavigate(notif.id);
         }
 
-        // Navegar al destino de la notificación o a la evaluación asociada
-        const destination =
-            (notif.url_destino && notif.url_destino !== '/')
-                ? notif.url_destino
-                : (notif.evaluacion?.slug_url
-                      ? `/e/${notif.evaluacion.slug_url}`
-                      : notif.ref_evaluacion
-                        ? `/e/${notif.ref_evaluacion}`
-                        : '/estudiante');
-
+        const destination = resolveNotificationDestination(notif, 'ESTUDIANTE');
         window.location.href = destination;
+    };
+
+    const handleMarkAsRead = async (e: React.MouseEvent, notif: Notificacion) => {
+        e.stopPropagation();
+        if (notif.leido || busyIds.has(notif.id)) return;
+
+        setCardBusy(notif.id, true);
+        try {
+            await NotificationService.markAsRead(notif.id);
+            setNotifications((prev) =>
+                prev.map((n) => (n.id === notif.id ? { ...n, leido: true } : n))
+            );
+            window.dispatchEvent(new CustomEvent('notifications-updated'));
+        } catch (err) {
+            console.warn('Error marcando notificación como leída:', err);
+        } finally {
+            setCardBusy(notif.id, false);
+        }
+    };
+
+    const handleDeleteNotification = async (e: React.MouseEvent, notif: Notificacion) => {
+        e.stopPropagation();
+        if (busyIds.has(notif.id)) return;
+
+        setCardBusy(notif.id, true);
+        try {
+            await NotificationService.deleteNotification(notif.id);
+            setNotifications((prev) => prev.filter((n) => n.id !== notif.id));
+            window.dispatchEvent(new CustomEvent('notifications-updated'));
+        } catch (err) {
+            console.warn('Error eliminando notificación:', err);
+        } finally {
+            setCardBusy(notif.id, false);
+        }
     };
 
     const unreadCount = notifications.filter((n) => !n.leido).length;
@@ -253,6 +291,7 @@ export const StudentNotificationsView: React.FC = () => {
                                     tabIndex={0}
                                     onClick={() => handleNotificationClick(notif)}
                                     onKeyDown={(e) => {
+                                        if (e.target !== e.currentTarget) return;
                                         if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault();
                                             handleNotificationClick(notif);
@@ -296,22 +335,43 @@ export const StudentNotificationsView: React.FC = () => {
                                         </p>
                                     </div>
 
-                                    <div className="flex items-center justify-between pt-2 border-t border-border/40 text-micro">
+                                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40 text-micro">
                                         <span className="text-primary font-semibold flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                                            <span>
-                                                {notif.tipo_evento === 'GESTOR_ASIGNADO'
-                                                    ? 'Ir al panel del curso'
-                                                    : 'Ver evaluación'}
-                                            </span>
+                                            <span>{resolveNotificationCtaLabel(notif, 'ESTUDIANTE')}</span>
                                             <ArrowRightIcon size={12} />
                                         </span>
 
-                                        {!isUnread && (
-                                            <span className="text-placeholder flex items-center gap-1 text-badge">
-                                                <CircleCheckIcon size={12} />
-                                                <span>Leída</span>
-                                            </span>
-                                        )}
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            {isUnread ? (
+                                                <button
+                                                    type="button"
+                                                    disabled={busyIds.has(notif.id)}
+                                                    onClick={(e) => handleMarkAsRead(e, notif)}
+                                                    aria-label="Marcar como leída"
+                                                    title="Marcar como leída"
+                                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-badge font-semibold text-primary hover:bg-secondary/60 transition-colors cursor-pointer disabled:opacity-50"
+                                                >
+                                                    <CheckIcon size={12} />
+                                                    <span>Marcar leída</span>
+                                                </button>
+                                            ) : (
+                                                <span className="text-placeholder flex items-center gap-1 text-badge px-1.5 py-0.5">
+                                                    <CircleCheckIcon size={12} />
+                                                    <span>Leída</span>
+                                                </span>
+                                            )}
+
+                                            <button
+                                                type="button"
+                                                disabled={busyIds.has(notif.id)}
+                                                onClick={(e) => handleDeleteNotification(e, notif)}
+                                                aria-label="Eliminar notificación"
+                                                title="Eliminar notificación"
+                                                className="p-1.5 rounded-lg text-placeholder hover:text-error hover:bg-error-bg/60 transition-colors cursor-pointer disabled:opacity-50"
+                                            >
+                                                <TrashIcon size={14} />
+                                            </button>
+                                        </div>
                                     </div>
                                 </article>
                             );

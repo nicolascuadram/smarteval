@@ -159,5 +159,19 @@ Dato,789,estudiante.tres@alumnos.utalca.cl`;
             expect(result.ignored).toBe(1);
             expect(result.errors).toEqual([]);
         });
+
+        it('debe rechazar correos que no terminen en @alumnos.utalca.cl como @gmail.com o @utalca.cl (UX-04.3)', async () => {
+            const result = await StudentAccessService.addAuthorizedEmails('curso-uuid', [
+                'externo@gmail.com',
+                'docente@utalca.cl',
+            ]);
+
+            expect(result.added).toBe(0);
+            expect(result.ignored).toBe(0);
+            expect(result.errors).toHaveLength(2);
+            expect(result.errors[0]).toContain('@alumnos.utalca.cl');
+            expect(result.errors[1]).toContain('@alumnos.utalca.cl');
+            expect(supabase.from).not.toHaveBeenCalled();
+        });
     });
 });

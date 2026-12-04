@@ -7,8 +7,18 @@ import type {
     UpdateFileDTO,
     QrCornerPosition,
     EstadoVisibilidadArchivo,
+    EstadoIndexacion,
     NotificationEventType,
 } from '../../types/database.types';
+
+export interface UpdateFileMetadataDTO {
+    nombre?: string;
+    tipo_documento?: TipoDocumentoAcademico;
+    qr_inyectado?: boolean;
+    es_destacado?: boolean;
+    es_contexto_ia?: boolean;
+    estado_indexacion?: EstadoIndexacion;
+}
 
 const BUCKET_NAME = 'material-evaluaciones';
 
@@ -60,6 +70,8 @@ export class FileService {
         const finalVisibilidad: EstadoVisibilidadArchivo =
             params.estado_visibilidad || (params.fecha_disponibilidad ? 'PROGRAMADO' : 'OCULTO');
 
+        FileService.validateScheduledDate(finalVisibilidad, params.fecha_disponibilidad);
+
         // Validación de dependencia: No se puede publicar un archivo como VISIBLE si la evaluación está en OCULTO
         if (finalVisibilidad === 'VISIBLE') {
             const { data: evalData } = await supabase
@@ -79,25 +91,35 @@ export class FileService {
         const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
         let fileToUpload: File | Uint8Array = file;
+        let rawStoragePath: string | null = null;
         const willInjectQr = isPdf && !!params.qr_inyectado && !!params.evalUrl;
 
         // 1. Si es PDF, preparar la subida de la versión activa y la copia de respaldo limpia (raw)
         if (isPdf) {
             const rawBuffer = await file.arrayBuffer();
-            const rawStoragePath = storagePath.replace(/(\.pdf)$/i, '_raw.pdf');
+            rawStoragePath = storagePath.replace(/(\.pdf)$/i, '_raw.pdf');
 
             // Guardar copia limpia de respaldo para permitir reconfiguración retroactiva
-            await supabase.storage
+            const { error: rawUploadError } = await supabase.storage
                 .from(BUCKET_NAME)
                 .upload(rawStoragePath, rawBuffer, {
                     contentType: 'application/pdf',
                     upsert: true,
                 });
 
+            if (rawUploadError) {
+                throw new Error(`Error al subir copia de respaldo a Storage: ${rawUploadError.message}`);
+            }
+
             if (willInjectQr) {
-                fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
-                    position: params.qr_position || 'TOP_RIGHT',
-                });
+                try {
+                    fileToUpload = await QrPdfService.injectQrToPdf(rawBuffer, params.evalUrl!, {
+                        position: params.qr_position || 'TOP_RIGHT',
+                    });
+                } catch (qrErr: any) {
+                    await supabase.storage.from(BUCKET_NAME).remove([rawStoragePath]);
+                    throw qrErr;
+                }
             }
         }
 
@@ -111,6 +133,9 @@ export class FileService {
             });
 
         if (uploadError) {
+            if (rawStoragePath) {
+                await supabase.storage.from(BUCKET_NAME).remove([rawStoragePath]);
+            }
             throw new Error(`Error al subir el archivo a Storage: ${uploadError.message}`);
         }
 
@@ -141,8 +166,9 @@ export class FileService {
             .single();
 
         if (dbError) {
-            // Intentar limpiar el archivo huérfano en Storage si falló la BD
-            await supabase.storage.from(BUCKET_NAME).remove([storagePath]);
+            // Intentar limpiar los binarios huérfanos en Storage si falló la BD
+            const pathsToRemove = [storagePath, rawStoragePath].filter((p): p is string => Boolean(p));
+            await supabase.storage.from(BUCKET_NAME).remove(pathsToRemove);
             throw new Error(`Error al registrar el archivo en la base de datos: ${dbError.message}`);
         }
 
@@ -186,6 +212,8 @@ export class FileService {
 
         const finalVisibilidad: EstadoVisibilidadArchivo =
             params.estado_visibilidad || (params.fecha_disponibilidad ? 'PROGRAMADO' : 'OCULTO');
+
+        FileService.validateScheduledDate(finalVisibilidad, params.fecha_disponibilidad);
 
         // Validación de dependencia: No se puede registrar un enlace como VISIBLE si la evaluación está en OCULTO
         if (finalVisibilidad === 'VISIBLE') {
@@ -237,6 +265,22 @@ export class FileService {
         }
 
         return data as Archivo;
+    }
+
+    private static validateScheduledDate(
+        visibilidad: EstadoVisibilidadArchivo,
+        fechaDisponibilidad?: string | null
+    ): void {
+        if (visibilidad !== 'PROGRAMADO') return;
+
+        if (!fechaDisponibilidad) {
+            throw new Error('Debes indicar una fecha y hora de disponibilidad para programar la publicación.');
+        }
+
+        const parsedTime = new Date(fechaDisponibilidad).getTime();
+        if (!Number.isFinite(parsedTime) || parsedTime <= Date.now()) {
+            throw new Error('La fecha y hora programada debe ser estrictamente futura.');
+        }
     }
 
     private static dispatchFileNotification(params: {
@@ -394,10 +438,117 @@ export class FileService {
             throw new Error(`Error al actualizar el PDF en almacenamiento: ${uploadError.message}`);
         }
 
-        // 4. Actualizar tabla_archivo
-        return await this.updateFile(file.id, {
+        // 4. Actualizar tabla_archivo (solo metadatos, sin tocar estado_visibilidad)
+        return await this.updateFileMetadata(file.id, {
             qr_inyectado: injectQr,
         });
+    }
+
+    // Actualiza exclusivamente metadatos de un archivo sin tocar ni validar estado_visibilidad / fecha_disponibilidad
+    static async updateFileMetadata(fileId: string, dto: UpdateFileMetadataDTO): Promise<Archivo> {
+        const updates: Record<string, any> = {};
+        if (dto.nombre !== undefined) updates.nombre = dto.nombre.trim();
+        if (dto.tipo_documento !== undefined) updates.tipo_documento = dto.tipo_documento;
+        if (dto.qr_inyectado !== undefined) updates.qr_inyectado = dto.qr_inyectado;
+        if (dto.es_destacado !== undefined) updates.es_destacado = dto.es_destacado;
+        if (dto.es_contexto_ia !== undefined) updates.es_contexto_ia = dto.es_contexto_ia;
+        if (dto.estado_indexacion !== undefined) updates.estado_indexacion = dto.estado_indexacion;
+        updates.updated_at = new Date().toISOString();
+
+        const { data, error } = await supabase
+            .from('tabla_archivo')
+            .update(updates)
+            .eq('id', fileId)
+            .select(`
+                *,
+                gestor:tabla_usuario!fk_archivo_gestor(*)
+            `)
+            .single();
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        return data as Archivo;
+    }
+
+    // Actualiza exclusivamente estado_visibilidad y fecha_disponibilidad de un archivo
+    static async updateFileVisibility(
+        fileId: string,
+        estado_visibilidad: EstadoVisibilidadArchivo,
+        fecha_disponibilidad?: string | null
+    ): Promise<Archivo> {
+        const { data: prevFile } = await supabase
+            .from('tabla_archivo')
+            .select('estado_visibilidad, fecha_disponibilidad, tipo_documento, nombre, ref_evaluacion, ref_gestor, es_contexto_ia')
+            .eq('id', fileId)
+            .maybeSingle();
+
+        if (estado_visibilidad === 'PROGRAMADO') {
+            FileService.validateScheduledDate('PROGRAMADO', fecha_disponibilidad);
+        }
+
+        // Validación de dependencia: No se puede transicionar a VISIBLE si la evaluación está en OCULTO
+        if (estado_visibilidad === 'VISIBLE' && prevFile?.estado_visibilidad !== 'VISIBLE') {
+            const targetEvalId = prevFile?.ref_evaluacion;
+            if (targetEvalId) {
+                const { data: evalData } = await supabase
+                    .from('tabla_evaluacion')
+                    .select('estado')
+                    .eq('id', targetEvalId)
+                    .maybeSingle();
+
+                if (evalData && evalData.estado === 'OCULTO') {
+                    throw new Error('No es posible cambiar la visibilidad a VISIBLE porque la evaluación asociada se encuentra en estado OCULTO.');
+                }
+            }
+        }
+
+        const updates: Record<string, any> = {
+            estado_visibilidad,
+            updated_at: new Date().toISOString(),
+        };
+
+        if (
+            (estado_visibilidad === 'OCULTO' || estado_visibilidad === 'VISIBLE') &&
+            fecha_disponibilidad === undefined
+        ) {
+            updates.fecha_disponibilidad = null;
+        } else if (fecha_disponibilidad !== undefined) {
+            updates.fecha_disponibilidad = fecha_disponibilidad;
+        }
+
+        const { data, error } = await supabase
+            .from('tabla_archivo')
+            .update(updates)
+            .eq('id', fileId)
+            .select(`
+                *,
+                gestor:tabla_usuario!fk_archivo_gestor(*)
+            `)
+            .single();
+
+        if (error) {
+            throw new Error(error.message);
+        }
+
+        const prevEstado =
+            prevFile?.estado_visibilidad ||
+            (prevFile?.fecha_disponibilidad && new Date(prevFile.fecha_disponibilidad) > new Date()
+                ? 'PROGRAMADO'
+                : 'OCULTO');
+
+        if (prevFile && !data.es_contexto_ia && prevEstado !== 'VISIBLE' && data.estado_visibilidad === 'VISIBLE') {
+            FileService.dispatchFileNotification({
+                ref_evaluacion: data.ref_evaluacion,
+                ref_gestor: data.ref_gestor,
+                nombre: data.nombre,
+                tipo_documento: data.tipo_documento,
+                file_id: data.id,
+            });
+        }
+
+        return data as Archivo;
     }
 
     // Actualiza metadatos o disponibilidad de un archivo
@@ -408,8 +559,17 @@ export class FileService {
             .eq('id', fileId)
             .maybeSingle();
 
-        // Validación de dependencia: No se puede cambiar a VISIBLE si la evaluación está en OCULTO
-        if (dto.estado_visibilidad === 'VISIBLE') {
+        const targetVisibilidad: EstadoVisibilidadArchivo =
+            dto.estado_visibilidad ?? prevFile?.estado_visibilidad ?? 'OCULTO';
+        const targetFecha =
+            dto.fecha_disponibilidad !== undefined ? dto.fecha_disponibilidad : prevFile?.fecha_disponibilidad;
+
+        if (dto.estado_visibilidad === 'PROGRAMADO' || (targetVisibilidad === 'PROGRAMADO' && dto.fecha_disponibilidad !== undefined)) {
+            FileService.validateScheduledDate('PROGRAMADO', targetFecha);
+        }
+
+        // Validación de dependencia: No se puede transicionar a VISIBLE si la evaluación está en OCULTO
+        if (dto.estado_visibilidad === 'VISIBLE' && prevFile?.estado_visibilidad !== 'VISIBLE') {
             const targetEvalId = prevFile?.ref_evaluacion;
             if (targetEvalId) {
                 const { data: evalData } = await supabase
